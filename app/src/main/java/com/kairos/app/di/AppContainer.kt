@@ -86,7 +86,7 @@ class AppContainer(context: Context) {
     val writeQueue = WriteQueue(dataStore, ApiClient.json)
 
     /** Checks GitHub Releases for a newer build (drives the update badge). */
-    val updateChecker = UpdateChecker()
+    val updateChecker = UpdateChecker(context.applicationContext)
 
     /** Downloads and installs an update APK (in-app, no browser). */
     val updateInstaller = UpdateInstaller(context.applicationContext)

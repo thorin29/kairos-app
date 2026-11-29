@@ -72,9 +72,14 @@ class NotificationWorker(
                 }
             }
         }
+        // Updates (0.593): only the periodic run checks, and at most once every
+        // two hours (a check from opening the app counts). Runs set off by a
+        // sync, a task assignment, boot, launch or midnight don't.
         runCatching {
             val checker = container?.updateChecker
-            checker?.check()
+            if (inputData.getBoolean(KEY_UPDATES, false) && checker != null && checker.dueFor(UPDATE_EVERY_MS)) {
+                checker.check()
+            }
             val avail = checker?.available?.value
             val settings = container?.settingsStore
             // Notify once per new version (icon dot + tray), never re-nagging the
@@ -97,6 +102,9 @@ class NotificationWorker(
 
     companion object {
         private const val PERIODIC = "notif-refresh-periodic"
+        /** Input on the periodic run only: it may check for an app update. */
+        private const val KEY_UPDATES = "check_updates"
+        private const val UPDATE_EVERY_MS = 2 * 60 * 60 * 1000L
         private const val MIDNIGHT = "notif-refresh-midnight"
         /** Tag on the midnight request so a run can tell it IS the midnight work
          *  and not re-arm (and so cancel) itself. */
@@ -109,9 +117,12 @@ class NotificationWorker(
                 .setConstraints(
                     Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
                 )
+                .setInputData(androidx.work.workDataOf(KEY_UPDATES to true))
                 .build()
+            // UPDATE (0.593), not KEEP: the already-scheduled job takes the new
+            // input without losing its place in the schedule.
             WorkManager.getInstance(context)
-                .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+                .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
         fun enqueueOnce(context: Context) {

@@ -1,8 +1,18 @@
 # Releasing Kairos (Android)
 
 The app updates itself from **GitHub Releases**. Publishing a Release is what
-makes an update go live to the household; the in-app updater checks GitHub,
-notices the newer `versionCode`, and offers a one-tap install.
+makes an update go live to the household; the in-app updater reads the newest
+release's `latest.json`, notices the newer `versionCode`, and offers a one-tap
+install.
+
+Since 0.593 it never calls `api.github.com`. It downloads
+`https://github.com/thorin29/kairos-app/releases/latest/download/latest.json`
+— a plain release download, which isn't held to the API's 60 requests an
+hour per address (a whole household on one connection used to hit it, and a
+refused check looked like "no update"). So **every release must include
+`latest.json`**; the workflow builds it and fails if the asset is missing. It
+checks on a cold start, on **Check for updates**, and from the background
+job at most once every 2 hours — nowhere else.
 
 Publishing is deliberate — it happens only on a version **tag** or a manual
 run, never on an ordinary push. Your normal `main` push build (`android.yml`)
@@ -32,7 +42,7 @@ is unchanged and is still just for your own testing.
    If you touched `NoteField.kt` or `IcsImport.kt`, run the web repo's
    `scripts/ics-parity/check.sh` against this clone.
 4. **Check the Kotlin you changed.** Run `python3 scripts/check-positional-args.py
-   app/src/main/java | grep -c "positional of"`. The count (237 at 0.501.0 and still 237 at 0.592.3)
+   app/src/main/java | grep -c "positional of"`. The count (237 at 0.501.0 and still 237 at 0.593.0)
    must not rise, so use named arguments. CI's Gradle build is the real
    compile.
 5. **Commit.**
@@ -44,8 +54,9 @@ The **Release** workflow builds the signed APK and publishes a GitHub Release
 tagged `v<versionName>`, with two assets:
 
 - `kairos-<versionName>.apk` — the signed app.
-- `latest.json` — `{ versionCode, versionName, notes }`, which the app reads to
-  decide whether to offer an update.
+- `latest.json` — `{ versionCode, versionName, notes, apkUrl }`, which the app
+  reads to decide whether to offer an update (`apkUrl` since 0.593; older
+  files without it still work — the APK name is predictable).
 
 The APK is signed with the same key as always, so updates install **in place**
 (no reinstall, no data loss).

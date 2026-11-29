@@ -1,5 +1,6 @@
 package com.kairos.app.data.update
 
+import android.content.Context
 import com.kairos.app.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,18 +22,24 @@ data class UpdateInfo(
 )
 
 /**
- * Checks GitHub Releases for a newer build.
+ * Checks GitHub Releases for a newer build (0.593: no GitHub API).
  *
- * The app repo is public, so this is an unauthenticated read of the latest
- * release and its `latest.json` asset — done with the app's own HTTP client
- * straight to `api.github.com`. No server involvement and, crucially, no
- * browser: nothing here opens a web page, so it works on accounts where browser
- * apps are blocked but the network is open. Downloading and installing is a
- * separate step; this only decides whether an update exists.
+ * Every release carries `latest.json` — { versionCode, versionName, notes,
+ * apkUrl } — and GitHub serves the newest release's copy at a fixed download
+ * address. That's a plain file download: it doesn't use the API, so it isn't
+ * held to the API's 60 checks an hour per address, which a whole household
+ * on one connection used to run into (a refused check looked like "no
+ * update"). Nothing here opens a browser, and no token is sent.
+ *
+ * A failed check says why ([error]) and keeps the last known answer.
+ * Downloading and installing is a separate step.
  */
-class UpdateChecker {
+class UpdateChecker(context: Context) {
+    private val prefs = context.getSharedPreferences("kairos_update", Context.MODE_PRIVATE)
     private val client = OkHttpClient.Builder()
         .callTimeout(20, TimeUnit.SECONDS)
+        .followRedirects(true)
+        .followSslRedirects(true)
         .build()
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -43,71 +50,80 @@ class UpdateChecker {
     private val _checking = MutableStateFlow(false)
     val checking: StateFlow<Boolean> = _checking
 
+    private val _error = MutableStateFlow<String?>(null)
+    /** Why the last check failed, or null when it worked (0.593). */
+    val error: StateFlow<String?> = _error
+
     /** The installed build, for display next to the available one. */
     val installedName: String get() = BuildConfig.VERSION_NAME
     val installedCode: Int get() = BuildConfig.VERSION_CODE
     val installedDate: String get() = BuildConfig.BUILD_DATE
 
+    /** Has it been at least [everyMs] since the last check (from anywhere)? */
+    fun dueFor(everyMs: Long): Boolean =
+        System.currentTimeMillis() - prefs.getLong(KEY_LAST, 0L) >= everyMs
+
     suspend fun check() = withContext(Dispatchers.IO) {
         _checking.value = true
+        prefs.edit().putLong(KEY_LAST, System.currentTimeMillis()).apply()
         try {
-            val release = fetch<GhRelease>(RELEASES_URL)
-            val meta = release.assets.firstOrNull { it.name == "latest.json" }
-            val apk = release.assets.firstOrNull { it.name.endsWith(".apk") }
-            _available.value = if (meta != null && apk != null) {
-                val latest = fetch<LatestJson>(meta.browserDownloadUrl)
-                if (latest.versionCode > BuildConfig.VERSION_CODE) {
-                    UpdateInfo(
-                        versionCode = latest.versionCode,
-                        versionName = latest.versionName,
-                        notes = latest.notes,
-                        apkUrl = apk.browserDownloadUrl,
-                    )
-                } else {
-                    null
+            val req = Request.Builder()
+                .url(LATEST_URL)
+                .header("User-Agent", "Kairos-App")
+                .header("Cache-Control", "no-cache")
+                .build()
+            val latest = client.newCall(req).execute().use { resp ->
+                when {
+                    resp.code == 404 -> throw CheckFailed("No release with an update file was found on GitHub.")
+                    !resp.isSuccessful -> throw CheckFailed("GitHub answered HTTP ${resp.code}. Try again later.")
                 }
+                val body = resp.body?.string() ?: throw CheckFailed("GitHub sent an empty update file.")
+                runCatching { json.decodeFromString<LatestJson>(body) }
+                    .getOrElse { throw CheckFailed("The update file on GitHub couldn't be read.") }
+            }
+            if (latest.versionCode <= 0 || latest.versionName.isBlank()) throw CheckFailed("The update file on GitHub is missing its version.")
+            _available.value = if (latest.versionCode > BuildConfig.VERSION_CODE) {
+                UpdateInfo(
+                    versionCode = latest.versionCode,
+                    versionName = latest.versionName,
+                    notes = latest.notes,
+                    // Releases before 0.593 had no apkUrl: their APK sits at a
+                    // name the release workflow always used.
+                    apkUrl = latest.apkUrl.ifBlank {
+                        "https://github.com/$REPO/releases/download/v${latest.versionName}/kairos-${latest.versionName}.apk"
+                    },
+                )
             } else {
                 null
             }
-        } catch (_: Exception) {
-            // Offline / rate-limited / no release yet — keep the last known state.
+            _error.value = null
+        } catch (e: CheckFailed) {
+            _error.value = e.message
+        } catch (_: java.net.UnknownHostException) {
+            _error.value = "Couldn't reach GitHub. Check the connection and try again."
+        } catch (_: java.io.InterruptedIOException) {
+            _error.value = "GitHub took too long to answer. Try again."
+        } catch (e: IOException) {
+            _error.value = "Couldn't check for updates (${e.message ?: "network error"})."
         } finally {
             _checking.value = false
         }
     }
 
-    private inline fun <reified T> fetch(url: String): T {
-        val req = Request.Builder()
-            .url(url)
-            .header("User-Agent", "Kairos-App") // GitHub's API rejects requests without one
-            .header("Accept", "application/vnd.github+json")
-            .build()
-        client.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) throw IOException("HTTP ${resp.code}")
-            val body = resp.body?.string() ?: throw IOException("empty body")
-            return json.decodeFromString(body)
-        }
-    }
+    private class CheckFailed(message: String) : IOException(message)
 
     private companion object {
         const val REPO = "thorin29/kairos-app"
-        const val RELEASES_URL = "https://api.github.com/repos/$REPO/releases/latest"
+        /** The newest release's latest.json, as a plain download (not the API). */
+        const val LATEST_URL = "https://github.com/$REPO/releases/latest/download/latest.json"
+        const val KEY_LAST = "last_check_ms"
     }
 }
-
-@Serializable
-private data class GhRelease(val assets: List<GhAsset> = emptyList())
-
-@Serializable
-private data class GhAsset(
-    val name: String = "",
-    @kotlinx.serialization.SerialName("browser_download_url")
-    val browserDownloadUrl: String = "",
-)
 
 @Serializable
 private data class LatestJson(
     val versionCode: Int = 0,
     val versionName: String = "",
     val notes: String = "",
+    val apkUrl: String = "",
 )

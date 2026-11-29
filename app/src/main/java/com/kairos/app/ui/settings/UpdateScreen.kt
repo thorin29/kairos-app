@@ -46,6 +46,7 @@ fun UpdateScreen(onBack: () -> Unit) {
     val checker = container.updateChecker
     val available by checker.available.collectAsState()
     val checking by checker.checking.collectAsState()
+    val checkError by checker.error.collectAsState()
     val installer = container.updateInstaller
     val installState by installer.state.collectAsState()
     val scope = rememberCoroutineScope()
@@ -172,6 +173,13 @@ fun UpdateScreen(onBack: () -> Unit) {
                         Text("Download & install")
                     }
                 }
+            } else if (!checking && checkError != null) {
+                // A failed check says why (0.593), not "latest version".
+                Text(
+                    checkError ?: "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
             } else {
                 Text(
                     if (checking) "Checking for updates…" else "You're on the latest version.",

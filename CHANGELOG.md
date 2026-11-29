@@ -1,4 +1,9 @@
 # Changelog
+## 0.593.0
+
+- Updates: checking no longer gets blocked when several phones check at once.
+- Updates: if a check fails, the Update page says why.
+
 ## 0.592.3
 
 - Home: each book shows % of the way to its goal; once a goal date is missed, the pages left, in red.

@@ -1,5 +1,29 @@
 # Decisions
 
+## 2026-11 — Update checks without the GitHub API (0.593.0)
+
+- `UpdateChecker` called `api.github.com/repos/…/releases/latest`
+  unauthenticated, then read `latest.json`. It ran on cold start (twice —
+  the screen and the worker's launch run), on every worker run — every
+  ~2 h, plus launch, boot, midnight, every sync of a waiting write and every
+  task assignment — and on Check. The API allows 60 anonymous calls an hour
+  per address; the household shares one, and a refused check was swallowed
+  as "no update".
+- Now one plain download, no API at all:
+  `github.com/thorin29/kairos-app/releases/latest/download/latest.json`
+  (as Ledger does). No token. `latest.json` gains `apkUrl`; without it (older
+  releases) the APK's URL is built from the version, as the workflow names it.
+  The release workflow checks the file is complete and that the published
+  release carries it.
+- When: a cold start (once — the screen's), Check for updates, and the
+  periodic worker run only (`check_updates` input; the job is re-enqueued
+  with UPDATE so it takes the input), at most once every 2 h counting any
+  check (`dueFor`, `last_check_ms`). Worker runs from sync, task assignment,
+  boot, launch and midnight don't check.
+- A failed check keeps the last answer and says why on the Update page
+  (`error`): not found, HTTP code, no connection, timeout, unreadable file.
+  No retries beyond the next trigger.
+
 ## 2026-11 — Book goals: red only when a goal date is missed (0.592.2)
 
 - Home tile and Reading page follow server 0.818.1: red, and "N pages
