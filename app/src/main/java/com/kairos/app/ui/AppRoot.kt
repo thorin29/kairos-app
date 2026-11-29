@@ -368,6 +368,8 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
         com.kairos.app.ui.workout.ActivityTrack.restore(notifCtx)
         // A backpacking trip's GPS (v0.559): carry on, and send what's waiting.
         com.kairos.app.ui.workout.TripTrack.restore(notifCtx)
+        // Share my location (v0.594): running again if it was on.
+        com.kairos.app.data.share.ShareLocation.restore(notifCtx)
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             com.kairos.app.ui.workout.TripTrack.flush(notifCtx)
         }
@@ -500,6 +502,11 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
             }
             "update" -> {
                 navController.navigate(Route.SettingsUpdate)
+                container.pendingRoute.value = null
+            }
+            // The "Sharing location with family" notification (v0.594).
+            "share-location" -> {
+                navController.navigate(Route.SettingsShareLocation)
                 container.pendingRoute.value = null
             }
             // From the home-screen widget's + chooser.
@@ -902,6 +909,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onOpenPassword = { navController.navigate(Route.SettingsPassword) },
                         onOpenConcept2 = { navController.navigate(Route.SettingsConcept2) },
                         onOpenWorkoutTimes = { navController.navigate(Route.SettingsWorkoutTimes) },
+                        onOpenShareLocation = { navController.navigate(Route.SettingsShareLocation) },
                         // Devices had a screen but no way in (v0.501); Sign out
                         // asks the same "Sign out?" as the side rail.
                         onOpenDevices = { navController.navigate(Route.Devices) },
@@ -942,6 +950,9 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                 }
                 composable<Route.SettingsUpdate> {
                     com.kairos.app.ui.settings.UpdateScreen(onBack = { navController.popBackStack() })
+                }
+                composable<Route.SettingsShareLocation> {
+                    com.kairos.app.ui.settings.ShareLocationScreen(onBack = { navController.popBackStack() })
                 }
                 composable<Route.SettingsReminders> {
                     com.kairos.app.ui.settings.DefaultRemindersScreen(onBack = { navController.popBackStack() })

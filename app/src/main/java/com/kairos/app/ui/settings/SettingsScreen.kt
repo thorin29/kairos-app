@@ -27,6 +27,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -35,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.kairos.app.BuildConfig
 import com.kairos.app.data.remote.dto.PersonDto
 import com.kairos.app.ui.common.PersonAvatar
+import com.kairos.app.data.share.ShareLocation
 import com.kairos.app.ui.nav.KairosIcons
 import com.kairos.app.ui.theme.KairosThemeState
 
@@ -70,6 +72,8 @@ fun SettingsScreen(
     onOpenConcept2: () -> Unit = {},
     /** Usual workout time per weekday (v0.538). */
     onOpenWorkoutTimes: () -> Unit = {},
+    /** Share my location for Family map (v0.594). */
+    onOpenShareLocation: () -> Unit = {},
     onOpenDevices: () -> Unit = {},
     onSignOut: () -> Unit = {},
     updateAvailable: Boolean = false,
@@ -85,6 +89,18 @@ fun SettingsScreen(
                 SettingRow(icon = KairosIcons.Lock, title = "Password", onOpen = onOpenPassword),
                 SettingRow(icon = KairosIcons.Phone, title = "Devices", sub = "Phones signed in", onOpen = onOpenDevices),
                 SettingRow(icon = KairosIcons.Switch, title = "Sign out or switch person", onOpen = onSignOut),
+            ),
+        ),
+        SettingGroup(
+            "Family map",
+            listOf(
+                SettingRow(
+                    icon = KairosIcons.MapPin,
+                    title = "Share my location",
+                    sub = "From this phone",
+                    value = if (ShareLocation.enabled(LocalContext.current)) "On" else "Off",
+                    onOpen = onOpenShareLocation,
+                ),
             ),
         ),
         SettingGroup(

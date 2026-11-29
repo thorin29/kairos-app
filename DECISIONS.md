@@ -1,5 +1,34 @@
 # Decisions
 
+## 2026-11 — Share my location from the app (0.594.0)
+
+- Home Assistant Companion's background location is throttled to about every
+  15 minutes on these phones unless it holds the digital-assistant role, and
+  Android drops that role at boot on phones with no speech recognizer (seen
+  on two phones; one still lost it with a recognizer installed). Kairos now
+  collects location itself.
+- `ShareService`: a location foreground service with a minimum-importance
+  "Sharing location with family" notification — that notification is what
+  exempts it from the background throttle. Started from `BootReceiver`
+  (needs "Allow all the time"), app start and package replace.
+- Fixes from the OS fused provider (GPS plus the OS's own network location)
+  on Android 12+, GPS + network before that. Never Google Play services.
+- Activity without Google: HA's "Detected activity" sensor is Play services'
+  `ActivityRecognition`, which gives nothing useful with Play location off.
+  Instead `ShareClassify` reads steps a minute from `TYPE_STEP_DETECTOR`
+  (Physical activity permission) and GPS speed: ≥60 spm walking, ≥140
+  running, ≥15 mph with no steps driving, 5–15 mph with no steps riding
+  (a bike and slow traffic look alike). The significant-motion sensor and
+  steps wake a settled phone.
+- Rates: 10 s while anything but still, 60 s after 2 min still, 5 min after
+  5 min still. Points buffer in `share-points.jsonl`; sent every minute on
+  the move, every 5 otherwise, and at once on a rate change.
+- Indoors on one Wi-Fi the fused provider can go quiet; after 10 min with no
+  fix, no steps and the same network, the last spot is re-sent as "still"
+  so the parents' "no update" alert doesn't fire on a phone sitting at home.
+- The Wi-Fi name goes with each point only so the server can place the phone
+  in a zone with that Wi-Fi; the server doesn't store it.
+
 ## 2026-11 — Update checks without the GitHub API (0.593.0)
 
 - `UpdateChecker` called `api.github.com/repos/…/releases/latest`

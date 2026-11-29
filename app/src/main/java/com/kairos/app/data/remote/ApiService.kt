@@ -254,6 +254,12 @@ interface ApiService {
     @POST("places/phone-points")
     suspend fun phonePoints(@Body body: com.kairos.app.data.remote.dto.PhonePointsRequest): Response<com.kairos.app.data.remote.dto.PhonePointsDto>
 
+    /** Everyday location sharing (v0.594): never queued — the app keeps its
+     *  own unsent points and tries again. */
+    @retrofit2.http.Headers("X-Kairos-No-Queue: 1")
+    @POST("places/app-points")
+    suspend fun appPoints(@Body body: com.kairos.app.data.remote.dto.AppPointsRequest): Response<com.kairos.app.data.remote.dto.AppPointsDto>
+
     @POST("workouts/cardio/remove")
     suspend fun removeCardio(@Body body: com.kairos.app.data.remote.dto.CardioRemoveRequest): Response<com.kairos.app.data.remote.dto.CardioDayDto>
 

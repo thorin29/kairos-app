@@ -29,6 +29,10 @@ sealed interface Route {
     @Serializable
     data object SettingsUpdate : Route
 
+    /** Share my location (v0.594). */
+    @Serializable
+    data object SettingsShareLocation : Route
+
     @Serializable
     data object SettingsReminders : Route
 

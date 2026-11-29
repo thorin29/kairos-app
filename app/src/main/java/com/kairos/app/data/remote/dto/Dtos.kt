@@ -749,6 +749,31 @@ data class PhonePointsRequest(val points: List<PhonePointDto>)
 @Serializable
 data class PhonePointsDto(val stored: Int = 0)
 
+/** POST places/app-points (server 0.819+): everyday location sharing. t is
+ *  wall-clock ms; act is still/walking/running/riding/driving; wifi only
+ *  places the phone in a zone (the server doesn't keep it). */
+@Serializable
+data class AppPointDto(
+    val t: Long,
+    val lat: Double,
+    val lng: Double,
+    val acc: Double? = null,
+    val speed: Double? = null,
+    val course: Double? = null,
+    val alt: Double? = null,
+    val bat: Int? = null,
+    val steps: Int? = null,
+    val act: String? = null,
+    val wifi: String? = null,
+)
+
+@Serializable
+data class AppPointsRequest(val points: List<AppPointDto>)
+
+/** zone: the newest point's zone, for the Share my location page. */
+@Serializable
+data class AppPointsDto(val stored: Int = 0, val zone: String? = null)
+
 /** POST workouts/backpacking: hiking answers "Hiking today?"; start + until starts a trip. */
 @Serializable
 data class BackpackRequest(val hiking: Boolean? = null, val start: Boolean? = null, val until: String? = null, val finish: Boolean? = null)

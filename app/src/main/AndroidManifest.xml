@@ -39,6 +39,14 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- Share my location (v0.594): Family map from the phone itself. "Allow
+         all the time" so it starts again after a restart; steps (physical
+         activity) tell walking from driving; the Wi-Fi name says when someone
+         is on a zone's network (Home); and a request to lift battery limits. -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:name=".KairosApp"
@@ -130,6 +138,11 @@
         <!-- A backpacking trip's GPS, over days (v0.559). -->
         <service
             android:name=".ui.workout.TripService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+        <!-- Share my location, everyday (v0.594). -->
+        <service
+            android:name=".data.share.ShareService"
             android:exported="false"
             android:foregroundServiceType="location" />
 

@@ -1,4 +1,10 @@
 # Changelog
+## 0.594.0
+
+- Settings → Share my location: this phone sends its location to Family map itself, no Home Assistant needed. A checklist sets up what Android needs, then one switch.
+- It tells still, walking, running, riding and driving apart from the phone's own step and motion sensors and GPS, and records every 10 sec on the move, every minute otherwise, every 5 min when settled.
+- Starts again by itself after a restart. Points wait on the phone when there's no signal.
+
 ## 0.593.0
 
 - Updates: checking no longer gets blocked when several phones check at once.
