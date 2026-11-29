@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-11 — Book goals: red only when a goal date is missed (0.592.2)
+
+- Home tile and Reading page follow server 0.818.1: red, and "N pages
+  behind the <date> goal", only when `pace.missedDue` is set. `PaceBar`
+  lost its tick and is the way to the goal's page; "On pace today" is gone.
+
 ## 2026-11 — One set of timer settings (0.592.1)
 
 - Seen: pause between sides set to 3 s, but the switch counted 1 s. Each

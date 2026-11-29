@@ -968,7 +968,8 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
                 // the Reading page (0.591.1), so every tile keeps its height.
                 reading.forEach { r ->
                     val p = r.pace
-                    val late = p != null && p.behind > 0
+                    // Red only once a goal's date passed short of it (0.592.2).
+                    val late = p?.missedDue != null
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
                             r.title,
@@ -979,7 +980,7 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
                         )
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(Modifier.weight(1f)) {
-                                if (p != null) PaceBar(barPct = p.barPct, tickPct = p.tickPct, late = late) else ReadingBar(r.pct, r.behind)
+                                if (p != null) PaceBar(barPct = p.barPct, late = late) else ReadingBar(r.pct, r.behind)
                             }
                             Text(
                                 when {
@@ -1001,28 +1002,17 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
     }
 }
 
-/** A goal's bar (0.591): what's read so far, and a tick where steady reading
- *  would have you today. */
+/** A goal's bar (0.591): the way to the goal's page (0.592.2: no tick). */
 @Composable
-internal fun PaceBar(barPct: Int, tickPct: Int, late: Boolean, thick: Boolean = false) {
+internal fun PaceBar(barPct: Int, late: Boolean, thick: Boolean = false) {
     val h = if (thick) 10.dp else 6.dp
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().height(h + 8.dp), contentAlignment = Alignment.CenterStart) {
-        val w = maxWidth
+    Box(
+        Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(999.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
+    ) {
         Box(
-            Modifier.fillMaxWidth().height(h).clip(RoundedCornerShape(999.dp))
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
-        ) {
-            Box(
-                Modifier.fillMaxWidth(barPct.coerceIn(0, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(999.dp))
-                    .background(if (late) MaterialTheme.colorScheme.error else KairosThemeState.accent),
-            )
-        }
-        Box(
-            Modifier
-                .padding(start = (w - 2.dp) * (tickPct.coerceIn(0, 100) / 100f))
-                .width(2.dp)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)),
+            Modifier.fillMaxWidth(barPct.coerceIn(0, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(999.dp))
+                .background(if (late) MaterialTheme.colorScheme.error else KairosThemeState.accent),
         )
     }
 }

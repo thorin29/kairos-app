@@ -335,27 +335,24 @@ private fun BookCard(
 }
 
 /** A book with goals (0.591): pages a day to the goal in play — catch-up
- *  included — how far on or off pace, the stretch as a bar with a tick where
- *  steady reading would be today, and the numbers behind it. */
+ *  included — the way to its page as a bar, and the numbers behind it. Red
+ *  only once a goal's date has passed short of it (0.592.2). */
 @Composable
 private fun PaceBlock(p: com.kairos.app.data.remote.dto.BookPaceDto, unit: String) {
-    val late = p.behind > 0
+    // Red only once a goal's date passed short of it (0.592.2).
+    val late = p.missedDue != null
     val word = if (unit == "CHAPTERS") "chapters" else "pages"
     val at = if (unit == "CHAPTERS") "chapter" else "page"
     val tone = if (late) MaterialTheme.colorScheme.error else KairosThemeState.accent
     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.weight(1f)) { PaceBar(barPct = p.barPct, tickPct = p.tickPct, late = late, thick = true) }
+            Box(Modifier.weight(1f)) { PaceBar(barPct = p.barPct, late = late, thick = true) }
             Column(horizontalAlignment = Alignment.End) {
                 Text("${p.perDay}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, color = tone)
                 Text("$word a day", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        val note = when {
-            late -> "${p.behind} $word behind" + (p.missedDue?.let { " the ${shortMonthDay(it)} goal" } ?: " pace")
-            p.ahead >= 5 -> "${p.ahead} $word ahead"
-            else -> null
-        }
+        val note = p.missedDue?.let { "${p.behind} $word behind the ${shortMonthDay(it)} goal" }
         note?.let {
             Text(
                 it,
@@ -369,7 +366,6 @@ private fun PaceBlock(p: com.kairos.app.data.remote.dto.BookPaceDto, unit: Strin
             "Now" to "$at ${p.position}",
             "Goal" to "$at ${p.target} by ${shortMonthDay(p.dueDate)}",
             "${word.replaceFirstChar { it.uppercase() }} left" to "${p.left} in ${p.daysLeft} ${if (p.daysLeft == 1) "day" else "days"}",
-            "On pace today" to "$at ${p.onPace}",
         ).forEach { (k, v) ->
             Row(Modifier.fillMaxWidth()) {
                 Text(k, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))

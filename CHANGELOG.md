@@ -1,4 +1,9 @@
 # Changelog
+## 0.592.2
+
+- Reading: red only when a goal's date has passed short of it; otherwise pages a day just says what's needed.
+- Reading: the bar shows how close you are to the goal's page.
+
 ## 0.592.1
 
 - Timers: a change in ⚙ (pause between sides, get ready) now applies to the timer that's open, not only the next one.
