@@ -1,4 +1,8 @@
 # Changelog
+## 0.592.3
+
+- Home: each book shows % of the way to its goal; once a goal date is missed, the pages left, in red.
+
 ## 0.592.2
 
 - Reading: red only when a goal's date has passed short of it; otherwise pages a day just says what's needed.

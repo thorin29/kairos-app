@@ -5,6 +5,8 @@
 - Home tile and Reading page follow server 0.818.1: red, and "N pages
   behind the <date> goal", only when `pace.missedDue` is set. `PaceBar`
   lost its tick and is the way to the goal's page; "On pace today" is gone.
+  0.592.3: the home tile shows `pace.barPct`% when on track and
+  "<left> left" in red once a goal is missed; pages a day only on Reading.
 
 ## 2026-11 — One set of timer settings (0.592.1)
 

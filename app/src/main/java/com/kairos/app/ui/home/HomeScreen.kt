@@ -963,9 +963,8 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
         onClick = onOpen,
         modifier = modifier,
     ) {
-                // Each book: the full title, then its bar and pages a day (0.591) —
-                // red when below steady reading for today. The pages behind are on
-                // the Reading page (0.591.1), so every tile keeps its height.
+                // Each book: the full title, then its bar and how far to the goal
+                // (0.592.3) — red, with what's left, once a goal date is missed.
                 reading.forEach { r ->
                     val p = r.pace
                     // Red only once a goal's date passed short of it (0.592.2).
@@ -983,10 +982,13 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
                                 if (p != null) PaceBar(barPct = p.barPct, late = late) else ReadingBar(r.pct, r.behind)
                             }
                             Text(
+                                // 0.592.3: how far to the goal's page as a %; once a
+                                // goal date is missed, what's left to read, in red.
+                                // Pages a day lives on the Reading page.
                                 when {
                                     p == null -> "${kotlin.math.abs(r.pct)}%"
-                                    p.perDay == 0 -> "Done"
-                                    else -> "${p.perDay}${if (r.unit == "CHAPTERS") "ch" else ""}/day"
+                                    late -> "${p.left} left"
+                                    else -> "${p.barPct}%"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
