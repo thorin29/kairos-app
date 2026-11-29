@@ -88,9 +88,17 @@ jobs:
           if [ -z "$APK" ]; then echo "::error::No release APK found"; exit 1; fi
           cp "$APK" "kairos-$VNAME.apk"
 
-          # The manifest the app reads to decide whether to offer an update.
-          jq -n --argjson vc "$VCODE" --arg vn "$VNAME" --rawfile notes notes.md \
-            '{versionCode:$vc, versionName:$vn, notes:$notes}' > latest.json
+          # The manifest the app reads to decide whether to offer an update. Since
+          # 0.593 the app fetches it straight from
+          # github.com/<repo>/releases/latest/download/latest.json (a plain
+          # download, not the API), so every release must carry it. apkUrl is
+          # where this release's APK downloads from.
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/$TAG/kairos-$VNAME.apk"
+          jq -n --argjson vc "$VCODE" --arg vn "$VNAME" --rawfile notes notes.md --arg url "$APK_URL" \
+            '{versionCode:$vc, versionName:$vn, notes:$notes, apkUrl:$url}' > latest.json
+          if ! jq -e '.versionCode > 0 and (.versionName | length) > 0 and (.apkUrl | length) > 0' latest.json >/dev/null; then
+            echo "::error::latest.json is incomplete"; exit 1
+          fi
           echo "latest.json:"; cat latest.json
 
       - name: Publish GitHub Release
@@ -125,3 +133,7 @@ jobs:
           }
           retry publish
           retry gh release edit "$TAG" --draft=false
+          # The app finds updates only through this asset: make sure it's there.
+          if ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx latest.json; then
+            echo "::error::Release $TAG has no latest.json asset"; exit 1
+          fi
