@@ -74,9 +74,10 @@ import java.io.File
  * "Walking? Save it as a workout".
  *
  * Live (v0.596): while anyone has Family map open, the server pings the
- * phone ({k: "live"}); for 10 minutes it sends every 10 s with a fix every
- * 5 s on the move (30 s stopped; none needed in a quiet zone, where a fresh
- * check-in goes at once). Passive fixes — ones other apps asked for — are
+ * phone ({k: "live"}) every 90 s or so; each ping keeps it live 3 minutes
+ * (v0.597), sending every 10 s with a fix every 5 s on the move (30 s
+ * stopped; none needed in a quiet zone, where a fresh check-in goes at once
+ * — and the server doesn't ping someone resting in one). Passive fixes — ones other apps asked for — are
  * taken for free at any time.
  */
 
@@ -166,7 +167,7 @@ internal object ShareLocation {
             .onFailure { _status.value = _status.value.copy(error = "Couldn't start: ${it.message ?: "unknown"}") }
     }
 
-    /** Family map is open somewhere (push {k: "live"}): go live for 10 minutes. */
+    /** Family map is open somewhere (push {k: "live"}): go live for a few minutes. */
     fun goLive(context: Context) {
         if (!enabled(context) || !checks(context).locationWhileUsing) return
         runCatching {
@@ -440,10 +441,10 @@ class ShareService : Service() {
         }
     }
 
-    /** Family map is open: 10 minutes of fresh positions. */
+    /** Family map is open: 3 minutes of fresh positions per ping. */
     private fun goLive(now: Long) {
         val was = liveUntil > now
-        liveUntil = now + 10 * 60_000L
+        liveUntil = now + LIVE_FOR_MS
         ShareLocation.update { it.copy(live = true) }
         if (was) return
         val m = mode ?: return
@@ -829,6 +830,9 @@ class ShareService : Service() {
         internal const val ACTION_SAVE_WALK = "com.kairos.app.share.SAVE_WALK"
         internal const val ACTION_NOT_WALK = "com.kairos.app.share.NOT_WALK"
         internal const val ACTION_LIVE = "com.kairos.app.share.LIVE"
+        /** How long one "live" ping lasts; the server repeats them every
+         *  ~90 s while the map is open. */
+        private const val LIVE_FOR_MS = 3 * 60_000L
 
         private fun ensureChannels(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

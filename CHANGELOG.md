@@ -1,4 +1,8 @@
 # Changelog
+## 0.597.0
+
+- Live lasts 3 minutes per check instead of 10, and only while someone keeps Family map open.
+
 ## 0.596.0
 
 - Share my location goes live while anyone has Family map open: positions every 10 sec for 10 minutes, then back to saving battery. At home it just checks in, no GPS.

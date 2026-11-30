@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-11 — Shorter live (0.597.0)
+
+- One "live" ping now lasts 3 minutes (was 10). The server repeats pings
+  about every 90 s only while a map is open and visible (the web map polls
+  every 30 s only when the tab is visible), so live ends within 3 minutes
+  of closing it. The server also skips anyone resting in a quiet zone.
+
 ## 2026-11 — Live while watched; batching only for drives (0.596.0)
 
 - Google's guidance: batch (`setMaxUpdateDelayMillis`) only where latency
