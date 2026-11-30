@@ -1,10 +1,13 @@
 package com.kairos.app.data.share
 
+import kotlinx.serialization.Serializable
+
 /*
  * What the phone is doing, from its own sensors (v0.594): steps from the step
  * detector and speed from GPS. No Google activity recognition — that's Play
- * services, and it reads nothing useful with Play location off. Pure, for the
- * tests.
+ * services, and it reads nothing useful with Play location off. And (v0.595)
+ * how hard to look: the GPS rests in a quiet zone and when stopped, and only
+ * records closely on foot outside. Pure, for the tests.
  */
 
 internal enum class ShareActivity(val wire: String, val label: String) {
@@ -15,12 +18,40 @@ internal enum class ShareActivity(val wire: String, val label: String) {
     DRIVING("driving", "Driving"),
 }
 
-/** How often a fix is taken. */
-internal enum class ShareRate(val everyMs: Long, val label: String) {
-    MOVING(10_000L, "every 10 sec"),
-    NORMAL(60_000L, "every minute"),
-    SETTLED(5 * 60_000L, "every 5 min"),
+/**
+ * How hard the phone looks (v0.595).
+ *   QUIET    in a zone that isn't tracked inside: GPS off until it leaves
+ *   STOPPED  still somewhere else: a fix every 5 minutes
+ *   CHECK    something moved (steps, motion, Wi-Fi gone): fixes every 10 s
+ *            for up to 2 minutes to see if it really went anywhere
+ *   ON_FOOT  walking or running: a fix every 10 s, handed over in batches
+ *   VEHICLE  driving or riding: a fix every 50 m
+ *   MOVING   moving, kind not clear yet: every 30 s
+ */
+internal enum class ShareMode constructor(
+    val label: String,
+    val everyMs: Long,
+    val minDistanceM: Float,
+    val sendEveryMs: Long,
+) {
+    QUIET(label = "GPS off", everyMs = 0L, minDistanceM = 0f, sendEveryMs = 30 * 60_000L),
+    STOPPED(label = "every 5 min", everyMs = 5 * 60_000L, minDistanceM = 0f, sendEveryMs = 10 * 60_000L),
+    CHECK(label = "checking", everyMs = 10_000L, minDistanceM = 0f, sendEveryMs = 60_000L),
+    ON_FOOT(label = "every 10 sec", everyMs = 10_000L, minDistanceM = 0f, sendEveryMs = 2 * 60_000L),
+    VEHICLE(label = "every 50 m", everyMs = 5_000L, minDistanceM = 50f, sendEveryMs = 2 * 60_000L),
+    MOVING(label = "every 30 sec", everyMs = 30_000L, minDistanceM = 0f, sendEveryMs = 2 * 60_000L),
 }
+
+/** A zone placed in Kairos (GET places/app-zones, server 0.820+). */
+@Serializable
+internal data class ShareZone(
+    val name: String,
+    val lat: Double,
+    val lng: Double,
+    val radiusM: Double,
+    val wifi: String? = null,
+    val trackInside: Boolean = false,
+)
 
 internal object ShareClassify {
     /** Steps a minute: a walk starts here, a run here. */
@@ -30,6 +61,15 @@ internal object ShareClassify {
     const val VEHICLE_MPS = 6.7
     const val RIDE_MPS = 2.2
     const val RUN_MPS = 2.4
+
+    /** Farther than this from where it settled is really going somewhere. */
+    const val MOVED_M = 40.0
+    /** Still this long while moving: stopped. */
+    const val STOP_AFTER_MS = 3 * 60_000L
+    /** A check gives up after this. */
+    const val CHECK_FOR_MS = 2 * 60_000L
+    /** Leaving a zone needs this far past its edge (or the fix's fuzz, up to 100 m). */
+    const val LEAVE_MARGIN_M = 40.0
 
     /**
      * stepsPerMin: steps in the last minute. speed: m/s from GPS (null when
@@ -58,14 +98,41 @@ internal object ShareClassify {
     /** Steps in the minute before `now`, from step times (ms). */
     fun stepsPerMin(stepTimes: List<Long>, now: Long): Double = stepTimes.count { now - it in 0..60_000 }.toDouble()
 
-    /**
-     * The rate for what's happening: moving fast while on the move; every
-     * minute once it's been still a few minutes; every 5 once settled.
-     */
-    fun rate(activity: ShareActivity, stillForMs: Long): ShareRate = when {
-        activity != ShareActivity.STILL -> ShareRate.MOVING
-        stillForMs >= 5 * 60_000L -> ShareRate.SETTLED
-        stillForMs >= 2 * 60_000L -> ShareRate.NORMAL
-        else -> ShareRate.MOVING
+    /** The mode while going somewhere, from what it's doing. */
+    fun movingMode(activity: ShareActivity): ShareMode = when (activity) {
+        ShareActivity.WALKING, ShareActivity.RUNNING -> ShareMode.ON_FOOT
+        ShareActivity.DRIVING, ShareActivity.RIDING -> ShareMode.VEHICLE
+        ShareActivity.STILL -> ShareMode.MOVING
     }
+
+    /** Metres between two points (haversine). */
+    fun metres(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
+        val r = 6_371_000.0
+        val p1 = Math.toRadians(lat1)
+        val p2 = Math.toRadians(lat2)
+        val dp = p2 - p1
+        val dl = Math.toRadians(lng2 - lng1)
+        val a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2)
+        return 2 * r * Math.asin(Math.sqrt(a.coerceIn(0.0, 1.0)))
+    }
+
+    /**
+     * The quiet zone (not tracked inside) a fix is in, or null. On a zone's
+     * Wi-Fi counts as in it. Already in one, it holds until clearly past the
+     * edge; getting in needs a fix sharp enough to say so.
+     */
+    fun quietZone(lat: Double, lng: Double, accuracy: Double?, wifi: String?, zones: List<ShareZone>, was: String?): ShareZone? {
+        val quiet = zones.filter { !it.trackInside }
+        if (!wifi.isNullOrBlank()) quiet.firstOrNull { it.wifi?.trim() == wifi.trim() }?.let { return it }
+        quiet.firstOrNull { it.name == was }?.let { z ->
+            val slack = maxOf(LEAVE_MARGIN_M, minOf(accuracy ?: 0.0, 100.0))
+            if (metres(lat, lng, z.lat, z.lng) <= z.radiusM + slack) return z
+        }
+        if (accuracy != null && accuracy > 100.0) return null
+        return quiet.filter { metres(lat, lng, it.lat, it.lng) <= it.radiusM }.minByOrNull { it.radiusM }
+    }
+
+    /** The quiet zone whose Wi-Fi this is, if any. */
+    fun zoneOnWifi(wifi: String?, zones: List<ShareZone>): ShareZone? =
+        if (wifi.isNullOrBlank()) null else zones.firstOrNull { !it.trackInside && it.wifi?.trim() == wifi.trim() }
 }

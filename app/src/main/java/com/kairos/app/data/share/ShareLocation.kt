@@ -21,6 +21,10 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
@@ -34,6 +38,8 @@ import com.kairos.app.MainActivity
 import com.kairos.app.R
 import com.kairos.app.data.notifications.Notifications
 import com.kairos.app.data.remote.dto.AppPointDto
+import com.kairos.app.ui.workout.ActivityTrack
+import com.kairos.app.ui.workout.TrackPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,6 +52,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -53,18 +60,28 @@ import java.io.File
  * Share my location (v0.594): the phone sends its own location to Family map,
  * no Home Assistant needed. A location foreground service — the quiet
  * "Sharing location with family" notification is what keeps Android from
- * throttling it — that starts again after a restart. A fix every 10 seconds
- * on the move, every minute once still, every 5 minutes once settled, woken
- * early by steps or the significant-motion sensor. Points wait on the phone
- * when there's no signal.
+ * throttling it — that starts again after a restart.
+ *
+ * How hard it looks (v0.595, ShareMode): in a quiet zone (Home, a gym — any
+ * zone not set to track inside) the GPS is off and a check-in goes every 30
+ * minutes; it wakes when the zone's Wi-Fi drops, or steps or the motion
+ * sensor say something moved, and only counts as gone once a fix lands
+ * outside the circle. Stopped anywhere else: a fix every 5 minutes, and
+ * pacing about inside doesn't wake it — that needs a fix 40 m away. On foot
+ * outside: a fix every 10 s, handed over in batches so the phone sleeps in
+ * between. Driving: a fix every 50 m. A walk that leaves a quiet zone and
+ * carries on 10 minutes asks "Walking? Save it as a workout".
  */
 
 internal data class ShareStatus(
     val on: Boolean = false,
+    val mode: ShareMode = ShareMode.CHECK,
     val activity: ShareActivity = ShareActivity.STILL,
-    val rate: ShareRate = ShareRate.MOVING,
     val stepsPerMin: Int = 0,
     val mph: Int? = null,
+    /** The quiet zone it's resting in, as the phone sees it. */
+    val quietZone: String? = null,
+    /** The newest point's zone, as the server placed it. */
     val zone: String? = null,
     val unsent: Int = 0,
     val lastSentAt: Long? = null,
@@ -73,7 +90,7 @@ internal data class ShareStatus(
     val error: String? = null,
 )
 
-/** One setup item on the Share my location page. */
+/** The setup items on the Share my location page. */
 internal data class ShareChecks(
     val locationAllTime: Boolean,
     val locationWhileUsing: Boolean,
@@ -91,6 +108,7 @@ internal object ShareLocation {
     private const val PREFS = "share_location"
     private val json = Json { ignoreUnknownKeys = true }
     private val fileLock = Mutex()
+    private val zonesSer = ListSerializer(ShareZone.serializer())
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun buffer(context: Context) = File(context.filesDir, "share-points.jsonl")
@@ -145,6 +163,21 @@ internal object ShareLocation {
         _status.value = f(_status.value)
     }
 
+    /** Zones as last fetched (kept for a restart with no signal). */
+    internal fun zones(context: Context): List<ShareZone> =
+        prefs(context).getString("zones", null)?.let { runCatching { json.decodeFromString(zonesSer, it) }.getOrNull() } ?: emptyList()
+
+    /** Fetch the zones placed in Kairos; keeps the old list when it can't. */
+    internal suspend fun refreshZones(context: Context): List<ShareZone> {
+        val repo = (context.applicationContext as KairosApp).container.sessionRepository
+        val fresh = runCatching { repo.appZones() }.getOrNull() ?: return zones(context)
+        val list = fresh.map {
+            ShareZone(name = it.name, lat = it.lat, lng = it.lng, radiusM = it.radiusM, wifi = it.wifi, trackInside = it.trackInside)
+        }
+        prefs(context).edit().putString("zones", json.encodeToString(zonesSer, list)).apply()
+        return list
+    }
+
     internal suspend fun add(context: Context, p: AppPointDto) = fileLock.withLock {
         runCatching { buffer(context).appendText(json.encodeToString(AppPointDto.serializer(), p) + "\n") }
         _status.value = _status.value.copy(unsent = _status.value.unsent + 1)
@@ -188,20 +221,40 @@ internal object ShareLocation {
     }
 }
 
-/** The location sharing itself: GPS, steps, the motion sensor, and sending. */
+/** The location sharing itself: GPS, steps, the motion sensor, Wi-Fi, and sending. */
 class ShareService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var loop: Job? = null
-    private var rate: ShareRate? = null
+
+    @Volatile private var mode: ShareMode? = null
+    private var zones: List<ShareZone> = emptyList()
+    private var zonesAt = 0L
+    private var quiet: ShareZone? = null
+    /** Where it last settled; going somewhere means getting 40 m from here. */
     private var anchor: Location? = null
     private var lastMoveAt = 0L
     private var last: Location? = null
-    private var lastWifi: String? = null
+    private var restFrom: ShareMode = ShareMode.STOPPED
+    private var checkUntil = 0L
+    private var checkFixes = 0
+    private var lastCheckAt = 0L
+    private var lastPointAt = 0L
     private var lastFlushAt = 0L
-    private var flushNow = false
+    @Volatile private var flushNow = false
+
+    // Steps
     private val stepTimes = ArrayDeque<Long>()
     private var stepsSincePoint = 0
     private var stepSensorOn = false
+
+    // A walk that left a quiet zone, for "Save it as a workout".
+    private var leftZoneAt = 0L
+    private var footSince = 0L
+    private var footFixes = 0
+    private var otherFixes = 0
+    private val footPoints = mutableListOf<TrackPoint>()
+    private var footRunning = 0
+    private var asked = false
 
     private val listener = LocationListener { loc: Location -> onFix(loc) }
 
@@ -213,8 +266,10 @@ class ShareService : Service() {
                 while (stepTimes.isNotEmpty() && now - stepTimes.first() > 60_000) stepTimes.removeFirst()
                 stepsSincePoint++
             }
-            // Walking off from a settled spot: back to a fix every 10 seconds.
-            if (rate != ShareRate.MOVING && spm(now) >= 20) wake()
+            // Walking at home on its Wi-Fi changes nothing; elsewhere a steady
+            // walk is worth a look.
+            val m = mode
+            if ((m == ShareMode.QUIET || m == ShareMode.STOPPED) && spm(now) >= 40 && !onQuietWifi()) startCheck(now)
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -222,19 +277,43 @@ class ShareService : Service() {
 
     private val motion = object : TriggerEventListener() {
         override fun onTrigger(event: TriggerEvent?) {
-            wake()
+            val m = mode
+            if ((m == ShareMode.QUIET || m == ShareMode.STOPPED) && !onQuietWifi()) startCheck(System.currentTimeMillis())
             armMotion()
+        }
+    }
+
+    private val wifiWatch = object : ConnectivityManager.NetworkCallback() {
+        override fun onLost(network: Network) {
+            // Off the zone's Wi-Fi: maybe leaving.
+            if (mode == ShareMode.QUIET) startCheck(System.currentTimeMillis())
+        }
+
+        override fun onAvailable(network: Network) {
+            // Back on a quiet zone's Wi-Fi: arrived.
+            val z = ShareClassify.zoneOnWifi(currentWifi(), zones) ?: return
+            if (mode != ShareMode.QUIET) rest(z, System.currentTimeMillis())
         }
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_SAVE_WALK -> {
+                saveWalk()
+                return START_STICKY
+            }
+            ACTION_NOT_WALK -> {
+                getSystemService(NotificationManager::class.java)?.cancel(ASK_ID)
+                return START_STICKY
+            }
+        }
         if (!ShareLocation.enabled(this) || !ShareLocation.checks(this).locationWhileUsing) {
             stopSelf()
             return START_NOT_STICKY
         }
-        ensureChannel(this)
+        ensureChannels(this)
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
         runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, build(), type) }
             .onFailure {
@@ -243,23 +322,20 @@ class ShareService : Service() {
                 return START_NOT_STICKY
             }
         ShareLocation.update { it.copy(on = true, hasStepSensor = ShareLocation.hasStepSensor(this)) }
-        if (rate == null) {
-            lastMoveAt = System.currentTimeMillis()
-            setRate(ShareRate.MOVING)
+        if (mode == null) {
+            zones = ShareLocation.zones(this)
             listenSteps()
             armMotion()
+            watchWifi()
+            val now = System.currentTimeMillis()
+            // On a quiet zone's Wi-Fi: home already, no GPS needed.
+            val z = ShareClassify.zoneOnWifi(currentWifi(), zones)
+            if (z != null) rest(z, now) else startCheck(now, force = true)
         }
         if (loop == null) {
             loop = scope.launch {
                 while (true) {
-                    val now = System.currentTimeMillis()
-                    heartbeat(now)
-                    val every = if (rate == ShareRate.MOVING) 60_000L else 5 * 60_000L
-                    if (flushNow || now - lastFlushAt >= every) {
-                        flushNow = false
-                        lastFlushAt = now
-                        ShareLocation.flush(this@ShareService)
-                    }
+                    tick(System.currentTimeMillis())
                     delay(15_000)
                 }
             }
@@ -267,12 +343,74 @@ class ShareService : Service() {
         return START_STICKY
     }
 
+    private fun tick(now: Long) {
+        if (now - zonesAt > 6 * 60 * 60_000L) {
+            zonesAt = now
+            scope.launch {
+                zones = ShareLocation.refreshZones(this@ShareService)
+                // Already on a quiet zone's Wi-Fi: rest now.
+                val z = ShareClassify.zoneOnWifi(currentWifi(), zones)
+                if (z != null && mode != ShareMode.QUIET) rest(z, System.currentTimeMillis())
+            }
+        }
+        val m = mode ?: return
+        // A check that found nothing: back to resting.
+        if (m == ShareMode.CHECK && now > checkUntil) {
+            val z = quiet
+            if (z != null) rest(z, now) else setMode(ShareMode.STOPPED, now)
+        }
+        // Driving goes by distance, so a parked car sends nothing: no move for
+        // a while means stopped (or arrived in a quiet zone).
+        if ((m == ShareMode.VEHICLE || m == ShareMode.ON_FOOT || m == ShareMode.MOVING) &&
+            lastMoveAt > 0 && now - lastMoveAt >= ShareClassify.STOP_AFTER_MS + 60_000L
+        ) {
+            val l = last
+            val z = l?.let { ShareClassify.quietZone(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy.toDouble() else null, currentWifi(), zones, null) }
+            if (z != null) rest(z, now) else {
+                resetWalk()
+                setMode(ShareMode.STOPPED, now)
+                flushNow = true
+            }
+        }
+        if (m == ShareMode.QUIET) {
+            // A quiet zone without Wi-Fi to watch: look every 15 minutes.
+            if (quiet?.wifi.isNullOrBlank() && now - lastCheckAt >= 15 * 60_000L) startCheck(now)
+            // A check-in so Family map knows they're still there.
+            if (now - lastPointAt >= 30 * 60_000L) stillHere(now)
+        }
+        askAboutWalk(now)
+        val every = mode?.sendEveryMs ?: 60_000L
+        if (flushNow || now - lastFlushAt >= every) {
+            flushNow = false
+            lastFlushAt = now
+            scope.launch { ShareLocation.flush(this@ShareService) }
+        }
+    }
+
     private fun spm(now: Long): Int = synchronized(stepTimes) { ShareClassify.stepsPerMin(stepTimes.toList(), now).toInt() }
 
-    private fun wake() {
-        lastMoveAt = System.currentTimeMillis()
-        if (rate != ShareRate.MOVING) {
-            setRate(ShareRate.MOVING)
+    private fun onQuietWifi(): Boolean = quiet != null && ShareClassify.zoneOnWifi(currentWifi(), zones)?.name == quiet?.name
+
+    /** Something moved: look closely for up to 2 minutes. */
+    private fun startCheck(now: Long, force: Boolean = false) {
+        if (!force && now - lastCheckAt < 2 * 60_000L) return
+        val m = mode
+        if (m == ShareMode.CHECK) return
+        lastCheckAt = now
+        restFrom = if (m == ShareMode.QUIET) ShareMode.QUIET else ShareMode.STOPPED
+        checkUntil = now + ShareClassify.CHECK_FOR_MS
+        checkFixes = 0
+        setMode(ShareMode.CHECK, now)
+    }
+
+    /** Settled in a quiet zone: GPS off. */
+    private fun rest(z: ShareZone, now: Long) {
+        val arriving = quiet?.name != z.name || mode != ShareMode.QUIET
+        quiet = z
+        resetWalk()
+        setMode(ShareMode.QUIET, now)
+        if (arriving) {
+            stillHere(now)
             flushNow = true
         }
     }
@@ -288,22 +426,85 @@ class ShareService : Service() {
             else -> null
         }
         last = loc
+        val acc = if (loc.hasAccuracy()) loc.accuracy.toDouble() else null
         val perMin = spm(now)
         val act = ShareClassify.activity(perMin.toDouble(), speed, stepSensorOn)
-        val a = anchor
-        if (a == null || loc.distanceTo(a) > 50f) {
-            if (a != null) lastMoveAt = now
-            anchor = loc
-        }
-        if (act != ShareActivity.STILL) lastMoveAt = now
-        val next = ShareClassify.rate(act, now - lastMoveAt)
-        if (next != rate) {
-            setRate(next)
-            flushNow = true
-        }
-        val counted = synchronized(stepTimes) { stepsSincePoint.also { stepsSincePoint = 0 } }
         val wifi = currentWifi()
-        lastWifi = wifi
+        val inZone = ShareClassify.quietZone(loc.latitude, loc.longitude, acc, wifi, zones, quiet?.name)
+        val a = anchor
+        val moved = a == null || loc.distanceTo(a) > ShareClassify.MOVED_M
+        ShareLocation.update { it.copy(activity = act, stepsPerMin = perMin, mph = speed?.let { v -> (v * 2.23694).toInt() }, lastFixAt = now) }
+
+        when (mode) {
+            ShareMode.CHECK -> {
+                checkFixes++
+                val z = quiet
+                if (z != null) {
+                    if (inZone == null) {
+                        // Out of the zone: gone.
+                        quiet = null
+                        leftZoneAt = t
+                        anchor = loc
+                        lastMoveAt = t
+                        setMode(ShareClassify.movingMode(act), now)
+                        record(loc, t, speed, act, wifi)
+                        flushNow = true
+                    } else if (checkFixes >= 2 && (acc ?: 999.0) <= 60.0) {
+                        rest(inZone, now)
+                    }
+                } else if (inZone != null) {
+                    rest(inZone, now)
+                } else if (moved && (acc ?: 999.0) <= 50.0 && a != null) {
+                    anchor = loc
+                    lastMoveAt = t
+                    setMode(ShareClassify.movingMode(act), now)
+                    record(loc, t, speed, act, wifi)
+                    flushNow = true
+                } else {
+                    if (a == null && (acc ?: 999.0) <= 50.0) anchor = loc
+                    // Three sharp fixes and nowhere new: it was pacing about.
+                    if (checkFixes >= 3 && (acc ?: 999.0) <= 30.0) {
+                        record(loc, t, speed, act, wifi)
+                        setMode(ShareMode.STOPPED, now)
+                    }
+                }
+            }
+            ShareMode.ON_FOOT, ShareMode.VEHICLE, ShareMode.MOVING -> {
+                record(loc, t, speed, act, wifi)
+                if (moved && (acc ?: 999.0) <= 50.0) {
+                    anchor = loc
+                    lastMoveAt = t
+                }
+                trackWalk(loc, t, act, acc)
+                val want = ShareClassify.movingMode(act)
+                if (act != ShareActivity.STILL && want != mode) setMode(want, now)
+                if (inZone != null && (ShareClassify.zoneOnWifi(wifi, zones) != null || t - lastMoveAt >= 2 * 60_000L)) {
+                    rest(inZone, now)
+                } else if (t - lastMoveAt >= ShareClassify.STOP_AFTER_MS) {
+                    resetWalk()
+                    setMode(ShareMode.STOPPED, now)
+                    flushNow = true
+                }
+            }
+            ShareMode.STOPPED -> {
+                record(loc, t, speed, act, wifi)
+                if (inZone != null) {
+                    rest(inZone, now)
+                } else if (moved && (acc ?: 999.0) <= 50.0 && a != null) {
+                    anchor = loc
+                    lastMoveAt = t
+                    setMode(ShareClassify.movingMode(act), now)
+                } else if (a == null && (acc ?: 999.0) <= 50.0) {
+                    anchor = loc
+                }
+            }
+            ShareMode.QUIET, null -> Unit
+        }
+    }
+
+    private fun record(loc: Location, t: Long, speed: Double?, act: ShareActivity, wifi: String?) {
+        val counted = synchronized(stepTimes) { stepsSincePoint.also { stepsSincePoint = 0 } }
+        lastPointAt = System.currentTimeMillis()
         val point = AppPointDto(
             t = t,
             lat = loc.latitude,
@@ -317,65 +518,119 @@ class ShareService : Service() {
             act = act.wire,
             wifi = wifi,
         )
-        ShareLocation.update {
-            it.copy(
-                activity = act,
-                stepsPerMin = perMin,
-                mph = speed?.let { v -> (v * 2.23694).toInt() },
-                lastFixAt = now,
-            )
-        }
         scope.launch { ShareLocation.add(this@ShareService, point) }
     }
 
-    /**
-     * Indoors on the same Wi-Fi the GPS can go quiet for a long time. When no
-     * fix has come for 10 minutes, nothing says it moved (no steps, same
-     * network as the last fix), the last spot is sent again as "still here",
-     * so Family map doesn't show them as not updating.
-     */
-    private fun heartbeat(now: Long) {
-        val l = last ?: return
-        val lastAt = ShareLocation.status.value.lastFixAt ?: return
-        if (now - lastAt < 10 * 60_000L || spm(now) > 0) return
-        val wifi = currentWifi()
-        if (wifi == null || wifi != lastWifi) return
+    /** "Still here" from the last spot (or the zone's centre), no GPS. */
+    private fun stillHere(now: Long) {
+        val l = last
+        val z = quiet
+        val lat = if (z != null && (l == null || ShareClassify.metres(l.latitude, l.longitude, z.lat, z.lng) > z.radiusM)) z.lat else l?.latitude
+        val lng = if (z != null && (l == null || ShareClassify.metres(l.latitude, l.longitude, z.lat, z.lng) > z.radiusM)) z.lng else l?.longitude
+        if (lat == null || lng == null) return
+        val counted = synchronized(stepTimes) { stepsSincePoint.also { stepsSincePoint = 0 } }
+        lastPointAt = now
         val point = AppPointDto(
             t = now,
-            lat = l.latitude,
-            lng = l.longitude,
-            acc = if (l.hasAccuracy()) l.accuracy.toDouble() else null,
+            lat = lat,
+            lng = lng,
+            acc = l?.takeIf { it.hasAccuracy() }?.accuracy?.toDouble(),
             speed = 0.0,
             bat = battery(),
-            steps = if (stepSensorOn) 0 else null,
+            steps = if (stepSensorOn) counted else null,
             act = ShareActivity.STILL.wire,
-            wifi = wifi,
+            wifi = currentWifi(),
         )
-        ShareLocation.update { it.copy(activity = ShareActivity.STILL, lastFixAt = now) }
+        ShareLocation.update { it.copy(activity = ShareActivity.STILL) }
         scope.launch { ShareLocation.add(this@ShareService, point) }
     }
 
+    // --- A walk that left a quiet zone -------------------------------------
+
+    private fun trackWalk(loc: Location, t: Long, act: ShareActivity, acc: Double?) {
+        val onFoot = act == ShareActivity.WALKING || act == ShareActivity.RUNNING
+        if (onFoot) {
+            // Only a walk that began within 3 minutes of leaving a quiet zone.
+            if (footSince == 0L) {
+                if (leftZoneAt == 0L || t - leftZoneAt > 3 * 60_000L) return
+                footSince = leftZoneAt
+            }
+            footFixes++
+            if (act == ShareActivity.RUNNING) footRunning++
+            if ((acc ?: 999.0) <= 30.0) footPoints.add(TrackPoint(lat = loc.latitude, lng = loc.longitude, t = t))
+        } else if (footSince != 0L && act != ShareActivity.STILL) {
+            otherFixes++
+            // In a car now: not a walk.
+            if (otherFixes >= 3 && otherFixes > footFixes / 4) resetWalk()
+        }
+    }
+
+    private fun resetWalk() {
+        leftZoneAt = 0L
+        footSince = 0L
+        footFixes = 0
+        otherFixes = 0
+        footRunning = 0
+        footPoints.clear()
+        asked = false
+    }
+
+    private fun askAboutWalk(now: Long) {
+        if (asked || footSince == 0L || now - footSince < 10 * 60_000L || footFixes < 20) return
+        if (ActivityTrack.session.value != null) return
+        asked = true
+        if (!Notifications.hasPermission(this)) return
+        val run = footRunning * 2 > footFixes
+        val b = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, ASK_CHANNEL) else Notification.Builder(this))
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(if (run) "Running?" else "Walking?")
+            .setContentText("Save it as a workout")
+            .setAutoCancel(true)
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, if (run) "Save run" else "Save walk", self(ACTION_SAVE_WALK, 1)).build())
+            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "No", self(ACTION_NOT_WALK, 2)).build())
+        getSystemService(NotificationManager::class.java)?.notify(ASK_ID, b.build())
+    }
+
+    /** "Save walk": a tracked walk from when they left, with the path so far. */
+    private fun saveWalk() {
+        getSystemService(NotificationManager::class.java)?.cancel(ASK_ID)
+        if (footSince == 0L || ActivityTrack.session.value != null) return
+        val kind = if (footRunning * 2 > footFixes) "run" else "walk"
+        ActivityTrack.startFrom(this, kind, footSince, footPoints.toList())
+        resetWalk()
+        asked = true
+    }
+
+    // --- GPS, sensors, Wi-Fi ----------------------------------------------
+
     @SuppressLint("MissingPermission")
-    private fun setRate(next: ShareRate) {
-        rate = next
-        ShareLocation.update { it.copy(rate = next) }
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+    private fun setMode(next: ShareMode, now: Long) {
+        if (next == mode) return
+        mode = next
+        if (next != ShareMode.QUIET) quiet = if (next == ShareMode.CHECK) quiet else null
+        ShareLocation.update { it.copy(mode = next, quietZone = quiet?.name) }
         val lm = getSystemService(LocationManager::class.java) ?: return
         runCatching { lm.removeUpdates(listener) }
-        // The phone's own fused provider (GPS plus Wi-Fi/cell where the OS has
-        // network location) on Android 12+, else GPS and network side by side.
+        if (next == ShareMode.QUIET) return
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        // Batched on the move: fixes are taken on time but handed over every
+        // couple of minutes, so the phone sleeps in between.
+        val batch = if (next == ShareMode.ON_FOOT || next == ShareMode.VEHICLE) next.sendEveryMs else 0L
         if (Build.VERSION.SDK_INT >= 31 && lm.hasProvider(LocationManager.FUSED_PROVIDER)) {
             val req = LocationRequest.Builder(next.everyMs)
-                .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
+                .setQuality(if (next == ShareMode.STOPPED) LocationRequest.QUALITY_BALANCED_POWER_ACCURACY else LocationRequest.QUALITY_HIGH_ACCURACY)
                 .setMinUpdateIntervalMillis(next.everyMs / 2)
+                .setMinUpdateDistanceMeters(next.minDistanceM)
+                .setMaxUpdateDelayMillis(batch)
                 .build()
             runCatching { lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, req, mainExecutor, listener) }
         } else {
-            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, next.everyMs, 0f, listener, Looper.getMainLooper()) }
+            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, next.everyMs, next.minDistanceM, listener, Looper.getMainLooper()) }
             if (lm.allProviders.contains(LocationManager.NETWORK_PROVIDER)) {
-                runCatching { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, next.everyMs, 0f, listener, Looper.getMainLooper()) }
+                runCatching { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, next.everyMs, next.minDistanceM, listener, Looper.getMainLooper()) }
             }
         }
+        if (next == ShareMode.CHECK) checkUntil = maxOf(checkUntil, now + ShareClassify.CHECK_FOR_MS)
     }
 
     private fun listenSteps() {
@@ -395,6 +650,12 @@ class ShareService : Service() {
         runCatching { sm.requestTriggerSensor(motion, sensor) }
     }
 
+    private fun watchWifi() {
+        val cm = getSystemService(ConnectivityManager::class.java) ?: return
+        val req = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        runCatching { cm.registerNetworkCallback(req, wifiWatch) }
+    }
+
     @Suppress("DEPRECATION")
     private fun currentWifi(): String? {
         val wm = applicationContext.getSystemService(WifiManager::class.java) ?: return null
@@ -405,6 +666,14 @@ class ShareService : Service() {
 
     private fun battery(): Int? =
         getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
+
+    private fun self(action: String, code: Int): PendingIntent =
+        PendingIntent.getService(
+            this,
+            41130 + code,
+            Intent(this, ShareService::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     private fun open(): PendingIntent =
         PendingIntent.getActivity(
@@ -433,6 +702,7 @@ class ShareService : Service() {
             val sm = getSystemService(SensorManager::class.java)
             sm?.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)?.let { sm.cancelTriggerSensor(motion, it) }
         }
+        runCatching { getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(wifiWatch) }
         val ctx = applicationContext
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { ShareLocation.flush(ctx) }
         scope.cancel()
@@ -442,9 +712,13 @@ class ShareService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "share_location"
+        private const val ASK_CHANNEL = "share_walk_ask"
         private const val NOTIFICATION_ID = 4112
+        private const val ASK_ID = 4113
+        internal const val ACTION_SAVE_WALK = "com.kairos.app.share.SAVE_WALK"
+        internal const val ACTION_NOT_WALK = "com.kairos.app.share.NOT_WALK"
 
-        private fun ensureChannel(context: Context) {
+        private fun ensureChannels(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
             val mgr = context.getSystemService(NotificationManager::class.java) ?: return
             if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
@@ -452,6 +726,13 @@ class ShareService : Service() {
                     NotificationChannel(CHANNEL_ID, "Sharing location", NotificationManager.IMPORTANCE_MIN).apply {
                         description = "Shown while this phone shares its location with the family."
                         setShowBadge(false)
+                    },
+                )
+            }
+            if (mgr.getNotificationChannel(ASK_CHANNEL) == null) {
+                mgr.createNotificationChannel(
+                    NotificationChannel(ASK_CHANNEL, "Walk questions", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = "\"Walking? Save it as a workout\""
                     },
                 )
             }

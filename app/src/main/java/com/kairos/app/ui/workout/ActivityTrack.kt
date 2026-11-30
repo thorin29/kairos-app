@@ -103,6 +103,28 @@ internal object ActivityTrack {
         startService(context)
     }
 
+    /**
+     * Start an outing that already began (v0.595): the walk Share my location
+     * noticed ("Walking? Save it as a workout"), with the path so far. GPS
+     * carries on from now as usual.
+     */
+    fun startFrom(context: Context, activity: String, startedAt: Long, points: List<TrackPoint>) {
+        if (_session.value != null) return
+        var dist = 0.0
+        for (i in 1 until points.size) {
+            dist += trackMetres(points[i - 1].lat, points[i - 1].lng, points[i].lat, points[i].lng)
+        }
+        _session.value = TrackSession(
+            clientId = UUID.randomUUID().toString(),
+            activity = activity,
+            startedAt = startedAt,
+            distanceM = dist,
+            points = points.map { it.copy(seg = 0) },
+        )
+        save(context, force = true)
+        startService(context)
+    }
+
     fun pause(context: Context) {
         val s = _session.value ?: return
         if (s.paused || s.endedAt != null) return

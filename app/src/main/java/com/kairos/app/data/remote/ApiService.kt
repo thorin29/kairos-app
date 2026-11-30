@@ -256,6 +256,9 @@ interface ApiService {
 
     /** Everyday location sharing (v0.594): never queued — the app keeps its
      *  own unsent points and tries again. */
+    @GET("places/app-zones")
+    suspend fun appZones(): Response<com.kairos.app.data.remote.dto.AppZonesDto>
+
     @retrofit2.http.Headers("X-Kairos-No-Queue: 1")
     @POST("places/app-points")
     suspend fun appPoints(@Body body: com.kairos.app.data.remote.dto.AppPointsRequest): Response<com.kairos.app.data.remote.dto.AppPointsDto>

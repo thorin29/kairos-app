@@ -1,4 +1,10 @@
 # Changelog
+## 0.595.0
+
+- Share my location saves battery and data: GPS is off at Home and in other zones until you leave, and stays light when you're stopped somewhere.
+- Walking outside records a close path (every 10 sec) for stores and trails; driving records every 50 m.
+- A walk from home that goes on 10 minutes asks "Walking? Save it as a workout" with the path so far.
+
 ## 0.594.0
 
 - Settings → Share my location: this phone sends its location to Family map itself, no Home Assistant needed. A checklist sets up what Android needs, then one switch.

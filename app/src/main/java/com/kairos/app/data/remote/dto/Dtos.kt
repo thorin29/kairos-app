@@ -770,6 +770,20 @@ data class AppPointDto(
 @Serializable
 data class AppPointsRequest(val points: List<AppPointDto>)
 
+/** GET places/app-zones (server 0.820+): zones placed in Kairos. */
+@Serializable
+data class AppZoneDto(
+    val name: String,
+    val lat: Double,
+    val lng: Double,
+    val radiusM: Double,
+    val wifi: String? = null,
+    val trackInside: Boolean = false,
+)
+
+@Serializable
+data class AppZonesDto(val zones: List<AppZoneDto> = emptyList())
+
 /** zone: the newest point's zone, for the Share my location page. */
 @Serializable
 data class AppPointsDto(val stored: Int = 0, val zone: String? = null)

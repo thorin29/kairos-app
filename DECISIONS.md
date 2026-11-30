@@ -1,5 +1,32 @@
 # Decisions
 
+## 2026-11 — Smarter Share my location (0.595.0)
+
+- 0.594 took a fix every 10 s for 2 minutes after any stop and every
+  minute after: wasteful at home. Now `ShareMode` decides how hard to look:
+  - QUIET: in a zone not set to "track inside" (from `GET places/app-zones`,
+    cached for restarts). No location requests at all; a "still here" point
+    every 30 min. Wakes on the zone's Wi-Fi dropping (NetworkCallback), or —
+    off its Wi-Fi — sustained steps (≥40/min) or significant motion; a zone
+    without Wi-Fi is checked every 15 min. Only a fix outside the circle
+    plus 40 m counts as leaving. Steps on the zone's Wi-Fi are ignored.
+  - CHECK: fixes every 10 s for up to 2 min. Leaving the zone, or a sharp
+    fix 40 m from where it settled, starts moving; three sharp fixes with no
+    move go back to resting (pacing inside a building isn't a trip).
+  - STOPPED: balanced-power fix every 5 min; wakes like QUIET.
+  - ON_FOOT: 10 s fixes, batched (`setMaxUpdateDelayMillis` 2 min) so the
+    phone sleeps between deliveries. VEHICLE: fixes every 50 m
+    (`setMinUpdateDistanceMeters`), batched. MOVING (unclear): 30 s.
+  - Moving → stopped after 3 min without a 40 m move (also from the tick, as
+    a parked car sends nothing); → QUIET on arriving in a quiet zone (on its
+    Wi-Fi, or 2 min inside).
+- Sending follows the mode: 2 min on the move, 10 min stopped, 30 min in a
+  quiet zone, and at once on leaving or arriving (for arrive/leave alerts).
+- Forgotten walks: a walk or run that starts within 3 min of leaving a quiet
+  zone and lasts 10 min (20+ on-foot fixes) asks "Walking? Save it as a
+  workout"; Save starts `ActivityTrack.startFrom` from when they left, with
+  the sharp (≤30 m) points so far. Driving off ends the candidate.
+
 ## 2026-11 — Share my location from the app (0.594.0)
 
 - Home Assistant Companion's background location is throttled to about every

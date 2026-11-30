@@ -53,6 +53,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.kairos.app.data.share.ShareActivity
 import com.kairos.app.data.share.ShareLocation
+import com.kairos.app.data.share.ShareMode
 import com.kairos.app.ui.nav.KairosIcons
 import kotlinx.coroutines.delay
 
@@ -188,9 +189,12 @@ fun ShareLocationScreen(onBack: () -> Unit) {
             if (on) {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column {
-                        StatusRow(label = "Right now", value = rightNow(activity = status.activity, spm = status.stepsPerMin, mph = status.mph, rate = status.rate.label))
+                        StatusRow(
+                            label = "Right now",
+                            value = rightNow(activity = status.activity, spm = status.stepsPerMin, mph = status.mph, mode = status.mode, quietZone = status.quietZone),
+                        )
                         HorizontalDivider()
-                        StatusRow(label = "Zone", value = status.zone ?: "—")
+                        StatusRow(label = "Zone", value = status.quietZone ?: status.zone ?: "—")
                         HorizontalDivider()
                         StatusRow(label = "Last fix", value = status.lastFixAt?.let { ago(at = it, now = now) } ?: "Waiting for GPS")
                         HorizontalDivider()
@@ -206,7 +210,7 @@ fun ShareLocationScreen(onBack: () -> Unit) {
                     )
                 }
                 Text(
-                    "Every 10 sec when moving, every minute otherwise, every 5 min when settled somewhere. Points wait on the phone when there’s no signal.",
+                    "GPS rests in zones and when you’re stopped. On foot outside it records every 10 sec, driving every 50 m. Points wait on the phone when there’s no signal.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -258,13 +262,16 @@ private fun headline(on: Boolean, ready: Boolean, sentAt: Long?, error: String?,
     else -> "Family map, from this phone"
 }
 
-private fun rightNow(activity: ShareActivity, spm: Int, mph: Int?, rate: String): String {
+private fun rightNow(activity: ShareActivity, spm: Int, mph: Int?, mode: ShareMode, quietZone: String?): String {
+    if (mode == ShareMode.QUIET) return listOfNotNull(quietZone?.let { "At $it" } ?: "In a zone", mode.label).joinToString(" · ")
+    if (mode == ShareMode.CHECK) return "Checking where you are"
+    if (mode == ShareMode.STOPPED) return "Stopped · ${mode.label}"
     val why = when (activity) {
         ShareActivity.WALKING, ShareActivity.RUNNING -> "$spm steps/min"
         ShareActivity.DRIVING, ShareActivity.RIDING -> mph?.let { "$it mph" }
         ShareActivity.STILL -> null
     }
-    return listOfNotNull(activity.label, why, rate).joinToString(" · ")
+    return listOfNotNull(activity.label, why, mode.label).joinToString(" · ")
 }
 
 private fun ago(at: Long, now: Long): String {
