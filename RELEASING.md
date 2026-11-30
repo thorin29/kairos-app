@@ -42,7 +42,7 @@ is unchanged and is still just for your own testing.
    If you touched `NoteField.kt` or `IcsImport.kt`, run the web repo's
    `scripts/ics-parity/check.sh` against this clone.
 4. **Check the Kotlin you changed.** Run `python3 scripts/check-positional-args.py
-   app/src/main/java | grep -c "positional of"`. The count (237 at 0.501.0 and still 237 at 0.602.0)
+   app/src/main/java | grep -c "positional of"`. The count (237 at 0.501.0 and still 237 at 0.603.0)
    must not rise, so use named arguments. CI's Gradle build is the real
    compile.
 5. **Commit.**
@@ -60,6 +60,20 @@ tagged `v<versionName>`, with two assets:
 
 The APK is signed with the same key as always, so updates install **in place**
 (no reinstall, no data loss).
+
+## Test release (0.603)
+
+Run the Release workflow with **Test release** ticked. It's published as a
+pre-release: the in-app update check reads `releases/latest`, which skips
+pre-releases, so the family's phones stay on the last real release. Install
+the APK on your own phone from the release page (it's signed with the same
+key, so it updates over the installed app). When it's good, edit the release
+on GitHub: untick **Set as a pre-release**, tick **Set as the latest
+release**, Update. The phones see it on their next check.
+
+Each release also carries `kairos-<version>-mapping.txt`: R8 shortens class
+and method names, and that file turns a crash report's names back into the
+real ones.
 
 ## Notes
 

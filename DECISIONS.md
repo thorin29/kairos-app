@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-11 — R8 on (0.603.0)
+
+- `isMinifyEnabled` and `isShrinkResources` on for release. Keep rules
+  added to proguard-rules.pro: every `@Serializable` class in com.kairos.app
+  (stored JSON, routes), `Route` names (AppRoot compares the current route
+  with `Route.X::class.qualifiedName`, a runtime name), `@JavascriptInterface`
+  methods (the Family map page's `KairosPlaces`), Glance `ActionCallback`
+  constructors; line numbers kept. Libraries (Retrofit, OkHttp, Room,
+  WorkManager, Firebase, Compose) bring their own rules. No `getIdentifier`
+  or `Class.forName` in the app.
+- Release workflow: a `test_only` input publishes a pre-release, which
+  `releases/latest` (and so the in-app update check) skips; each release
+  also carries `kairos-<ver>-mapping.txt` to decode crash reports. Turning
+  R8 off again is the two flags in app/build.gradle.kts.
+
 ## 2026-11 — Family map kept loaded (0.602.0)
 
 - `PlacesWeb` (ui/places/PlacesWeb.kt) holds the one Family map WebView for

@@ -18,8 +18,8 @@ android {
         applicationId = "com.kairos.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 686
-        versionName = "0.602.0"
+        versionCode = 687
+        versionName = "0.603.0"
 
         // Baked in at build time so the app can show when this build was made.
         val buildDate = SimpleDateFormat("MMM d, yyyy", Locale.US).format(Date())
@@ -51,11 +51,13 @@ android {
             if (System.getenv("KEYSTORE_FILE") != null) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            // R8 minify/shrink left off until we can verify on-device that no
-            // Compose/serialization/Retrofit member gets stripped; the keep
-            // rules in proguard-rules.pro are ready for when we enable it.
-            isMinifyEnabled = false
-            isShrinkResources = false
+            // R8 on (0.603.0): drops library code the app never calls and
+            // optimizes the rest. Anything reached only by name at run time
+            // needs a keep rule in proguard-rules.pro — add one with any new
+            // kind of by-name lookup (JSON types outside @Serializable, a
+            // JavaScript bridge, a class made from its name).
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

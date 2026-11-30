@@ -14,3 +14,32 @@
 -keepclasseswithmembers class * { @retrofit2.http.* <methods>; }
 -dontwarn okhttp3.**
 -dontwarn okio.**
+
+# --- Added when R8 was turned on (0.603.0) ---
+
+# Readable crash reports: keep line numbers. The release also carries
+# mapping.txt, which turns the shortened names back into real ones.
+-keepattributes SourceFile,LineNumberTable,Signature,Exceptions
+-renamesourcefileattribute SourceFile
+
+# Every @Serializable class in the app, not only the DTOs: zones, SOS state,
+# saved screens and the offline queue are stored as JSON, and navigation
+# routes are @Serializable too.
+-keep @kotlinx.serialization.Serializable class com.kairos.app.** { *; }
+-keepclassmembers class com.kairos.app.**$$serializer { *; }
+-keepclasseswithmembers class com.kairos.app.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Navigation compares the current route with Route.X::class.qualifiedName,
+# which is the class's runtime name: it must not be shortened.
+-keepnames class com.kairos.app.ui.nav.Route
+-keepnames class com.kairos.app.ui.nav.Route$*
+
+# Methods the Family map page calls (KairosPlaces.find, mapBand, ...).
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Home-screen widget buttons: Glance makes these from the class name.
+-keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }

@@ -1,4 +1,8 @@
 # Changelog
+## 0.603.0
+
+- A smaller, quicker app: the release build now leaves out library code Kairos never uses. Nothing should look different.
+
 ## 0.602.0
 
 - Family map stays loaded while the app is open: going back to it shows the map straight away, then it catches up. It stops refreshing while you're elsewhere, and lets go 10 minutes after you leave the app.
