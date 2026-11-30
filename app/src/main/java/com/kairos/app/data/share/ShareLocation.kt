@@ -489,8 +489,13 @@ class ShareService : Service() {
         if (m == ShareMode.QUIET) {
             // A quiet zone without Wi-Fi to watch: look every 15 minutes.
             if (quiet?.wifi.isNullOrBlank() && now - lastCheckAt >= 15 * 60_000L) startCheck(now)
-            // A check-in so Family map knows they're still there.
-            if (now - lastPointAt >= 30 * 60_000L) stillHere(now)
+            // A check-in so Family map knows they're still there — sent at
+            // once (0.603.3), not left for the send clock, which a Wi-Fi blip
+            // can knock up to 30 min out of step.
+            if (now - lastPointAt >= 30 * 60_000L) {
+                stillHere(now)
+                flushNow = true
+            }
         }
         askAboutWalk(now)
         if (liveUntil != 0L && now > liveUntil) {

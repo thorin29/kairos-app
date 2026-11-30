@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-11 — Quiet check-ins sent at once (0.603.3)
+
+- In a quiet zone the point clock (`lastPointAt`, 30 min) and the send clock
+  (`lastFlushAt`, `sendEvery` QUIET = 30 min) ran separately. They stayed in
+  step until a check (here a one-second Wi-Fi drop) reset one of them; after
+  that a check-in could sit on the phone up to 30 min (seen 15:44 → 16:31 on
+  a test phone). The check-in now sets `flushNow`: same one upload per 30 min.
+
 ## 2026-11 — Readable names in Diagnostics under R8 (0.603.2)
 
 - Breadcrumbs log `state::class.simpleName` and exception class names; R8

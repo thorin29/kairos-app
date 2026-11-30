@@ -1,4 +1,8 @@
 # Changelog
+## 0.603.3
+
+- Share my location: the every-30-minutes "still here" from a zone is sent the moment it's made, so Family map doesn't go up to an hour without hearing from you at home.
+
 ## 0.603.2
 
 - Summary: today's square is filled right up to its border.
