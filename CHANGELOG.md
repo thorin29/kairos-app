@@ -1,4 +1,9 @@
 # Changelog
+## 0.603.2
+
+- Summary: today's square is filled right up to its border.
+- Diagnostics reads normally again after 0.603 (session and error names).
+
 ## 0.603.1
 
 - Fixes 0.603.0 closing as soon as it opened.

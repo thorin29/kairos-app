@@ -391,8 +391,10 @@ private fun DayCell(row: CompletionRowDto, d: CompletionDayDto, today: String, s
     val shape = RoundedCornerShape(if (small) 3.dp else 8.dp)
     val ink = MaterialTheme.colorScheme.onSurface
     val isToday = d.date == today
+    // Today: the colour fills right up to its dark border (0.603.2; it used
+    // to sit inside a white gap).
     var m = modifier.clip(shape)
-    if (isToday) m = modifier.border(2.dp, ink, shape).padding(3.dp).clip(shape)
+    if (isToday) m = m.border(2.dp, ink, shape)
     if (d.future) {
         Box(m.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape))
         return

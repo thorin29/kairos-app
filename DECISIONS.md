@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-11 — Readable names in Diagnostics under R8 (0.603.2)
+
+- Breadcrumbs log `state::class.simpleName` and exception class names; R8
+  shortened them ("session=os4"). Keep names of `SessionState` subclasses and
+  every `Throwable` subclass — small cost, and bug reports stay readable
+  without the mapping file.
+- Summary's today cell: border drawn over the fill instead of a 3 dp inset.
+
 ## 2026-11 — R8 keep rule for Room databases (0.603.1)
 
 - 0.603.0 crashed at launch: WorkManager's `WorkDatabase` is built by Room

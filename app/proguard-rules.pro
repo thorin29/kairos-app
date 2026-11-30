@@ -49,3 +49,8 @@
 # (room3). 0.603.0 crashed at launch without this.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 -keep class * extends androidx.room3.RoomDatabase { <init>(); }
+
+# Readable Diagnostics (0.603.2): the log names the session state and any
+# error by class name, so keep those names (R8 had them as "os4", "ym0").
+-keepnames class com.kairos.app.data.session.SessionState$*
+-keepnames class * extends java.lang.Throwable
