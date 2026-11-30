@@ -41,15 +41,19 @@ class TrackService : Service() {
     private var listening = false
 
     private val listener = LocationListener { loc: Location ->
+        // The barometer's height goes with each point (v0.598).
+        Baro.noteGps(loc)
         val kept = ActivityTrack.onLocation(
             context = this,
             lat = loc.latitude,
             lng = loc.longitude,
             accuracy = if (loc.hasAccuracy()) loc.accuracy else null,
             t = loc.time.takeIf { it > 0 } ?: System.currentTimeMillis(),
+            rel = Baro.relative(),
         )
         if (kept) post()
     }
+    private var baroOn = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -89,6 +93,10 @@ class TrackService : Service() {
             lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2_000L, 0f, listener, Looper.getMainLooper())
             listening = true
         }
+        if (!baroOn) {
+            Baro.start(this)
+            baroOn = true
+        }
     }
 
     private fun post() {
@@ -104,6 +112,8 @@ class TrackService : Service() {
     override fun onDestroy() {
         if (listening) runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
         listening = false
+        if (baroOn) Baro.stop(this)
+        baroOn = false
         scope.cancel()
         super.onDestroy()
     }

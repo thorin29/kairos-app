@@ -741,7 +741,16 @@ data class BackpackDto(val today: BackpackTodayDto? = null, val lastTrip: TripSu
 
 /** POST places/phone-points (server 0.779+): t is wall-clock ms. */
 @Serializable
-data class PhonePointDto(val t: Long, val lat: Double, val lng: Double, val acc: Double? = null, val speed: Double? = null, val alt: Double? = null)
+data class PhonePointDto(
+    val t: Long,
+    val lat: Double,
+    val lng: Double,
+    val acc: Double? = null,
+    val speed: Double? = null,
+    val alt: Double? = null,
+    /** The barometer's elevation, metres (server 0.823+). */
+    val baro: Double? = null,
+)
 
 @Serializable
 data class PhonePointsRequest(val points: List<PhonePointDto>)
@@ -2381,7 +2390,27 @@ data class WorkoutHistoryDto(
     val label: String,
     val result: String = "",
     val isRest: Boolean = false,
+    /** Opens the elevation profile (server 0.823+): a tracked outing or trip day. */
+    val elevId: String? = null,
 )
+
+/** GET workouts/elevation (server 0.823+). profile: [miles, feet]. */
+@Serializable
+data class ElevationDto(
+    val source: String = "baro",
+    val gainFt: Int = 0,
+    val lossFt: Int = 0,
+    val highFt: Int = 0,
+    val lowFt: Int = 0,
+    val steepestPct: Int = 0,
+    val steepestAtMi: Double = 0.0,
+    val climbFtPerHr: Int = 0,
+    val distanceMi: Double = 0.0,
+    val profile: List<List<Double>> = emptyList(),
+)
+
+@Serializable
+data class ElevationResponse(val elevation: ElevationDto? = null)
 
 
 /** Error envelope: { "error": { code, message, fields? } }. */

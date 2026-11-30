@@ -32,6 +32,8 @@ internal data class TrackPoint(
     val t: Long,
     /** Bumped at each resume: no distance is counted across a pause. */
     val seg: Int = 0,
+    /** Barometer height above the start, metres (v0.598); null without one. */
+    val rel: Double? = null,
 )
 
 @Serializable
@@ -51,6 +53,8 @@ internal data class TrackSession(
     val distanceM: Double = 0.0,
     val seg: Int = 0,
     val points: List<TrackPoint> = emptyList(),
+    /** Barometer height + this = real elevation (from GPS, v0.598). */
+    val baroAnchor: Double? = null,
 ) {
     val paused: Boolean get() = pausedAt != null
 
@@ -164,7 +168,7 @@ internal object ActivityTrack {
     }
 
     /** A new fix from the GPS. Returns true when it was kept. */
-    fun onLocation(context: Context, lat: Double, lng: Double, accuracy: Float?, t: Long): Boolean {
+    fun onLocation(context: Context, lat: Double, lng: Double, accuracy: Float?, t: Long, rel: Double? = null): Boolean {
         val s = _session.value ?: return false
         if (s.paused || s.endedAt != null) return false
         if (accuracy != null && accuracy > MAX_ACCURACY_M) return false
@@ -181,8 +185,11 @@ internal object ActivityTrack {
         }
         _session.value = s.copy(
             distanceM = s.distanceM + add,
-            points = s.points + TrackPoint(lat = lat, lng = lng, t = t, seg = s.seg),
+            points = s.points + TrackPoint(lat = lat, lng = lng, t = t, seg = s.seg, rel = rel),
+            baroAnchor = s.baroAnchor ?: Baro.anchor(),
         )
+        // Moving: the barometer's height may change (held while still).
+        Baro.noteMove(t)
         save(context, force = false)
         return true
     }

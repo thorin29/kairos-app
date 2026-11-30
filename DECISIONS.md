@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-11 — Barometer elevation (0.598.0)
+
+- `Baro`: one `TYPE_PRESSURE` listener shared (counted) by TrackService and
+  TripService, 1 Hz with 10 s sensor batching, smoothed (α 0.2).
+- `BaroAlt` turns pressure into metres above the start and only lets height
+  change while moving (a track point kept, or a trip fix 8 m+ from the last,
+  within 45 s). Standing still — a viewpoint, a night at camp — any pressure
+  change is weather and the height is held.
+- GPS sets the real elevation: the median of the first three fixes with
+  vertical accuracy ≤ 12 m (sea-level altitude on Android 14+). Track points
+  keep the barometer's relative height; the anchor is added when saving, so
+  every point shares one offset. Trip points send `baro` once anchored.
+- The server checks against the map's terrain and corrects offset and drift
+  (web 0.823); `TrackElev` computes the live and summary numbers on the phone
+  (3 m steps, grade over ≥100 m).
+
 ## 2026-11 — Shorter live (0.597.0)
 
 - One "live" ping now lasts 3 minutes (was 10). The server repeats pings

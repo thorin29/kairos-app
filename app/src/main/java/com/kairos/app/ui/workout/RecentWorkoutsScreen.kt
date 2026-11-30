@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +57,8 @@ fun RecentWorkoutsScreen(onBack: () -> Unit) {
     val ui by vm.ui.collectAsState()
     var editMode by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<WorkoutHistoryDto?>(null) }
+    // A tracked outing or trip day: its elevation (v0.598).
+    var elevFor by remember { mutableStateOf<WorkoutHistoryDto?>(null) }
 
     Scaffold(
         topBar = {
@@ -100,11 +103,26 @@ fun RecentWorkoutsScreen(onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(ui.history, key = { it.id }) { h ->
-                        RecentRow(h, editMode, ui.deletingIds.contains(h.id)) { pendingDelete = h }
+                        RecentRow(
+                            h = h,
+                            editMode = editMode,
+                            deleting = ui.deletingIds.contains(h.id),
+                            onDelete = { pendingDelete = h },
+                            onOpen = if (h.elevId != null && !editMode) ({ elevFor = h }) else null,
+                        )
                     }
                 }
             }
         }
+    }
+
+    elevFor?.let { h ->
+        ElevationDialog(
+            title = "${h.label} · ${shortDate(h.date)}",
+            sessionId = h.elevId.orEmpty(),
+            load = { id -> container.sessionRepository.elevation(id) },
+            onDismiss = { elevFor = null },
+        )
     }
 
     pendingDelete?.let { target ->
@@ -132,10 +150,12 @@ private fun RecentRow(
     editMode: Boolean,
     deleting: Boolean,
     onDelete: () -> Unit,
+    onOpen: (() -> Unit)? = null,
 ) {
     Row(
         Modifier.fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
             .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
@@ -171,6 +191,12 @@ private fun RecentRow(
             }
         }
         when {
+            onOpen != null && !editMode && !deleting -> Icon(
+                KairosIcons.ChevronRight,
+                contentDescription = "Elevation",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
             deleting -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             editMode -> IconButton(onClick = onDelete) {
                 Icon(

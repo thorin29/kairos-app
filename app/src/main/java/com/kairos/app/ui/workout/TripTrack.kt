@@ -162,6 +162,8 @@ class TripService : Service() {
     private var askedCampOn: String? = null
 
     private val listener = LocationListener { loc: Location -> onFix(loc) }
+    private var baroOn = false
+    private var lastFix: Location? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -189,6 +191,11 @@ class TripService : Service() {
         runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, build(TripTrack.state.value?.mode ?: TripMode.HIKING), type) }
             .onFailure { stopSelf(); return START_NOT_STICKY }
         if (interval == 0L) setMode(TripTrack.state.value?.mode ?: TripMode.HIKING)
+        // The barometer for each day's climb (v0.598).
+        if (!baroOn) {
+            Baro.start(this)
+            baroOn = true
+        }
         scope.coroutineContext[kotlinx.coroutines.Job]?.children?.forEach { it.cancel() }
         scope.launch {
             while (true) {
@@ -206,6 +213,13 @@ class TripService : Service() {
     private fun onFix(loc: Location) {
         if (loc.hasAccuracy() && loc.accuracy > 50f) return
         val t = loc.time.takeIf { it > 0 } ?: System.currentTimeMillis()
+        // Moved since the last fix: the barometer's height may change; still
+        // (a break, camp) it's held, so weather doesn't count as climbing.
+        val prev = lastFix
+        if (prev != null && loc.distanceTo(prev) > 8f) Baro.noteMove(t)
+        lastFix = loc
+        Baro.noteGps(loc)
+        val baro = Baro.anchor()?.let { a -> Baro.relative()?.let { it + a } }
         scope.launch {
             TripTrack.add(
                 this@TripService,
@@ -216,6 +230,7 @@ class TripService : Service() {
                     acc = if (loc.hasAccuracy()) loc.accuracy.toDouble() else null,
                     speed = if (loc.hasSpeed()) loc.speed.toDouble() else null,
                     alt = if (loc.hasAltitude()) loc.altitude else null,
+                    baro = baro?.let { Math.round(it * 10) / 10.0 },
                 ),
             )
         }
@@ -313,6 +328,8 @@ class TripService : Service() {
 
     override fun onDestroy() {
         runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
+        if (baroOn) Baro.stop(this)
+        baroOn = false
         val ctx = applicationContext
         // Whatever's left goes now (if there's signal); the rest waits for the
         // next trip or app start.

@@ -1,4 +1,10 @@
 # Changelog
+## 0.598.0
+
+- Track and backpacking trips use the phone's barometer: climb, descent and elevation now, live, with grade and climbing pace. Works with no signal.
+- The summary shows the elevation profile, highest and lowest points, steepest stretch and climbing pace.
+- Recent workouts: tap a walk, run, ruck, hike or trip day to see its elevation.
+
 ## 0.597.0
 
 - Live lasts 3 minutes per check instead of 10, and only while someone keeps Family map open.

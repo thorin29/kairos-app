@@ -734,6 +734,10 @@ class SessionRepository(
         runAuthed { requireService().logCardio(body) }.cardio
 
     /** Save a tracked walk, run, ruck or hike (v0.557); queued when offline. */
+    /** A tracked outing's or trip day's elevation for Recent workouts (v0.598). */
+    suspend fun elevation(sessionId: String): com.kairos.app.data.remote.dto.ElevationDto? =
+        runAuthed { requireService().elevation(sessionId) }.elevation
+
     suspend fun saveTrack(body: com.kairos.app.data.remote.dto.TrackSaveRequest): com.kairos.app.data.remote.dto.TrackSavedDto =
         runAuthed { requireService().saveTrack(body) }
 
@@ -1523,6 +1527,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 679
+        const val CLIENT_BUILD = 680
     }
 }

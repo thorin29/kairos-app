@@ -235,6 +235,9 @@ interface ApiService {
     suspend fun saveTrack(@Body body: com.kairos.app.data.remote.dto.TrackSaveRequest): Response<com.kairos.app.data.remote.dto.TrackSavedDto>
 
     /** Start or Stop pressed late on a tracked walk (server 0.818+). */
+    @GET("workouts/elevation")
+    suspend fun elevation(@retrofit2.http.Query("sessionId") sessionId: String): Response<com.kairos.app.data.remote.dto.ElevationResponse>
+
     @GET("workouts/track/fix")
     suspend fun trackFix(@Query("id") id: String): Response<com.kairos.app.data.remote.dto.TrackFixResponse>
 

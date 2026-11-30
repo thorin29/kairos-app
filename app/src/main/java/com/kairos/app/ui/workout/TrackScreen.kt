@@ -262,6 +262,7 @@ fun TrackScreen(activity: String, onBack: () -> Unit, onSaved: () -> Unit) {
                         Text("Paused", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                     }
                     Stats(dist = s.distanceM, moving = moving)
+                    TrackElev.stats(s.points, s.baroAnchor)?.let { ElevCard(e = it, live = true) }
                     RouteTrace(s.points)
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (s.paused) {
@@ -285,6 +286,7 @@ fun TrackScreen(activity: String, onBack: () -> Unit, onSaved: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Stats(dist = s.distanceM, moving = moving, time = true)
+                    TrackElev.stats(s.points, s.baroAnchor)?.let { ElevCard(e = it, live = false) }
                     RouteTrace(s.points)
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     Button(
@@ -477,7 +479,12 @@ internal fun requestFor(s: TrackSession): TrackSaveRequest {
         movingSec = (s.movingMs(end) / 1000).toInt().coerceAtLeast(1),
         distanceM = Math.round(s.distanceM * 10) / 10.0,
         load = s.load,
-        path = kept.map { listOf(it.lat, it.lng, it.t.toDouble()) },
+        // A fourth number, the barometer's height, when the phone has one
+        // (v0.598); the server checks it against the map's terrain.
+        path = kept.map { p ->
+            val h = p.rel?.let { it + (s.baroAnchor ?: 0.0) }
+            if (h != null) listOf(p.lat, p.lng, p.t.toDouble(), Math.round(h * 10) / 10.0) else listOf(p.lat, p.lng, p.t.toDouble())
+        },
     )
 }
 
