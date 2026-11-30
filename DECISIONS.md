@@ -1,5 +1,32 @@
 # Decisions
 
+## 2026-11 — SOS (0.601.0)
+
+- `Sos` keeps the open SOS in prefs (survives restarts; `ShareLocation.
+  restore` resumes it) and runs through ShareService even with sharing off.
+  `ShareClassify.sosEvery`: fast (1.5 s fixes, sent every 5 s) for 5 min and
+  whenever moving (a fix 8 m+ from the last within a minute, or steps);
+  still: 30 s / 1 min; battery ≤ 20%: 10 s moving / 2 min still; ≤ 10%:
+  30 s / 5 min. Every fix is recorded during an SOS; the loop ticks every
+  5 s. Battery and floors (barometer, ~3 m a floor) go with each send.
+- Get help: `SosFlow` — hold 3 s (ring fills; letting go resets), then a
+  5 s countdown with Cancel and a buzz each second; Silent skips the
+  countdown and screens. From the Family map title bar (a full-screen
+  dialog) or `SosTileService` → `SosActivity` (shows over the lock screen).
+- The find-my-phone alarm (`AlarmService`, foreground type mediaPlayback,
+  3 min max): a synthesised siren on the alarm stream at full volume
+  (restored after), torch strobe, vibration, and `AlarmActivity` (flashing,
+  over the lock screen, via a full-screen intent). Stop from the screen or
+  the notification, or the parent's Stop.
+- Parents: push kind "sos" posts on `sos_alerts` (alarm sound, bypass Do
+  Not Disturb once access is granted; Share my location links to the
+  setting) and opens `FinderScreen`: target from GET places/sos every 5 s,
+  own GPS fixes every second, heading from the rotation-vector sensor;
+  arrow = bearing − heading. Ultra-wideband shown as available or not
+  (`android.hardware.uwb`); not used yet.
+- The WebView's SOS card calls `KairosPlaces.find(userId)` to open the
+  finder.
+
 ## 2026-11 — Sharing-off reports; update check on return (0.600.0)
 
 - `ShareLocation.setOn` reports on/off to `POST places/app-sharing`

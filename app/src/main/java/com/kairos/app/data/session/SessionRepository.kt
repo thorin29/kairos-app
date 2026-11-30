@@ -763,6 +763,17 @@ class SessionRepository(
     suspend fun sendPhonePoints(points: List<com.kairos.app.data.remote.dto.PhonePointDto>): Int =
         runAuthed { requireService().phonePoints(com.kairos.app.data.remote.dto.PhonePointsRequest(points = points)) }.stored
 
+    /** SOS (v0.601): start, update, safe, extend, found. */
+    suspend fun sos(body: com.kairos.app.data.remote.dto.SosRequest): com.kairos.app.data.remote.dto.SosStartedDto =
+        runAuthed { requireService().sos(body) }
+
+    suspend fun sosList(): List<com.kairos.app.data.remote.dto.SosDto> = runAuthed { requireService().sosList() }.sos
+
+    /** Set off (or stop) the alarm on someone's phone (v0.601). */
+    suspend fun alarm(userId: String, effects: List<String>, stop: Boolean) {
+        runAuthed { requireService().alarm(com.kairos.app.data.remote.dto.AlarmRequest(userId = userId, effects = effects, stop = stop)) }
+    }
+
     /** Share my location on/off (v0.600): off on a child's phone tells the parents. */
     suspend fun reportSharing(on: Boolean, reason: String) {
         runAuthed { requireService().appSharing(com.kairos.app.data.remote.dto.AppSharingRequest(on = on, reason = reason)) }
@@ -1532,6 +1543,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 682
+        const val CLIENT_BUILD = 683
     }
 }

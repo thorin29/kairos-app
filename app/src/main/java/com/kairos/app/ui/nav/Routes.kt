@@ -29,6 +29,10 @@ sealed interface Route {
     @Serializable
     data object SettingsUpdate : Route
 
+    /** Find someone during an SOS (v0.601). */
+    @Serializable
+    data class Finder(val userId: String) : Route
+
     /** Share my location (v0.594). */
     @Serializable
     data object SettingsShareLocation : Route

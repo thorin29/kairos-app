@@ -47,6 +47,12 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- SOS (v0.601): the find-my-phone alarm plays as media in a foreground
+         service and can open its flashing screen over the lock screen; SOS
+         alerts may ring through Do Not Disturb once allowed. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <application
         android:name=".KairosApp"
@@ -145,6 +151,40 @@
             android:name=".data.share.ShareService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- SOS (v0.601): the find-my-phone alarm, its screen and Stop, Get
+             help over the lock screen, and the Quick Settings tile. -->
+        <service
+            android:name=".data.share.AlarmService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+        <receiver
+            android:name=".data.share.AlarmStopReceiver"
+            android:exported="false" />
+        <activity
+            android:name=".data.share.AlarmActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Kairos" />
+        <activity
+            android:name=".ui.places.SosActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:launchMode="singleTop"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Kairos" />
+        <service
+            android:name=".ui.places.SosTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_notification"
+            android:label="SOS · Kairos"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
 
         <!-- Home-screen widget: the week's events and tasks. -->
         <receiver

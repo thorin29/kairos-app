@@ -166,6 +166,23 @@ internal object ShareClassify {
         else -> null
     }
 
+    /**
+     * SOS (v0.601): [fix every, send every] in ms. The first 5 minutes, and
+     * whenever it's moving: a fix every 1.5 s, sent every 5 s. Still after
+     * that: every 30 s / sent every minute. On a low battery it stretches:
+     * 20% or less moving 10 s, still 2 min; 10% or less 30 s / 5 min.
+     */
+    fun sosEvery(sinceStartMs: Long, moving: Boolean, battery: Int?): Pair<Long, Long> {
+        val b = battery ?: 100
+        val fast = moving || sinceStartMs < 5 * 60_000L
+        return when {
+            b <= 10 -> if (fast) 30_000L to 30_000L else 5 * 60_000L to 5 * 60_000L
+            b <= 20 -> if (fast) 10_000L to 10_000L else 2 * 60_000L to 2 * 60_000L
+            fast -> 1_500L to 5_000L
+            else -> 30_000L to 60_000L
+        }
+    }
+
     /** The quiet zone whose Wi-Fi this is, if any. */
     fun zoneOnWifi(wifi: String?, zones: List<ShareZone>): ShareZone? =
         if (wifi.isNullOrBlank()) null else zones.firstOrNull { !it.trackInside && it.wifi?.trim() == wifi.trim() }

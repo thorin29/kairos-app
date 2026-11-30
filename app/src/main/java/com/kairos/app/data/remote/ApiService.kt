@@ -259,6 +259,17 @@ interface ApiService {
 
     /** Everyday location sharing (v0.594): never queued — the app keeps its
      *  own unsent points and tries again. */
+    @retrofit2.http.Headers("X-Kairos-No-Queue: 1")
+    @POST("places/sos")
+    suspend fun sos(@Body body: com.kairos.app.data.remote.dto.SosRequest): Response<com.kairos.app.data.remote.dto.SosStartedDto>
+
+    @GET("places/sos")
+    suspend fun sosList(): Response<com.kairos.app.data.remote.dto.SosListDto>
+
+    @retrofit2.http.Headers("X-Kairos-No-Queue: 1")
+    @POST("places/alarm")
+    suspend fun alarm(@Body body: com.kairos.app.data.remote.dto.AlarmRequest): Response<com.kairos.app.data.remote.dto.OkStatusDto>
+
     @POST("places/app-sharing")
     suspend fun appSharing(@Body body: com.kairos.app.data.remote.dto.AppSharingRequest): Response<com.kairos.app.data.remote.dto.OkStatusDto>
 

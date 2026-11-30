@@ -779,6 +779,46 @@ data class AppPointDto(
 @Serializable
 data class AppPointsRequest(val points: List<AppPointDto>)
 
+/** POST places/sos (server 0.825+): start | update | safe | extend | found. */
+@Serializable
+data class SosRequest(
+    val action: String,
+    val silent: Boolean? = null,
+    val battery: Int? = null,
+    val floors: Double? = null,
+    val climbM: Double? = null,
+    val userId: String? = null,
+    val mode: String? = null,
+)
+
+@Serializable
+data class SosStartedDto(val id: String = "", val until: Long? = null)
+
+/** An open SOS (GET places/sos). */
+@Serializable
+data class SosDto(
+    val id: String,
+    val userId: String,
+    val name: String = "",
+    val silent: Boolean = false,
+    val startedAt: String = "",
+    val until: String? = null,
+    val battery: Int? = null,
+    val floors: Double? = null,
+    val climbFt: Int? = null,
+    val lat: Double? = null,
+    val lng: Double? = null,
+    val accuracyM: Double? = null,
+    val lastAt: String? = null,
+)
+
+@Serializable
+data class SosListDto(val sos: List<SosDto> = emptyList())
+
+/** POST places/alarm (server 0.825+): effects siren, strobe, flash, vibrate. */
+@Serializable
+data class AlarmRequest(val userId: String, val effects: List<String> = emptyList(), val stop: Boolean = false)
+
 /** POST places/app-sharing (server 0.824+): Share my location on or off; reason "off" or "permission". */
 @Serializable
 data class AppSharingRequest(val on: Boolean, val reason: String = "off")

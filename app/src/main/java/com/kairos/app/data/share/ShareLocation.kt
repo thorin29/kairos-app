@@ -158,6 +158,11 @@ internal object ShareLocation {
 
     /** At app start, after a restart, after an update: carry on if it was on. */
     fun restore(context: Context) {
+        // An SOS still running (a restart mid-search): carry on with it.
+        if (Sos.active(context) != null && checks(context).locationWhileUsing) {
+            com.kairos.app.ui.workout.Baro.start(context)
+            runCatching { ContextCompat.startForegroundService(context, Intent(context, ShareService::class.java).setAction(ShareService.ACTION_SOS)) }
+        }
         if (!enabled(context)) return
         val c = checks(context)
         val p = prefs(context)
@@ -377,8 +382,19 @@ class ShareService : Service() {
                 getSystemService(NotificationManager::class.java)?.cancel(ASK_ID)
                 return START_STICKY
             }
+            ACTION_SOS_END -> {
+                sosBand = null
+                if (!ShareLocation.enabled(this)) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                mode?.let { applyRequest(it, System.currentTimeMillis()) }
+                runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, build()) }
+                return START_STICKY
+            }
         }
-        if (!ShareLocation.enabled(this) || !ShareLocation.checks(this).locationWhileUsing) {
+        val sosNow = Sos.active(this) != null
+        if ((!ShareLocation.enabled(this) && !sosNow) || !ShareLocation.checks(this).locationWhileUsing) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -403,11 +419,17 @@ class ShareService : Service() {
             if (z != null) rest(z, now) else startCheck(now, force = true)
         }
         if (wantLive) goLive(System.currentTimeMillis())
+        // SOS (v0.601): the fast pattern straight away.
+        if (sosNow) {
+            sosBand = null
+            mode?.let { applyRequest(it, System.currentTimeMillis()) }
+            flushNow = true
+        }
         if (loop == null) {
             loop = scope.launch {
                 while (true) {
                     tick(System.currentTimeMillis())
-                    delay(15_000)
+                    delay(if (sosBand != null) 5_000 else 15_000)
                 }
             }
         }
@@ -415,6 +437,27 @@ class ShareService : Service() {
     }
 
     private fun tick(now: Long) {
+        // SOS: its own pace, and it ends when its time is up.
+        val sos = Sos.active(this)
+        if (sos == null && sosBand != null) {
+            Sos.finish(this)
+            return
+        }
+        if (sos != null) {
+            Sos.send(this)
+            val band = sosBandNow(now)
+            if (band != sosBand) mode?.let { applyRequest(it, now) }
+            val send = ShareClassify.sosEvery(now - sos.startedAt, sosMoving(now), Sos.battery(this)).second
+            if (flushNow || now - lastFlushAt >= send) {
+                flushNow = false
+                lastFlushAt = now
+                scope.launch {
+                    ShareLocation.flush(this@ShareService)
+                    Sos.update(this@ShareService)
+                }
+            }
+            return
+        }
         if (now - zonesAt > 6 * 60 * 60_000L) {
             zonesAt = now
             scope.launch {
@@ -532,6 +575,20 @@ class ShareService : Service() {
         val now = System.currentTimeMillis()
         val t = loc.time.takeIf { it > 0 } ?: now
         val prev = last
+        // SOS: every fix goes; movement switches the pace.
+        if (Sos.active(this) != null) {
+            if (prev != null && loc.distanceTo(prev) > 8f) {
+                sosMovedAt = now
+                com.kairos.app.ui.workout.Baro.noteMove(t)
+            }
+            com.kairos.app.ui.workout.Baro.noteGps(loc)
+            last = loc
+            val sp = if (loc.hasSpeed()) loc.speed.toDouble() else null
+            val act = ShareClassify.activity(spm(now).toDouble(), sp, stepSensorOn)
+            record(loc, t, sp, act, currentWifi())
+            if (sosBandNow(now) != sosBand) mode?.let { applyRequest(it, now) }
+            return
+        }
         val speed: Double? = when {
             loc.hasSpeed() -> loc.speed.toDouble()
             prev != null && t > prev.time -> loc.distanceTo(prev) / ((t - prev.time) / 1000.0)
@@ -730,18 +787,32 @@ class ShareService : Service() {
         if (next == ShareMode.CHECK) checkUntil = maxOf(checkUntil, now + ShareClassify.CHECK_FOR_MS)
     }
 
-    /** Ask the phone for fixes to suit the mode (and live). */
+    // SOS pace: which [fix, send] band it's in, and when it last moved.
+    private var sosBand: Pair<Long, Long>? = null
+    private var sosMovedAt = 0L
+
+    private fun sosMoving(now: Long): Boolean = now - sosMovedAt < 60_000L || spm(now) >= 20
+
+    private fun sosBandNow(now: Long): Pair<Long, Long>? {
+        val s = Sos.active(this) ?: return null
+        return ShareClassify.sosEvery(now - s.startedAt, sosMoving(now), Sos.battery(this))
+    }
+
+    /** Ask the phone for fixes to suit the mode (and live, and SOS). */
     @SuppressLint("MissingPermission")
     private fun applyRequest(m: ShareMode, now: Long) {
         val lm = getSystemService(LocationManager::class.java) ?: return
         runCatching { lm.removeUpdates(listener) }
-        val live = liveUntil > now
-        val every = if (live) ShareClassify.liveEvery(m) else m.everyMs
+        val band = sosBandNow(now)
+        sosBand = band
+        val live = liveUntil > now || band != null
+        val every = band?.first ?: if (live) ShareClassify.liveEvery(m) else m.everyMs
         if (every <= 0L) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
         // Only a drive is batched: fixes taken on time, handed over every
         // couple of minutes so the phone sleeps in between. Never while live.
         val batch = if (m == ShareMode.VEHICLE && !live) m.sendEveryMs else 0L
+        if (band != null) runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, build()) }
         val minDist = if (live) 0f else m.minDistanceM
         if (Build.VERSION.SDK_INT >= 31 && lm.hasProvider(LocationManager.FUSED_PROVIDER)) {
             val req = LocationRequest.Builder(every)
@@ -821,7 +892,7 @@ class ShareService : Service() {
     private fun build(): Notification =
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, CHANNEL_ID) else Notification.Builder(this))
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Sharing location with family")
+            .setContentTitle(if (Sos.active(this) != null) "SOS on · sending your location" else "Sharing location with family")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -852,6 +923,8 @@ class ShareService : Service() {
         internal const val ACTION_SAVE_WALK = "com.kairos.app.share.SAVE_WALK"
         internal const val ACTION_NOT_WALK = "com.kairos.app.share.NOT_WALK"
         internal const val ACTION_LIVE = "com.kairos.app.share.LIVE"
+        internal const val ACTION_SOS = "com.kairos.app.share.SOS"
+        internal const val ACTION_SOS_END = "com.kairos.app.share.SOS_END"
         /** How long one "live" ping lasts; the server repeats them every
          *  ~90 s while the map is open. */
         private const val LIVE_FOR_MS = 3 * 60_000L

@@ -159,12 +159,30 @@ object Push {
                 description = "When someone arrives at or leaves a place."
             },
         )
+        // SOS (0.601): an alarm sound that rings through Do Not Disturb (once
+        // the phone allows Kairos to; Share my location has the switch).
+        mgr.createNotificationChannel(
+            android.app.NotificationChannel(SOS_CHANNEL_ID, "SOS alerts", android.app.NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "When someone in the family asks for help."
+                setSound(
+                    android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM),
+                    android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build(),
+                )
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
+                setBypassDnd(true)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+            },
+        )
     }
+
+    internal const val SOS_CHANNEL_ID = "sos_alerts"
 
     internal fun show(context: Context, id: String, title: String, body: String, link: String?, kind: String = "places") {
         ensureChannel(context)
         if (!Notifications.hasPermission(context)) return
         val open = when {
+            kind == "sos" && link != null && link.contains("sos=") -> "sos:" + link.substringAfter("sos=").substringBefore("&")
             link == null -> "home"
             link.startsWith("/places") -> "places"
             link.startsWith("/tasks") -> "tasks"
@@ -173,7 +191,11 @@ object Push {
             link.startsWith("/chores") -> "chores"
             else -> "home"
         }
-        val channel = if (kind == "places" || kind == "safety" || kind == "test") CHANNEL_ID else UPDATES_CHANNEL_ID
+        val channel = when (kind) {
+            "sos" -> SOS_CHANNEL_ID
+            "places", "safety", "test" -> CHANNEL_ID
+            else -> UPDATES_CHANNEL_ID
+        }
         val tap = android.content.Intent(context, com.kairos.app.MainActivity::class.java).apply {
             addFlags(android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP or android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(Notifications.EXTRA_OPEN, open)
@@ -191,7 +213,8 @@ object Push {
             .setContentText(body.ifBlank { null })
             .setAutoCancel(true)
             .setContentIntent(pi)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(if (kind == "sos") NotificationCompat.PRIORITY_MAX else NotificationCompat.PRIORITY_HIGH)
+            .setCategory(if (kind == "sos") NotificationCompat.CATEGORY_ALARM else null)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(notifId, n) }
     }
@@ -233,6 +256,17 @@ class KairosMessagingService : FirebaseMessagingService() {
         when (message.data["k"]) {
             "inbox" -> Push.checkNow(applicationContext)
             "live" -> com.kairos.app.data.share.ShareLocation.goLive(applicationContext)
+            // SOS (0.601): a parent kept the search going, or ended it.
+            "sos" -> when (message.data["a"]) {
+                "extend" -> com.kairos.app.data.share.Sos.extend(applicationContext, message.data["until"]?.toLongOrNull())
+                "end" -> com.kairos.app.data.share.Sos.finish(applicationContext)
+            }
+            // A parent set off the alarm on this phone to find it (0.601).
+            "alarm" -> if (message.data["stop"] == "1") {
+                com.kairos.app.data.share.Alarm.stop(applicationContext)
+            } else {
+                com.kairos.app.data.share.Alarm.start(applicationContext, (message.data["fx"] ?: "siren").split(",").map { it.trim() }.toSet())
+            }
             "sync" -> {
                 com.kairos.app.data.notifications.NotificationWorker.enqueueOnce(applicationContext)
                 (applicationContext as? com.kairos.app.KairosApp)?.container?.syncManager?.remoteChanged()

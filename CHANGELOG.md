@@ -1,4 +1,11 @@
 # Changelog
+## 0.601.0
+
+- SOS: tap SOS in the Family map title bar (or the Quick Settings tile) and hold for 3 seconds. A 5-second countdown, then your family gets an alert and your exact location. Silent sends without any sound or screens.
+- During an SOS the phone sends fast for 5 minutes, slows while still and speeds up the moment it moves; slower again on a low battery. I'm safe ends it.
+- Parents: an SOS alert opens Find — an arrow and distance to their phone, Directions, the alarm on their phone (choose siren, flashlight, screen flash, vibrate), more time, and Found.
+- Share my location: let SOS alerts ring through Do Not Disturb, and add the SOS tile to Quick Settings.
+
 ## 0.600.0
 
 - Turning off Share my location on a child's phone, or taking away its location permission, tells the parents right away.

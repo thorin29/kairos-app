@@ -91,4 +91,16 @@ class ShareClassifyTest {
         assertEquals(true, ShareClassify.inTrackedZone(10.01, 20.0, zones))
         assertEquals(false, ShareClassify.inTrackedZone(10.0, 20.0, zones))
     }
+
+    @Test
+    fun sosPaceFollowsMovementAndBattery() {
+        // First 5 minutes: fast whatever.
+        assertEquals(1_500L to 5_000L, ShareClassify.sosEvery(sinceStartMs = 60_000, moving = false, battery = 80))
+        // Later and still: slow; moving again: fast.
+        assertEquals(30_000L to 60_000L, ShareClassify.sosEvery(sinceStartMs = 10 * 60_000, moving = false, battery = 80))
+        assertEquals(1_500L to 5_000L, ShareClassify.sosEvery(sinceStartMs = 10 * 60_000, moving = true, battery = 80))
+        // Low battery stretches it.
+        assertEquals(10_000L to 10_000L, ShareClassify.sosEvery(sinceStartMs = 10 * 60_000, moving = true, battery = 18))
+        assertEquals(5 * 60_000L to 5 * 60_000L, ShareClassify.sosEvery(sinceStartMs = 10 * 60_000, moving = false, battery = 8))
+    }
 }

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +31,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -58,9 +60,10 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled", "ClickableViewAccessibility")
 @Composable
-fun PlacesScreen(onOpenDrawer: () -> Unit) {
+fun PlacesScreen(onOpenDrawer: () -> Unit, onFind: (String) -> Unit = {}) {
     val container = rememberContainer()
     val context = LocalContext.current
+    val findRef = remember { mutableStateOf<(String) -> Unit>({}) }
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf("loading") } // loading | ok | off | error
     var canGoBack by remember { mutableStateOf(false) }
@@ -89,6 +92,8 @@ fun PlacesScreen(onOpenDrawer: () -> Unit) {
             // reports through `KairosPlaces.mapBottom`. v0.584: anywhere off
             // the map (`mapBand`), so pages with no map swipe everywhere.
             addJavascriptInterface(edge, "KairosPlaces")
+            // The SOS card's Find (0.601): open the finder for that person.
+            edge.onFind = { id -> post { findRef.value(id) } }
             var downX = 0f
             var downY = 0f
             var offMap = false
@@ -204,6 +209,9 @@ fun PlacesScreen(onOpenDrawer: () -> Unit) {
     }
 
     BackHandler(enabled = canGoBack) { webView.goBack() }
+    findRef.value = onFind
+    var sosOpen by remember { mutableStateOf(false) }
+    val sosState by com.kairos.app.data.share.Sos.state.collectAsState()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -211,9 +219,33 @@ fun PlacesScreen(onOpenDrawer: () -> Unit) {
             TopAppBar(
                 title = { Text("Family map") },
                 navigationIcon = { LogoMenuButton(onClick = onOpenDrawer) },
+                // SOS (0.601): off the map, the same place every time; tapping
+                // only opens Get help, where it has to be held.
+                actions = {
+                    androidx.compose.material3.OutlinedButton(
+                        onClick = { sosOpen = true },
+                        border = androidx.compose.foundation.BorderStroke(1.5.dp, androidx.compose.ui.graphics.Color(0xFFB91C1C)),
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                        modifier = Modifier.padding(end = 8.dp).height(32.dp),
+                    ) {
+                        Text(
+                            if (sosState != null) "SOS on" else "SOS",
+                            color = androidx.compose.ui.graphics.Color(0xFFB91C1C),
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+                        )
+                    }
+                },
             )
         },
     ) { inner ->
+        if (sosOpen) {
+            androidx.compose.ui.window.Dialog(
+                onDismissRequest = { sosOpen = false },
+                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+            ) {
+                androidx.compose.material3.Surface(Modifier.fillMaxSize()) { SosFlow(onClose = { sosOpen = false }) }
+            }
+        }
         Box(Modifier.padding(inner).fillMaxSize()) {
             AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
             when (state) {
@@ -249,6 +281,14 @@ private fun Message(text: String, onRetry: () -> Unit) {
  * Called on the WebView's JS thread, so the values are volatile.
  */
 private class MapEdge {
+    /** The SOS card's Find (0.601). */
+    @Volatile var onFind: (String) -> Unit = {}
+
+    @android.webkit.JavascriptInterface
+    fun find(userId: String) {
+        if (userId.isNotBlank() && userId.length < 64) onFind(userId)
+    }
+
     @Volatile private var known: Boolean = false
     @Volatile private var topCss: Float = 0f
     @Volatile private var bottomCss: Float = 0f

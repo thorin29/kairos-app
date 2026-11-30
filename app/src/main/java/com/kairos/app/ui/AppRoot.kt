@@ -483,6 +483,13 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
     val onScreen = com.kairos.app.ui.common.rememberActivityOnScreen()
     LaunchedEffect(pendingRoute, onScreen) {
         if (!onScreen) return@LaunchedEffect
+        // An SOS alert (0.601): straight to the finder for that person.
+        val sosFor = pendingRoute?.takeIf { it.startsWith("sos:") }?.removePrefix("sos:")
+        if (!sosFor.isNullOrBlank()) {
+            navController.navigate(Route.Finder(userId = sosFor))
+            container.pendingRoute.value = null
+            return@LaunchedEffect
+        }
         when (pendingRoute) {
             "calendar" -> {
                 go(Route.Section("calendar"), "calendar")
@@ -698,7 +705,10 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                             refreshKey = dataRevision,
                         )
                     } else if (key == "places") {
-                        com.kairos.app.ui.places.PlacesScreen(onOpenDrawer = { openDrawer() })
+                        com.kairos.app.ui.places.PlacesScreen(
+                            onOpenDrawer = { openDrawer() },
+                            onFind = { id -> navController.navigate(Route.Finder(userId = id)) },
+                        )
                     } else if (key == "tasks") {
                         TasksScreen(
                             onOpenDrawer = { openDrawer() },
@@ -964,6 +974,10 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                 }
                 composable<Route.SettingsUpdate> {
                     com.kairos.app.ui.settings.UpdateScreen(onBack = { navController.popBackStack() })
+                }
+                composable<Route.Finder> { entry ->
+                    val r = entry.toRoute<Route.Finder>()
+                    com.kairos.app.ui.places.FinderScreen(userId = r.userId, onBack = { navController.popBackStack() })
                 }
                 composable<Route.SettingsShareLocation> {
                     com.kairos.app.ui.settings.ShareLocationScreen(onBack = { navController.popBackStack() })

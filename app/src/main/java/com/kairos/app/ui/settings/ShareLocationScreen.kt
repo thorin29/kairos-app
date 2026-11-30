@@ -71,13 +71,20 @@ fun ShareLocationScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val status by ShareLocation.status.collectAsState()
     var checks by remember { mutableStateOf(ShareLocation.checks(context)) }
+    var dndOk by remember { mutableStateOf(dndAllowed(context)) }
+    var tileAdded by remember { mutableStateOf(context.getSharedPreferences("sos_tile", Context.MODE_PRIVATE).getBoolean("tile", false)) }
     var on by remember { mutableStateOf(ShareLocation.enabled(context)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     // Back from an Android settings screen: look again.
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) checks = ShareLocation.checks(context) }
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                checks = ShareLocation.checks(context)
+                dndOk = dndAllowed(context)
+            }
+        }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
@@ -184,6 +191,30 @@ fun ShareLocationScreen(onBack: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
+            }
+
+            // SOS (0.601): alerts that ring through Do Not Disturb, and the tile.
+            SettingsLabel("SOS", modifier = Modifier.padding(top = 8.dp))
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column {
+                    CheckRow(
+                        ok = dndOk,
+                        title = "SOS alerts ring through Do Not Disturb",
+                        sub = "So you hear when someone needs help",
+                        onFix = {
+                            runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+                        },
+                    )
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        HorizontalDivider()
+                        CheckRow(
+                            ok = tileAdded,
+                            title = "SOS in Quick Settings",
+                            sub = "Swipe down from the top to reach it fast",
+                            onFix = { addSosTile(context) { tileAdded = it } },
+                        )
+                    }
+                }
             }
 
             if (on) {
@@ -306,5 +337,27 @@ private fun openBattery(context: Context) {
 private fun openAppSettings(context: Context) {
     runCatching {
         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
+    }
+}
+
+private fun dndAllowed(context: Context): Boolean =
+    context.getSystemService(android.app.NotificationManager::class.java)?.isNotificationPolicyAccessGranted == true
+
+/** Ask Android to add the SOS tile to Quick Settings (Android 13+). */
+private fun addSosTile(context: Context, done: (Boolean) -> Unit) {
+    if (Build.VERSION.SDK_INT < 33) return
+    val sbm = context.getSystemService(android.app.StatusBarManager::class.java) ?: return
+    runCatching {
+        sbm.requestAddTileService(
+            android.content.ComponentName(context, com.kairos.app.ui.places.SosTileService::class.java),
+            "SOS",
+            android.graphics.drawable.Icon.createWithResource(context, com.kairos.app.R.drawable.ic_notification),
+            context.mainExecutor,
+        ) { result ->
+            val ok = result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ||
+                result == android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+            if (ok) context.getSharedPreferences("sos_tile", Context.MODE_PRIVATE).edit().putBoolean("tile", true).apply()
+            done(ok)
+        }
     }
 }
