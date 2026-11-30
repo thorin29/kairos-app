@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-11 — Family map WebView doesn't stretch (0.599.0)
+
+- `overScrollMode = OVER_SCROLL_NEVER` on the Places WebView: Android 12+'s
+  stretch overscroll dragged the whole fixed page when a swipe at an edge hit
+  the end. The page itself is locked by the server (0.823.1).
+
 ## 2026-11 — Barometer elevation (0.598.0)
 
 - `Baro`: one `TYPE_PRESSURE` listener shared (counted) by TrackService and

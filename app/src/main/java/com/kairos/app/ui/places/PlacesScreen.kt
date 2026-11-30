@@ -75,6 +75,11 @@ fun PlacesScreen(onOpenDrawer: () -> Unit) {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.setSupportZoom(false)
+            // The page is a fixed frame (0.599): no stretch or glow when a
+            // swipe at an edge reaches the end, which dragged the whole page
+            // (map and all) up the screen on Android 12+.
+            overScrollMode = android.view.View.OVER_SCROLL_NEVER
+            isVerticalScrollBarEnabled = false
             CookieManager.getInstance().setAcceptCookie(true)
             // Every touch on the page belongs to the page (panning the map,
             // scrolling the list). Without this the menu's swipe-to-open took

@@ -1,4 +1,8 @@
 # Changelog
+## 0.599.0
+
+- Family map: the page no longer stretches or slides when a swipe at the edge reaches the end.
+
 ## 0.598.0
 
 - Track and backpacking trips use the phone's barometer: climb, descent and elevation now, live, with grade and climbing pace. Works with no signal.
