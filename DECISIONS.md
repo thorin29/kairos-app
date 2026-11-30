@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — R8 keep rule for Room databases (0.603.1)
+
+- 0.603.0 crashed at launch: WorkManager's `WorkDatabase` is built by Room
+  from `WorkDatabase_Impl`, looked up by name, and R8 had renamed it
+  ("Failed to create an instance of class androidx.work.impl.WorkDatabase").
+  The app's own `KairosDatabase` (room3 `databaseBuilder` without a factory)
+  works the same way. Keep every `RoomDatabase` subclass and its constructor,
+  for both androidx.room and androidx.room3.
+
 ## 2026-11 — R8 on (0.603.0)
 
 - `isMinifyEnabled` and `isShrinkResources` on for release. Keep rules

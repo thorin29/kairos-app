@@ -1,4 +1,8 @@
 # Changelog
+## 0.603.1
+
+- Fixes 0.603.0 closing as soon as it opened.
+
 ## 0.603.0
 
 - A smaller, quicker app: the release build now leaves out library code Kairos never uses. Nothing should look different.

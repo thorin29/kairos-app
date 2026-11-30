@@ -43,3 +43,9 @@
 
 # Home-screen widget buttons: Glance makes these from the class name.
 -keep class * implements androidx.glance.appwidget.action.ActionCallback { <init>(); }
+
+# Room makes each database from its generated <Name>_Impl class by name:
+# WorkManager's own WorkDatabase (Room 2) and the app's KairosDatabase
+# (room3). 0.603.0 crashed at launch without this.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class * extends androidx.room3.RoomDatabase { <init>(); }
