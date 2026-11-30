@@ -13,6 +13,11 @@ on:
   push:
     tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      test_only:
+        description: "Test release: a pre-release the family's phones don't see (install it yourself from the release page)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write # needed to create the Release
@@ -88,6 +93,11 @@ jobs:
           if [ -z "$APK" ]; then echo "::error::No release APK found"; exit 1; fi
           cp "$APK" "kairos-$VNAME.apk"
 
+          # R8's map from shortened names back to real ones (0.603), for
+          # reading crash reports from this build.
+          MAP=app/build/outputs/mapping/release/mapping.txt
+          if [ -f "$MAP" ]; then cp "$MAP" "kairos-$VNAME-mapping.txt"; else : > "kairos-$VNAME-mapping.txt"; fi
+
           # The manifest the app reads to decide whether to offer an update. Since
           # 0.593 the app fetches it straight from
           # github.com/<repo>/releases/latest/download/latest.json (a plain
@@ -120,19 +130,25 @@ jobs:
               n=$((n + 1))
             done
           }
+          # A test release (0.603) is a pre-release: GitHub's "latest" skips
+          # it, so the family's phones keep the last real release. Promote it
+          # later on GitHub: edit the release, untick "Set as a pre-release",
+          # tick "Set as the latest release".
+          if [ "${{ inputs.test_only }}" = "true" ]; then PRE="--prerelease"; LATEST="--latest=false"; else PRE="--prerelease=false"; LATEST="--latest"; fi
           publish() {
             if gh release view "$TAG" >/dev/null 2>&1; then
               # Re-run, or a half-made release from a failed try: refresh its files.
-              gh release upload "$TAG" "kairos-$VNAME.apk" latest.json --clobber
+              gh release upload "$TAG" "kairos-$VNAME.apk" "kairos-$VNAME-mapping.txt" latest.json --clobber
             else
               gh release create "$TAG" \
                 --title "Kairos $VNAME" \
                 --notes-file notes.md \
-                "kairos-$VNAME.apk" latest.json
+                $PRE $LATEST \
+                "kairos-$VNAME.apk" "kairos-$VNAME-mapping.txt" latest.json
             fi
           }
           retry publish
-          retry gh release edit "$TAG" --draft=false
+          retry gh release edit "$TAG" --draft=false $PRE $LATEST
           # The app finds updates only through this asset: make sure it's there.
           if ! gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx latest.json; then
             echo "::error::Release $TAG has no latest.json asset"; exit 1
