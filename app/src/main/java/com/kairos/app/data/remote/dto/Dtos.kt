@@ -779,6 +779,10 @@ data class AppPointDto(
 @Serializable
 data class AppPointsRequest(val points: List<AppPointDto>)
 
+/** POST places/app-sharing (server 0.824+): Share my location on or off; reason "off" or "permission". */
+@Serializable
+data class AppSharingRequest(val on: Boolean, val reason: String = "off")
+
 /** GET places/app-zones (server 0.820+): zones placed in Kairos. */
 @Serializable
 data class AppZoneDto(

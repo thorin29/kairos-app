@@ -150,15 +150,37 @@ internal object ShareLocation {
 
     /** Turn sharing on (only when every check passes) or off. */
     fun setOn(context: Context, on: Boolean) {
-        prefs(context).edit().putBoolean("on", on).apply()
+        prefs(context).edit().putBoolean("on", on).putBoolean("reported_permission", false).apply()
         if (on) start(context) else stop(context)
+        // Off on a child's phone: the parents hear at once (0.600).
+        report(context, on = on, reason = "off")
     }
 
     /** At app start, after a restart, after an update: carry on if it was on. */
     fun restore(context: Context) {
         if (!enabled(context)) return
-        if (!checks(context).locationWhileUsing) return
+        val c = checks(context)
+        val p = prefs(context)
+        // Location (or "all the time") taken away in Android's settings: it
+        // can't run (or start after a restart). Tell the parents once.
+        if (!c.locationAllTime) {
+            if (!p.getBoolean("reported_permission", false)) {
+                p.edit().putBoolean("reported_permission", true).apply()
+                report(context, on = false, reason = "permission")
+            }
+        } else if (p.getBoolean("reported_permission", false)) {
+            p.edit().putBoolean("reported_permission", false).apply()
+            report(context, on = true, reason = "permission")
+        }
+        if (!c.locationWhileUsing) return
         start(context)
+    }
+
+    private fun report(context: Context, on: Boolean, reason: String) {
+        val app = context.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+            runCatching { (app as KairosApp).container.sessionRepository.reportSharing(on = on, reason = reason) }
+        }
     }
 
     private fun start(context: Context) {

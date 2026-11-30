@@ -1,4 +1,9 @@
 # Changelog
+## 0.600.0
+
+- Turning off Share my location on a child's phone, or taking away its location permission, tells the parents right away.
+- Coming back to the app checks for an update (at most every 15 minutes).
+
 ## 0.599.0
 
 - Family map: the page no longer stretches or slides when a swipe at the edge reaches the end.

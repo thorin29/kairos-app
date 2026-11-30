@@ -240,6 +240,20 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
     }
     fun closeDrawer() { drawerScope.launch { drawerState.close() } }
     LaunchedEffect(Unit) { container.updateChecker.check() }
+    // Back to the app from the background (0.600): look again, at most every
+    // 15 minutes, so a new release shows up without waiting for the 2-hourly
+    // background check.
+    val appLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    val updateScope = rememberCoroutineScope()
+    DisposableEffect(appLifecycle) {
+        val obs = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME && container.updateChecker.dueFor(15 * 60_000L)) {
+                updateScope.launch { container.updateChecker.check() }
+            }
+        }
+        appLifecycle.lifecycle.addObserver(obs)
+        onDispose { appLifecycle.lifecycle.removeObserver(obs) }
+    }
     // Kairos notifications (v0.550): register this phone with the server's
     // Firebase (or fall back to regular checks), and collect anything waiting.
     LaunchedEffect(Unit) {

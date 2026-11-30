@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-11 — Sharing-off reports; update check on return (0.600.0)
+
+- `ShareLocation.setOn` reports on/off to `POST places/app-sharing`
+  (best effort). `restore` (app start, boot, update) reports "permission"
+  once when location or "all the time" has been taken away, and clears it
+  when it's back.
+- AppRoot checks for an update on the activity's ON_RESUME when 15 minutes
+  have passed since the last check (from anywhere), besides cold start, the
+  Check button and the 2-hourly worker.
+
 ## 2026-11 — Family map WebView doesn't stretch (0.599.0)
 
 - `overScrollMode = OVER_SCROLL_NEVER` on the Places WebView: Android 12+'s

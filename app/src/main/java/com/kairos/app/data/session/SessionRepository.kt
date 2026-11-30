@@ -763,6 +763,11 @@ class SessionRepository(
     suspend fun sendPhonePoints(points: List<com.kairos.app.data.remote.dto.PhonePointDto>): Int =
         runAuthed { requireService().phonePoints(com.kairos.app.data.remote.dto.PhonePointsRequest(points = points)) }.stored
 
+    /** Share my location on/off (v0.600): off on a child's phone tells the parents. */
+    suspend fun reportSharing(on: Boolean, reason: String) {
+        runAuthed { requireService().appSharing(com.kairos.app.data.remote.dto.AppSharingRequest(on = on, reason = reason)) }
+    }
+
     /** Zones placed in Kairos, for Share my location (v0.595); throws when it couldn't. */
     suspend fun appZones(): List<com.kairos.app.data.remote.dto.AppZoneDto> =
         runAuthed { requireService().appZones() }.zones
@@ -1527,6 +1532,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 681
+        const val CLIENT_BUILD = 682
     }
 }
