@@ -63,4 +63,32 @@ class ShareClassifyTest {
         val now = 1_000_000L
         assertEquals(2.0, ShareClassify.stepsPerMin(listOf(now - 70_000, now - 30_000, now - 1_000), now), 0.0)
     }
+
+    @Test
+    fun sendsMoreOftenWhenItMatters() {
+        assertEquals(10_000L, ShareClassify.sendEvery(ShareMode.STOPPED, live = true, inTracked = false))
+        assertEquals(30_000L, ShareClassify.sendEvery(ShareMode.ON_FOOT, live = false, inTracked = true))
+        assertEquals(60_000L, ShareClassify.sendEvery(ShareMode.ON_FOOT, live = false, inTracked = false))
+        assertEquals(2 * 60_000L, ShareClassify.sendEvery(ShareMode.VEHICLE, live = false, inTracked = false))
+    }
+
+    @Test
+    fun liveNeedsNoGpsAtHome() {
+        assertEquals(0L, ShareClassify.liveEvery(ShareMode.QUIET))
+        assertEquals(30_000L, ShareClassify.liveEvery(ShareMode.STOPPED))
+        assertEquals(5_000L, ShareClassify.liveEvery(ShareMode.ON_FOOT))
+    }
+
+    @Test
+    fun batchingIsSeenNotAssumed() {
+        assertNull(ShareClassify.batchingSeen(deliveries = 2, biggest = 1))
+        assertEquals(false, ShareClassify.batchingSeen(deliveries = 6, biggest = 1))
+        assertEquals(true, ShareClassify.batchingSeen(deliveries = 1, biggest = 12))
+    }
+
+    @Test
+    fun trackedZonesAreKnown() {
+        assertEquals(true, ShareClassify.inTrackedZone(10.01, 20.0, zones))
+        assertEquals(false, ShareClassify.inTrackedZone(10.0, 20.0, zones))
+    }
 }

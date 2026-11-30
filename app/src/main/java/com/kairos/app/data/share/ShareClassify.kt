@@ -24,8 +24,10 @@ internal enum class ShareActivity(val wire: String, val label: String) {
  *   STOPPED  still somewhere else: a fix every 5 minutes
  *   CHECK    something moved (steps, motion, Wi-Fi gone): fixes every 10 s
  *            for up to 2 minutes to see if it really went anywhere
- *   ON_FOOT  walking or running: a fix every 10 s, handed over in batches
- *   VEHICLE  driving or riding: a fix every 50 m
+ *   ON_FOOT  walking or running: a fix every 10 s, sent every minute (every
+ *            30 s in a zone tracked inside), never batched — the map stays
+ *            current for kids at a park or a campus
+ *   VEHICLE  driving or riding: a fix every 50 m, batched (v0.596)
  *   MOVING   moving, kind not clear yet: every 30 s
  */
 internal enum class ShareMode constructor(
@@ -37,7 +39,7 @@ internal enum class ShareMode constructor(
     QUIET(label = "GPS off", everyMs = 0L, minDistanceM = 0f, sendEveryMs = 30 * 60_000L),
     STOPPED(label = "every 5 min", everyMs = 5 * 60_000L, minDistanceM = 0f, sendEveryMs = 10 * 60_000L),
     CHECK(label = "checking", everyMs = 10_000L, minDistanceM = 0f, sendEveryMs = 60_000L),
-    ON_FOOT(label = "every 10 sec", everyMs = 10_000L, minDistanceM = 0f, sendEveryMs = 2 * 60_000L),
+    ON_FOOT(label = "every 10 sec", everyMs = 10_000L, minDistanceM = 0f, sendEveryMs = 60_000L),
     VEHICLE(label = "every 50 m", everyMs = 5_000L, minDistanceM = 50f, sendEveryMs = 2 * 60_000L),
     MOVING(label = "every 30 sec", everyMs = 30_000L, minDistanceM = 0f, sendEveryMs = 2 * 60_000L),
 }
@@ -130,6 +132,38 @@ internal object ShareClassify {
         }
         if (accuracy != null && accuracy > 100.0) return null
         return quiet.filter { metres(lat, lng, it.lat, it.lng) <= it.radiusM }.minByOrNull { it.radiusM }
+    }
+
+    /** Inside a zone set to track inside (a campus): send more often. */
+    fun inTrackedZone(lat: Double, lng: Double, zones: List<ShareZone>): Boolean =
+        zones.any { it.trackInside && metres(lat, lng, it.lat, it.lng) <= it.radiusM }
+
+    /**
+     * How often to send (v0.596): every 10 s while someone has Family map
+     * open, every 30 s on foot in a tracked zone, else the mode's own.
+     */
+    fun sendEvery(mode: ShareMode, live: Boolean, inTracked: Boolean): Long = when {
+        live -> 10_000L
+        mode == ShareMode.ON_FOOT && inTracked -> 30_000L
+        else -> mode.sendEveryMs
+    }
+
+    /**
+     * How often to take a fix while live (Family map open): every 5 s when
+     * going anywhere, every 30 s when stopped; a quiet zone needs no GPS.
+     */
+    fun liveEvery(mode: ShareMode): Long = when (mode) {
+        ShareMode.QUIET -> 0L
+        ShareMode.STOPPED -> 30_000L
+        else -> 5_000L
+    }
+
+    /** What batching looks like so far: null until it's been asked for long
+     *  enough to tell. Fixes arriving several at a time = batched. */
+    fun batchingSeen(deliveries: Int, biggest: Int): Boolean? = when {
+        biggest >= 2 -> true
+        deliveries >= 6 -> false
+        else -> null
     }
 
     /** The quiet zone whose Wi-Fi this is, if any. */

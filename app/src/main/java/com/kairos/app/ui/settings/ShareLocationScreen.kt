@@ -191,12 +191,21 @@ fun ShareLocationScreen(onBack: () -> Unit) {
                     Column {
                         StatusRow(
                             label = "Right now",
-                            value = rightNow(activity = status.activity, spm = status.stepsPerMin, mph = status.mph, mode = status.mode, quietZone = status.quietZone),
+                            value = rightNow(activity = status.activity, spm = status.stepsPerMin, mph = status.mph, mode = status.mode, quietZone = status.quietZone, live = status.live),
                         )
                         HorizontalDivider()
                         StatusRow(label = "Zone", value = status.quietZone ?: status.zone ?: "—")
                         HorizontalDivider()
                         StatusRow(label = "Last fix", value = status.lastFixAt?.let { ago(at = it, now = now) } ?: "Waiting for GPS")
+                        HorizontalDivider()
+                        StatusRow(
+                            label = "Batching",
+                            value = when (status.batching) {
+                                true -> "Yes (${status.batchSize} per delivery)"
+                                false -> "No"
+                                null -> "Shows after a drive"
+                            },
+                        )
                         HorizontalDivider()
                         StatusRow(label = "Waiting to send", value = if (status.unsent == 1) "1 point" else "${status.unsent} points")
                     }
@@ -262,7 +271,12 @@ private fun headline(on: Boolean, ready: Boolean, sentAt: Long?, error: String?,
     else -> "Family map, from this phone"
 }
 
-private fun rightNow(activity: ShareActivity, spm: Int, mph: Int?, mode: ShareMode, quietZone: String?): String {
+private fun rightNow(activity: ShareActivity, spm: Int, mph: Int?, mode: ShareMode, quietZone: String?, live: Boolean): String {
+    val base = rightNowBase(activity = activity, spm = spm, mph = mph, mode = mode, quietZone = quietZone)
+    return if (live) "Live · $base" else base
+}
+
+private fun rightNowBase(activity: ShareActivity, spm: Int, mph: Int?, mode: ShareMode, quietZone: String?): String {
     if (mode == ShareMode.QUIET) return listOfNotNull(quietZone?.let { "At $it" } ?: "In a zone", mode.label).joinToString(" · ")
     if (mode == ShareMode.CHECK) return "Checking where you are"
     if (mode == ShareMode.STOPPED) return "Stopped · ${mode.label}"

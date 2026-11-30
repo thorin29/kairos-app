@@ -68,9 +68,16 @@ import java.io.File
  * sensor say something moved, and only counts as gone once a fix lands
  * outside the circle. Stopped anywhere else: a fix every 5 minutes, and
  * pacing about inside doesn't wake it — that needs a fix 40 m away. On foot
- * outside: a fix every 10 s, handed over in batches so the phone sleeps in
- * between. Driving: a fix every 50 m. A walk that leaves a quiet zone and
- * carries on 10 minutes asks "Walking? Save it as a workout".
+ * outside: a fix every 10 s, sent every minute (every 30 s in a zone set to
+ * track inside). Driving: a fix every 50 m, batched so the phone sleeps in
+ * between. A walk that leaves a quiet zone and carries on 10 minutes asks
+ * "Walking? Save it as a workout".
+ *
+ * Live (v0.596): while anyone has Family map open, the server pings the
+ * phone ({k: "live"}); for 10 minutes it sends every 10 s with a fix every
+ * 5 s on the move (30 s stopped; none needed in a quiet zone, where a fresh
+ * check-in goes at once). Passive fixes — ones other apps asked for — are
+ * taken for free at any time.
  */
 
 internal data class ShareStatus(
@@ -87,6 +94,11 @@ internal data class ShareStatus(
     val lastSentAt: Long? = null,
     val lastFixAt: Long? = null,
     val hasStepSensor: Boolean = true,
+    /** Someone has Family map open: sending every 10 s (v0.596). */
+    val live: Boolean = false,
+    /** Seen while driving: fixes handed over in batches (null = not known yet). */
+    val batching: Boolean? = null,
+    val batchSize: Int = 0,
     val error: String? = null,
 )
 
@@ -152,6 +164,14 @@ internal object ShareLocation {
         _status.value = _status.value.copy(on = true, error = null)
         runCatching { ContextCompat.startForegroundService(context, Intent(context, ShareService::class.java)) }
             .onFailure { _status.value = _status.value.copy(error = "Couldn't start: ${it.message ?: "unknown"}") }
+    }
+
+    /** Family map is open somewhere (push {k: "live"}): go live for 10 minutes. */
+    fun goLive(context: Context) {
+        if (!enabled(context) || !checks(context).locationWhileUsing) return
+        runCatching {
+            ContextCompat.startForegroundService(context, Intent(context, ShareService::class.java).setAction(ShareService.ACTION_LIVE))
+        }
     }
 
     private fun stop(context: Context) {
@@ -256,7 +276,32 @@ class ShareService : Service() {
     private var footRunning = 0
     private var asked = false
 
-    private val listener = LocationListener { loc: Location -> onFix(loc) }
+    // Live, and what batching looks like.
+    private var liveUntil = 0L
+    private var inTracked = false
+    private var deliveries = 0
+    private var biggest = 0
+
+    private val listener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            noteDelivery(1)
+            onFix(location)
+        }
+
+        // Several at once: the phone batched them.
+        override fun onLocationChanged(locations: MutableList<Location>) {
+            noteDelivery(locations.size)
+            locations.sortedBy { it.time }.forEach { onFix(it) }
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+        override fun onProviderEnabled(provider: String) = Unit
+        override fun onProviderDisabled(provider: String) = Unit
+    }
+
+    // Fixes other apps asked for, free (v0.596).
+    private val passive = LocationListener { loc: Location -> onPassive(loc) }
 
     private val steps = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
@@ -299,6 +344,7 @@ class ShareService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val wantLive = intent?.action == ACTION_LIVE
         when (intent?.action) {
             ACTION_SAVE_WALK -> {
                 saveWalk()
@@ -327,11 +373,13 @@ class ShareService : Service() {
             listenSteps()
             armMotion()
             watchWifi()
+            listenPassive()
             val now = System.currentTimeMillis()
             // On a quiet zone's Wi-Fi: home already, no GPS needed.
             val z = ShareClassify.zoneOnWifi(currentWifi(), zones)
             if (z != null) rest(z, now) else startCheck(now, force = true)
         }
+        if (wantLive) goLive(System.currentTimeMillis())
         if (loop == null) {
             loop = scope.launch {
                 while (true) {
@@ -379,11 +427,52 @@ class ShareService : Service() {
             if (now - lastPointAt >= 30 * 60_000L) stillHere(now)
         }
         askAboutWalk(now)
-        val every = mode?.sendEveryMs ?: 60_000L
+        if (liveUntil != 0L && now > liveUntil) {
+            liveUntil = 0L
+            ShareLocation.update { it.copy(live = false) }
+            mode?.let { applyRequest(it, now) }
+        }
+        val every = mode?.let { ShareClassify.sendEvery(it, liveUntil > now, inTracked) } ?: 60_000L
         if (flushNow || now - lastFlushAt >= every) {
             flushNow = false
             lastFlushAt = now
             scope.launch { ShareLocation.flush(this@ShareService) }
+        }
+    }
+
+    /** Family map is open: 10 minutes of fresh positions. */
+    private fun goLive(now: Long) {
+        val was = liveUntil > now
+        liveUntil = now + 10 * 60_000L
+        ShareLocation.update { it.copy(live = true) }
+        if (was) return
+        val m = mode ?: return
+        if (m == ShareMode.QUIET) stillHere(now) else applyRequest(m, now)
+        flushNow = true
+    }
+
+    private fun noteDelivery(size: Int) {
+        // Only tells anything while batching is asked for.
+        if (mode != ShareMode.VEHICLE || liveUntil > System.currentTimeMillis()) return
+        deliveries++
+        if (size > biggest) biggest = size
+        val seen = ShareClassify.batchingSeen(deliveries, biggest)
+        if (seen != null) ShareLocation.update { it.copy(batching = seen, batchSize = biggest) }
+    }
+
+    private fun onPassive(loc: Location) {
+        when (mode) {
+            ShareMode.QUIET -> {
+                // Another app's fix says they're out of the zone: check.
+                val acc = if (loc.hasAccuracy()) loc.accuracy.toDouble() else null
+                if ((acc ?: 999.0) <= 50.0 &&
+                    ShareClassify.quietZone(loc.latitude, loc.longitude, acc, currentWifi(), zones, quiet?.name) == null
+                ) {
+                    startCheck(System.currentTimeMillis())
+                }
+            }
+            ShareMode.STOPPED -> onFix(loc)
+            else -> Unit
         }
     }
 
@@ -433,11 +522,13 @@ class ShareService : Service() {
         val inZone = ShareClassify.quietZone(loc.latitude, loc.longitude, acc, wifi, zones, quiet?.name)
         val a = anchor
         val moved = a == null || loc.distanceTo(a) > ShareClassify.MOVED_M
+        inTracked = ShareClassify.inTrackedZone(loc.latitude, loc.longitude, zones)
         ShareLocation.update { it.copy(activity = act, stepsPerMin = perMin, mph = speed?.let { v -> (v * 2.23694).toInt() }, lastFixAt = now) }
 
         when (mode) {
             ShareMode.CHECK -> {
                 checkFixes++
+                if (liveUntil > now) record(loc, t, speed, act, wifi)
                 val z = quiet
                 if (z != null) {
                     if (inZone == null) {
@@ -603,34 +694,53 @@ class ShareService : Service() {
 
     // --- GPS, sensors, Wi-Fi ----------------------------------------------
 
-    @SuppressLint("MissingPermission")
     private fun setMode(next: ShareMode, now: Long) {
         if (next == mode) return
         mode = next
         if (next != ShareMode.QUIET) quiet = if (next == ShareMode.CHECK) quiet else null
         ShareLocation.update { it.copy(mode = next, quietZone = quiet?.name) }
+        if (next == ShareMode.VEHICLE) {
+            deliveries = 0
+            biggest = 0
+        }
+        applyRequest(next, now)
+        if (next == ShareMode.CHECK) checkUntil = maxOf(checkUntil, now + ShareClassify.CHECK_FOR_MS)
+    }
+
+    /** Ask the phone for fixes to suit the mode (and live). */
+    @SuppressLint("MissingPermission")
+    private fun applyRequest(m: ShareMode, now: Long) {
         val lm = getSystemService(LocationManager::class.java) ?: return
         runCatching { lm.removeUpdates(listener) }
-        if (next == ShareMode.QUIET) return
+        val live = liveUntil > now
+        val every = if (live) ShareClassify.liveEvery(m) else m.everyMs
+        if (every <= 0L) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
-        // Batched on the move: fixes are taken on time but handed over every
-        // couple of minutes, so the phone sleeps in between.
-        val batch = if (next == ShareMode.ON_FOOT || next == ShareMode.VEHICLE) next.sendEveryMs else 0L
+        // Only a drive is batched: fixes taken on time, handed over every
+        // couple of minutes so the phone sleeps in between. Never while live.
+        val batch = if (m == ShareMode.VEHICLE && !live) m.sendEveryMs else 0L
+        val minDist = if (live) 0f else m.minDistanceM
         if (Build.VERSION.SDK_INT >= 31 && lm.hasProvider(LocationManager.FUSED_PROVIDER)) {
-            val req = LocationRequest.Builder(next.everyMs)
-                .setQuality(if (next == ShareMode.STOPPED) LocationRequest.QUALITY_BALANCED_POWER_ACCURACY else LocationRequest.QUALITY_HIGH_ACCURACY)
-                .setMinUpdateIntervalMillis(next.everyMs / 2)
-                .setMinUpdateDistanceMeters(next.minDistanceM)
+            val req = LocationRequest.Builder(every)
+                .setQuality(if (m == ShareMode.STOPPED && !live) LocationRequest.QUALITY_BALANCED_POWER_ACCURACY else LocationRequest.QUALITY_HIGH_ACCURACY)
+                .setMinUpdateIntervalMillis(every / 2)
+                .setMinUpdateDistanceMeters(minDist)
                 .setMaxUpdateDelayMillis(batch)
                 .build()
             runCatching { lm.requestLocationUpdates(LocationManager.FUSED_PROVIDER, req, mainExecutor, listener) }
         } else {
-            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, next.everyMs, next.minDistanceM, listener, Looper.getMainLooper()) }
+            runCatching { lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, every, minDist, listener, Looper.getMainLooper()) }
             if (lm.allProviders.contains(LocationManager.NETWORK_PROVIDER)) {
-                runCatching { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, next.everyMs, next.minDistanceM, listener, Looper.getMainLooper()) }
+                runCatching { lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, every, minDist, listener, Looper.getMainLooper()) }
             }
         }
-        if (next == ShareMode.CHECK) checkUntil = maxOf(checkUntil, now + ShareClassify.CHECK_FOR_MS)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun listenPassive() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+        val lm = getSystemService(LocationManager::class.java) ?: return
+        runCatching { lm.requestLocationUpdates(LocationManager.PASSIVE_PROVIDER, 60_000L, 0f, passive, Looper.getMainLooper()) }
     }
 
     private fun listenSteps() {
@@ -697,6 +807,7 @@ class ShareService : Service() {
 
     override fun onDestroy() {
         runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
+        runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(passive) }
         runCatching { getSystemService(SensorManager::class.java)?.unregisterListener(steps) }
         runCatching {
             val sm = getSystemService(SensorManager::class.java)
@@ -717,6 +828,7 @@ class ShareService : Service() {
         private const val ASK_ID = 4113
         internal const val ACTION_SAVE_WALK = "com.kairos.app.share.SAVE_WALK"
         internal const val ACTION_NOT_WALK = "com.kairos.app.share.NOT_WALK"
+        internal const val ACTION_LIVE = "com.kairos.app.share.LIVE"
 
         private fun ensureChannels(context: Context) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return

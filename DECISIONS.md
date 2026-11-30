@@ -1,5 +1,23 @@
 # Decisions
 
+## 2026-11 — Live while watched; batching only for drives (0.596.0)
+
+- Google's guidance: batch (`setMaxUpdateDelayMillis`) only where latency
+  doesn't matter, gate updates by place (geofences) and activity, and use
+  passive updates, which cost nothing. Applied here:
+  - Only VEHICLE is batched (2 min). On foot is never batched: sent every
+    60 s, every 30 s inside a zone set to track inside (kids on a campus).
+  - Live: the server pings `{k: "live"}` (FCM, high priority, 5 min TTL)
+    when anyone loads Family map, at most once per person per 5 min; the
+    phone goes live for 10 min from the last ping: fixes every 5 s when
+    going anywhere, 30 s when stopped, none in a quiet zone (a check-in goes
+    at once instead); sent every 10 s; never batched.
+  - A `PASSIVE_PROVIDER` listener takes fixes other apps asked for: one
+    outside the quiet zone starts a check; while stopped they're recorded.
+- Batching isn't assumed: the listener overrides `onLocationChanged(List)`
+  and counts fixes per delivery while a drive asks for batching. Two or more
+  at once = batching; six single deliveries = not. Shown on the page.
+
 ## 2026-11 — Smarter Share my location (0.595.0)
 
 - 0.594 took a fix every 10 s for 2 minutes after any stop and every

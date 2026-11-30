@@ -225,12 +225,14 @@ class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
 
 /** Firebase delivery: "inbox" = collect notifications; "sync" = something
  *  changed on the server (an event, a task), so reschedule reminders and
- *  refresh open screens now rather than at the next 2-hourly check. A new
- *  token is re-registered. */
+ *  refresh open screens now rather than at the next 2-hourly check; "live" =
+ *  someone has Family map open, so Share my location goes live for 10
+ *  minutes (v0.596). A new token is re-registered. */
 class KairosMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         when (message.data["k"]) {
             "inbox" -> Push.checkNow(applicationContext)
+            "live" -> com.kairos.app.data.share.ShareLocation.goLive(applicationContext)
             "sync" -> {
                 com.kairos.app.data.notifications.NotificationWorker.enqueueOnce(applicationContext)
                 (applicationContext as? com.kairos.app.KairosApp)?.container?.syncManager?.remoteChanged()

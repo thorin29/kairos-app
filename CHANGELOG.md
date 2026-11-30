@@ -1,4 +1,11 @@
 # Changelog
+## 0.596.0
+
+- Share my location goes live while anyone has Family map open: positions every 10 sec for 10 minutes, then back to saving battery. At home it just checks in, no GPS.
+- Walking is never held back: sent every minute, every 30 sec in a zone set to track inside. Only driving is batched.
+- The status shows Live and whether this phone batches (after a drive).
+- Uses locations other apps ask for, at no extra battery.
+
 ## 0.595.0
 
 - Share my location saves battery and data: GPS is off at Home and in other zones until you leave, and stays light when you're stopped somewhere.
