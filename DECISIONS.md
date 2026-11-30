@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-11 — 0.601.1 build fix
+
+- `InfiniteTransition.animateColor` lives in `androidx.compose.animation`,
+  not `androidx.compose.animation.core`; 0.601.0 imported the wrong one and
+  never built.
+
 ## 2026-11 — SOS (0.601.0)
 
 - `Sos` keeps the open SOS in prefs (survives restarts; `ShareLocation.

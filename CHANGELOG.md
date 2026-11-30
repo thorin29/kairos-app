@@ -1,4 +1,8 @@
 # Changelog
+## 0.601.1
+
+- Fixes the 0.601.0 build (alarm screen flash).
+
 ## 0.601.0
 
 - SOS: tap SOS in the Family map title bar (or the Quick Settings tile) and hold for 3 seconds. A 5-second countdown, then your family gets an alert and your exact location. Silent sends without any sound or screens.
