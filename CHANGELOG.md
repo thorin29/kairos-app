@@ -1,4 +1,8 @@
 # Changelog
+## 0.602.0
+
+- Family map stays loaded while the app is open: going back to it shows the map straight away, then it catches up. It stops refreshing while you're elsewhere, and lets go 10 minutes after you leave the app.
+
 ## 0.601.2
 
 - SOS: I'm safe and the alarm's Stop need the phone unlocked (PIN or fingerprint), so someone else holding a locked phone can't end them. Starting an SOS still works from the lock screen.

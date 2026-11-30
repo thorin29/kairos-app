@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-11 — Family map kept loaded (0.602.0)
+
+- `PlacesWeb` (ui/places/PlacesWeb.kt) holds the one Family map WebView for
+  the app, built on a `MutableContextWrapper` (the Activity while shown, the
+  app context while not). `PlacesScreen` attaches it (`onResume`,
+  `resumeTimers`) and detaches it (`onPause`, `pauseTimers`, out of its
+  parent); paused, the page reads as hidden and its refresh stops, and on
+  return its visibilitychange handler refreshes at once.
+- Shown again without a new link while under 6 hours old (the page session
+  is 12). A new one for a different signed-in person; dropped at sign-out
+  and 10 minutes after the app leaves the screen (`TRIM_MEMORY_UI_HIDDEN`),
+  because Share my location keeps the process alive and Android would never
+  reclaim it. Callbacks to the screen are hooks reset on detach.
+
 ## 2026-11 — Ending an SOS needs an unlocked phone (0.601.2)
 
 - `whenUnlocked` (data/share/Unlock.kt) runs right away when unlocked, else

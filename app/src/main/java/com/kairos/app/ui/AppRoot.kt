@@ -1153,6 +1153,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         closeDrawer()
                         com.kairos.app.ui.calendar.CalendarSnapshot.clear()
                         com.kairos.app.ui.common.ScreenSnapshots.clearAll()
+                        com.kairos.app.ui.places.PlacesWeb.drop()
                         scope.launch {
                             runCatching { container.payloadCache.clearAll() }
                             container.sessionRepository.signOut()
