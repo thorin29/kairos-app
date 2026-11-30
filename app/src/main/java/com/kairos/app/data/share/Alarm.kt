@@ -186,12 +186,6 @@ class AlarmService : Service() {
     }
 
     private fun build(flash: Boolean): Notification {
-        val stop = PendingIntent.getBroadcast(
-            this,
-            41140,
-            Intent(this, AlarmStopReceiver::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
         val screen = PendingIntent.getActivity(
             this,
             41141,
@@ -205,8 +199,33 @@ class AlarmService : Service() {
             .setOngoing(true)
             .setCategory(Notification.CATEGORY_ALARM)
             .setContentIntent(screen)
-            .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Stop", stop).build())
+            .addAction(stopAction())
         if (flash) b.setFullScreenIntent(screen, true)
+        return b.build()
+    }
+
+    /**
+     * The notification's Stop. Android 12+ asks to unlock before it runs;
+     * older phones open the alarm screen, whose Stop asks instead.
+     */
+    private fun stopAction(): Notification.Action {
+        val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.getBroadcast(
+                this,
+                41140,
+                Intent(this, AlarmStopReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        } else {
+            PendingIntent.getActivity(
+                this,
+                41142,
+                Intent(this, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        }
+        val b = Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Stop", pi)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) b.setAuthenticationRequired(true)
         return b.build()
     }
 
@@ -231,7 +250,7 @@ class AlarmService : Service() {
     }
 }
 
-/** The notification's Stop. */
+/** The notification's Stop (Android asks to unlock first; see stopAction). */
 class AlarmStopReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = Alarm.stop(context)
 }
@@ -266,8 +285,11 @@ class AlarmActivity : ComponentActivity() {
                 Text("Your family is looking for this phone", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = Color.Black)
                 Button(
                     onClick = {
-                        Alarm.stop(this@AlarmActivity)
-                        finish()
+                        // Needs the PIN or fingerprint when locked.
+                        whenUnlocked(this@AlarmActivity) {
+                            Alarm.stop(this@AlarmActivity)
+                            finish()
+                        }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White),
                 ) { Text("Stop", fontSize = 22.sp, modifier = Modifier.padding(horizontal = 28.dp, vertical = 8.dp)) }

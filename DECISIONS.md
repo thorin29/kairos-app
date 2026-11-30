@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-11 — Ending an SOS needs an unlocked phone (0.601.2)
+
+- `whenUnlocked` (data/share/Unlock.kt) runs right away when unlocked, else
+  after `requestDismissKeyguard` succeeds. Used by I'm safe and the alarm
+  screen's Stop. Starting an SOS from the lock screen is unchanged.
+- The alarm notification's Stop uses `setAuthenticationRequired` on
+  Android 12+; older phones open the alarm screen instead.
+- A silent SOS shows `ActiveSos` only when unlocked (it used to close at
+  once, leaving no way to end it from the phone).
+
 ## 2026-11 — 0.601.1 build fix
 
 - `InfiniteTransition.animateColor` lives in `androidx.compose.animation`,

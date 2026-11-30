@@ -1,4 +1,9 @@
 # Changelog
+## 0.601.2
+
+- SOS: I'm safe and the alarm's Stop need the phone unlocked (PIN or fingerprint), so someone else holding a locked phone can't end them. Starting an SOS still works from the lock screen.
+- A silent SOS can now be ended with I'm safe from the app; it still shows nothing over the lock screen.
+
 ## 0.601.1
 
 - Fixes the 0.601.0 build (alarm screen flash).

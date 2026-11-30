@@ -56,6 +56,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kairos.app.data.share.Sos
+import com.kairos.app.data.share.phoneLocked
+import com.kairos.app.data.share.whenUnlocked
 import com.kairos.app.ui.common.AnimatedDialog
 import com.kairos.app.ui.theme.KairosTheme
 import kotlinx.coroutines.delay
@@ -79,7 +81,9 @@ fun SosFlow(onClose: () -> Unit) {
     var counting by remember { mutableStateOf(false) }
 
     when {
-        active != null && !active.silent -> ActiveSos(until = active.until, startedAt = active.startedAt, onClose = onClose)
+        // A silent SOS shows nothing over the lock screen.
+        active != null && (!active.silent || !phoneLocked(context)) ->
+            ActiveSos(until = active.until, startedAt = active.startedAt, onClose = onClose)
         active != null -> LaunchedEffect(Unit) { onClose() }
         counting -> Countdown(
             onDone = {
@@ -251,9 +255,12 @@ private fun ActiveSos(until: Long, startedAt: Long, onClose: () -> Unit) {
             title = "End the SOS?",
             confirmButton = {
                 TextButton(onClick = {
-                    Sos.safe(context)
                     confirm = false
-                    onClose()
+                    // Needs the PIN or fingerprint when locked.
+                    whenUnlocked(context) {
+                        Sos.safe(context)
+                        onClose()
+                    }
                 }) { Text("I'm safe") }
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Keep it on") } },
