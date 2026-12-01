@@ -1,4 +1,9 @@
 # Changelog
+## 0.603.6
+
+- Cardio chart names every color in its bars.
+- Repeating tasks show their next due date.
+
 ## 0.603.5
 
 - One "Time to switch" for every timer: the warm-up timer, the each-side timer and ⚙ Timer settings all use the same setting, for switching sides and moving to the next step. "Pause between sides" is gone.

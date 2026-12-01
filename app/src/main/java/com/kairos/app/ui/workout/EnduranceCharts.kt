@@ -265,6 +265,24 @@ private fun FullPage(title: String, onDismiss: () -> Unit, content: @Composable 
 
 /** Cardio on the Workouts screen (v0.484): this week's minutes, a line per
  *  activity, twelve weeks of minutes. Opens the Cardio page. */
+/** What each colour in the bars is (0.603.6): only this week's kinds were named. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CardioLegend(data: CardioChartsDto) {
+    val keys = data.weeks.flatMap { w -> w.parts.filter { it.minutes > 0 }.map { it.key } }.toSet()
+    val shown = data.activities.filter { it.key in keys && it.color.isNotEmpty() }
+    if (shown.size < 2) return
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        shown.forEach { a ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(cardioKindColor(a.color)))
+                Text(a.label, style = MaterialTheme.typography.labelMedium, color = muted)
+            }
+        }
+    }
+}
+
 @Composable
 internal fun CardioChartCard(data: CardioChartsDto, onOpen: () -> Unit) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -296,6 +314,7 @@ internal fun CardioChartCard(data: CardioChartsDto, onOpen: () -> Unit) {
                 height = 48.dp,
                 parts = data.weeks.map { w -> w.parts.map { p -> p.minutes.toDouble() to cardioKindColor(p.color) } },
             )
+            CardioLegend(data)
         }
     }
 }

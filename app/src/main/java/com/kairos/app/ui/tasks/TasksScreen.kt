@@ -245,7 +245,8 @@ private fun OpenRow(t: TaskOpenDto, isOwn: Boolean, busy: Boolean, editMode: Boo
                 Text(t.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             }
             Text(
-                if (t.recurring && t.repeat.isNotBlank()) t.repeat else "due ${t.dueISO}",
+                // A repeating task shows its next due date too (0.603.6).
+                if (t.recurring && t.repeat.isNotBlank()) "${t.repeat} · next due ${t.dueISO}" else "due ${t.dueISO}",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (t.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )

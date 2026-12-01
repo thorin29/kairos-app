@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-11 — Cardio legend; next due on repeating tasks (0.603.6)
+
+- Cardio card: a legend of every kind in the bars (`activities` whose key
+  has minutes in any week), two or more only. Tasks: "Every 90 days · next
+  due 2026-12-14" — `dueISO` of a repeating task is its soonest open one.
+
 ## 2026-11 — One time to switch (0.603.5)
 
 - The owner uses the same pause for a side switch and for moving on, and
