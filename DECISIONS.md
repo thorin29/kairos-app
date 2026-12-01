@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — 0.604.1 build fix
+
+- The home tiles are built in `DashboardContent`, not `HomeScreen`; 0.604.0
+  added `onOpenBibleToday` only to `HomeScreen`, so the Bible tile couldn't
+  see it. Passed through to `DashboardContent`.
+
 ## 2026-12 — Today's reading (0.604.0)
 
 - The Bible home tile listed every late day and the personal reading as

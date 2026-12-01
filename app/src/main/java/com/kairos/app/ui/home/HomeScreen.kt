@@ -181,6 +181,7 @@ fun HomeScreen(
                     coopUi.data, coopUi.busy, coopVm::grant, onOpenCoop,
                     invite = invite,
                     onOpenPrograms = onOpenPrograms,
+                    onOpenBibleToday = onOpenBibleToday,
                     onAnswerInvite = { answer ->
                         invite = false
                         inviteScope.launch {
@@ -205,6 +206,7 @@ private fun DashboardContent(
     onOpenSchoolWork: () -> Unit = {},
     onLogWorkout: (String) -> Unit = {},
     onOpenReading: () -> Unit = {},
+    onOpenBibleToday: () -> Unit = {},
     coop: com.kairos.app.data.remote.dto.CoopDto? = null,
     coopBusy: Boolean = false,
     onCheckOffGoal: (String) -> Unit = {},
