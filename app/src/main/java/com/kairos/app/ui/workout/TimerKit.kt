@@ -74,8 +74,9 @@ import kotlinx.coroutines.launch
  * of rounds and what's now and next.
  */
 
-/** The pause between sides, in seconds. */
-internal val SIDE_GAPS = listOf(1, 2, 3, 5)
+/** Time to switch, in seconds: one pause for every switch, sides or the
+ *  next step, in every timer (0.603.5). */
+internal val SWITCH_TIMES = listOf(0, 1, 2, 3, 5, 10)
 
 /** The timer's settings, kept on this phone (shared by every timer). */
 internal class TimerSettings(private val prefs: SharedPreferences) {
@@ -88,8 +89,13 @@ internal class TimerSettings(private val prefs: SharedPreferences) {
         prefs.getInt("t_lead", prefs.getInt("lead", 10)).takeIf { it in TIMER_LEADS } ?: 10,
     )
         private set
-    var sideGap by mutableIntStateOf(
-        prefs.getInt("t_side_gap", prefs.getInt("sides_gap", 3)).takeIf { it in SIDE_GAPS } ?: 3,
+    // One time to switch (0.603.5). It starts from the warm-up's old "Rest
+    // between steps" if that was set, else the old pause between sides.
+    var switchTime by mutableIntStateOf(
+        prefs.getInt(
+            "t_switch",
+            if (prefs.contains("warmup_gap")) prefs.getInt("warmup_gap", 3) else prefs.getInt("t_side_gap", prefs.getInt("sides_gap", 3)),
+        ).takeIf { it in SWITCH_TIMES } ?: 3,
     )
         private set
     var rightFirst by mutableStateOf(
@@ -105,7 +111,7 @@ internal class TimerSettings(private val prefs: SharedPreferences) {
     fun saveSound(v: Boolean) { sound = v; prefs.edit().putBoolean("t_sound", v).apply() }
     fun saveVibrate(v: Boolean) { vibrate = v; prefs.edit().putBoolean("t_vibrate", v).apply() }
     fun saveLead(v: Int) { lead = v; prefs.edit().putInt("t_lead", v).apply() }
-    fun saveSideGap(v: Int) { sideGap = v; prefs.edit().putInt("t_side_gap", v).apply() }
+    fun saveSwitchTime(v: Int) { switchTime = v; prefs.edit().putInt("t_switch", v).apply() }
     fun saveRightFirst(v: Boolean) { rightFirst = v; prefs.edit().putBoolean("t_right_first", v).apply() }
     fun saveLook(v: String) { look = v; prefs.edit().putString("t_look", v).apply() }
     fun saveLookFamily(v: String) { lookFamily = v; prefs.edit().putString("t_look_family", v).apply() }
@@ -118,7 +124,7 @@ internal fun rememberTimerSettings(): TimerSettings {
     val context = LocalContext.current
     // One set of settings for the whole app (0.592.1). Each timer and the ⚙
     // sheet on its face used to hold their own copy, so a change in the sheet
-    // (pause between sides 3s) reached the face but not the timer running —
+    // (the side pause, 3s) reached the face but not the timer running —
     // it kept the old value until it was opened again.
     return remember { sharedTimerSettings(context.applicationContext) }
 }
@@ -405,8 +411,8 @@ internal fun TimerSettingsSheet(settings: TimerSettings, onDismiss: () -> Unit) 
             TkSwitchRow("Vibration", settings.vibrate) { settings.saveVibrate(it) }
             TkLabel("Get ready")
             TkSegment(TIMER_LEADS.map { it.toString() to "${it}s" }, settings.lead.toString()) { settings.saveLead(it.toInt()) }
-            TkLabel("Pause between sides")
-            TkSegment(SIDE_GAPS.map { it.toString() to "${it}s" }, settings.sideGap.toString()) { settings.saveSideGap(it.toInt()) }
+            TkLabel("Time to switch")
+            TkSegment(SWITCH_TIMES.map { it.toString() to "${it}s" }, settings.switchTime.toString()) { settings.saveSwitchTime(it.toInt()) }
             TkLabel("Start side")
             TkSegment(listOf("L" to "Left", "R" to "Right"), if (settings.rightFirst) "R" else "L") { settings.saveRightFirst(it == "R") }
             TkLabel("Numbers")

@@ -58,7 +58,7 @@ internal fun SidesTimer(name: String, sets: Int, onDone: (List<Int>) -> Unit, on
     val context = LocalContext.current
     val settings = rememberTimerSettings()
     val cues = rememberTimerCues(settings)
-    val gap = settings.sideGap
+    val gap = settings.switchTime
     val lead = settings.lead
     val leftFirst = !settings.rightFirst
     // idle, lead, run, gap, done

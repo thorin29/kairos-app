@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11 — One time to switch (0.603.5)
+
+- The owner uses the same pause for a side switch and for moving on, and
+  lengthens it himself when a switch takes longer. So there's one setting,
+  `TimerSettings.switchTime` (key `t_switch`, 0–10 s): the warm-up face's
+  "Time to switch", ⚙'s "Time to switch" (was "Pause between sides") and the
+  each-side timer all read it. First value: the old warm-up gap if set, else
+  the old side pause. `warmupSchedule` keeps its `sideGap` parameter.
+
 ## 2026-11 — Warm-up: one switch time (0.603.4)
 
 - The warm-up timer's pause chooser covered only moves to the next step;

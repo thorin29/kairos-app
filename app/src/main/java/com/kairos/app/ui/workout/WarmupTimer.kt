@@ -1,6 +1,5 @@
 package com.kairos.app.ui.workout
 
-import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.SystemClock
@@ -64,8 +63,6 @@ internal data class WarmupInterval(val step: Int, val name: String, val seconds:
 /** One stretch of the countdown: READY (get ready, or the pause) or WORK. */
 internal data class WarmupSegment(val kind: String, val interval: Int, val seconds: Int)
 
-/** Choices for the pause between intervals, in seconds (WARMUP_GAPS). */
-internal val WARMUP_GAPS = listOf(0, 1, 2, 3, 5, 10)
 
 /** [rightFirst]: an each-side step starts on the right (v0.437, chosen on the timer). */
 internal fun warmupIntervals(steps: List<WarmupStepDto>, from: Int, rightFirst: Boolean = false): List<WarmupInterval> {
@@ -85,8 +82,8 @@ internal fun warmupIntervals(steps: List<WarmupStepDto>, from: Int, rightFirst: 
     return out
 }
 
-/** [sideGap] (v0.585): the pause when an each-side step switches sides,
- *  the same as the each-side timer's; [gap] between steps. */
+/** [gap]: the time to switch, between steps and between sides alike
+ *  (0.603.5; [sideGap] stays for tests and a later split). */
 internal fun warmupSchedule(intervals: List<WarmupInterval>, lead: Int, gap: Int, sideGap: Int = gap): List<WarmupSegment> {
     val out = mutableListOf<WarmupSegment>()
     intervals.forEachIndexed { i, iv ->
@@ -117,8 +114,8 @@ internal fun warmupAt(schedule: List<WarmupSegment>, elapsed: Int): WarmupPos {
  * The full-screen warm-up countdown on the shared timer face (v0.585,
  * TimerKit): the step and its time, a bar of steps, now and next, 3-2-1
  * tones and a buzz at each change, Reset, Pause and Skip. Get ready, the
- * side to start on and the pause between sides come from Timer settings;
- * the rest between steps is chosen here. [onFinished] gets the steps it ran.
+ * side to start on and the time to switch come from Timer settings
+ * (the time to switch can also be picked here). [onFinished] gets the steps it ran.
  */
 @Composable
 internal fun WarmupTimer(
@@ -128,21 +125,19 @@ internal fun WarmupTimer(
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("kairos_timer", Context.MODE_PRIVATE) }
     val settings = rememberTimerSettings()
     val cues = rememberTimerCues(settings)
     val rightFirst = settings.rightFirst
     val intervals = remember(steps, from, rightFirst) { warmupIntervals(steps = steps, from = from, rightFirst = rightFirst) }
     val lead = settings.lead
-    var gap by remember { mutableIntStateOf(prefs.getInt("warmup_gap", 10).takeIf { it in WARMUP_GAPS } ?: 10) }
+    val gap = settings.switchTime
     // idle, run, paused, done
     var phase by remember { mutableStateOf("idle") }
     var elapsed by remember { mutableIntStateOf(0) }
     var runStart by remember { mutableLongStateOf(0L) }
     var banked by remember { mutableLongStateOf(0L) }
-    // The time you pick here covers every switch, sides included (0.603.4):
-    // it read as the time to move on, and side switches used ⚙'s "Pause
-    // between sides" instead, so a 3 s choice gave 1 s at the first switch.
+    // One time to switch for every switch, sides included (0.603.4), and the
+    // same setting as ⚙ and the each-side timer (0.603.5).
     val schedule = remember(intervals, lead, gap) {
         warmupSchedule(intervals = intervals, lead = lead, gap = gap, sideGap = gap)
     }
@@ -324,10 +319,7 @@ internal fun WarmupTimer(
                 SecondChips(options = TIMER_LEADS, value = settings.lead, ink = ink) { settings.saveLead(it) }
                 if (intervals.size > 1) {
                     Text("Time to switch", color = ink.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
-                    SecondChips(options = WARMUP_GAPS, value = gap, ink = ink) {
-                        gap = it
-                        prefs.edit().putInt("warmup_gap", it).apply()
-                    }
+                    SecondChips(options = SWITCH_TIMES, value = gap, ink = ink) { settings.saveSwitchTime(it) }
                 }
             }
         }

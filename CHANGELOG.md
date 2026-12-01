@@ -1,4 +1,8 @@
 # Changelog
+## 0.603.5
+
+- One "Time to switch" for every timer: the warm-up timer, the each-side timer and ⚙ Timer settings all use the same setting, for switching sides and moving to the next step. "Pause between sides" is gone.
+
 ## 0.603.4
 
 - Warm-up timer: "Rest between steps" is now "Time to switch", and it covers switching sides too. Picking 3s gives 3s at every switch.
