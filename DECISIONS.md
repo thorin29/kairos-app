@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — 0.604.2 build fix
+
+- 0.604.1 put `onOpenBibleToday` in the middle of `DashboardContent`'s
+  parameters, and its one caller passes the first twelve by position, so
+  `coopUi.data` landed on it. New parameters go last on a function called
+  positionally.
+
 ## 2026-12 — 0.604.1 build fix
 
 - The home tiles are built in `DashboardContent`, not `HomeScreen`; 0.604.0

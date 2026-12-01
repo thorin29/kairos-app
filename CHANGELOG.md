@@ -1,4 +1,8 @@
 # Changelog
+## 0.604.2
+
+- Fixes the 0.604.1 build.
+
 ## 0.604.1
 
 - Fixes the 0.604.0 build.

@@ -206,7 +206,6 @@ private fun DashboardContent(
     onOpenSchoolWork: () -> Unit = {},
     onLogWorkout: (String) -> Unit = {},
     onOpenReading: () -> Unit = {},
-    onOpenBibleToday: () -> Unit = {},
     coop: com.kairos.app.data.remote.dto.CoopDto? = null,
     coopBusy: Boolean = false,
     onCheckOffGoal: (String) -> Unit = {},
@@ -214,6 +213,8 @@ private fun DashboardContent(
     invite: Boolean = false,
     onOpenPrograms: () -> Unit = {},
     onAnswerInvite: (String) -> Unit = {},
+    // Last, so the positional arguments before it still line up (0.604.2).
+    onOpenBibleToday: () -> Unit = {},
 ) {
     val d = ui.dashboard!!
     var scheduleDetail by remember { mutableStateOf<com.kairos.app.data.remote.dto.ScheduleItemDto?>(null) }
