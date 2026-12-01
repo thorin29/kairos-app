@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Today's reading (0.604.0)
+
+- The Bible home tile listed every late day and the personal reading as
+  check lines, so it grew. Now `BibleSummaryTile`: two lines at most (today's
+  family reading; "+N days to catch up" in red or "Mine: <passage>"), green
+  when all read, red with the late count; tapping opens `BibleTodayScreen`
+  (Route.BibleToday), like Log workout from the Workouts tile. The Bible
+  reading page is unchanged and reached from "Plans and progress".
+- `BibleTodayScreen` reads GET reading/today (server 0.829): a card per plan,
+  today's reading with a big check, missed days inside the card with Mark
+  all read. Family readings tick with tasks/{id}/complete|uncomplete, own-plan
+  ones with reading/mark (with `iso`). The tile's late count is the family
+  plan's only, as before.
+
 ## 2026-11 — Cardio legend; next due on repeating tasks (0.603.6)
 
 - Cardio card: a legend of every kind in the bars (`activities` whose key

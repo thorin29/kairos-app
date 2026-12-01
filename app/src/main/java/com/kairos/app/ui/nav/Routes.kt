@@ -187,6 +187,10 @@ sealed interface Route {
     @Serializable
     data object HomeSchoolWork : Route
 
+    /** Today's reading (0.604), from the Bible home tile. */
+    @Serializable
+    data object BibleToday : Route
+
     @Serializable
     data object AssignTask : Route
 

@@ -1411,6 +1411,9 @@ class SessionRepository(
     suspend fun exportReadingPlan(scope: String): com.kairos.app.data.remote.dto.ExportPlanDto =
         runAuthed { requireService().exportReadingPlan(scope = scope) }
 
+    suspend fun readingToday(): com.kairos.app.data.remote.dto.ReadingTodayDto =
+        runAuthed { requireService().readingToday() }
+
     suspend fun markReading(passage: String, read: Boolean, iso: String? = null) {
         runAuthed {
             requireService().markReading(
@@ -1543,6 +1546,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 693
+        const val CLIENT_BUILD = 694
     }
 }

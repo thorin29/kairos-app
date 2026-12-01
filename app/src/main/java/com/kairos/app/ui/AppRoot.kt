@@ -53,6 +53,7 @@ import com.kairos.app.ui.common.OfflineBanner
 import com.kairos.app.ui.devices.DevicesScreen
 import com.kairos.app.ui.home.HomeScreen
 import com.kairos.app.ui.home.ChoresDetailScreen
+import com.kairos.app.ui.home.BibleTodayScreen
 import com.kairos.app.ui.home.SchoolWorkDetailScreen
 import com.kairos.app.ui.nav.KairosRail
 import com.kairos.app.ui.nav.Route
@@ -631,6 +632,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onOpenChores = { navController.navigate(Route.HomeChores) },
                         onOpenReading = { go(Route.Section("reading"), "reading") },
                         onOpenSchoolWork = { navController.navigate(Route.HomeSchoolWork) },
+                        onOpenBibleToday = { navController.navigate(Route.BibleToday) },
                         onOpenCoop = { navController.navigate(Route.Coop) },
                         onOpenPrograms = { navController.navigate(Route.Programs) },
                         refreshKey = homeRefresh,
@@ -911,6 +913,12 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                     ChoresDetailScreen(
                         parentEntry = navController.previousBackStackEntry,
                         onBack = { navController.popBackStack() },
+                    )
+                }
+                composable<Route.BibleToday> {
+                    BibleTodayScreen(
+                        onBack = { homeRefresh++; navController.popBackStack() },
+                        onOpenPlans = { go(Route.Section("bible"), "bible") },
                     )
                 }
                 composable<Route.HomeSchoolWork> {

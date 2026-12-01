@@ -1,4 +1,8 @@
 # Changelog
+## 0.604.0
+
+- Bible: the home tile shows today's reading and how many days to catch up, and opens Today's reading — one card per plan, with missed days and Mark all read.
+
 ## 0.603.6
 
 - Cardio chart names every color in its bars.

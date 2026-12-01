@@ -631,6 +631,10 @@ interface ApiService {
     @POST("reading/mark")
     suspend fun markReading(@Body body: MarkReadingRequest): Response<TaskStatusDto>
 
+    /** Today's reading (server 0.829+): family plan and own plan, with missed days. */
+    @GET("reading/today")
+    suspend fun readingToday(): Response<com.kairos.app.data.remote.dto.ReadingTodayDto>
+
     @POST("reading/books")
     suspend fun saveReadingBook(@Body body: SaveBookRequest): Response<TaskStatusDto>
 

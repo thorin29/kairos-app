@@ -4423,3 +4423,34 @@ data class TrackedItemDto(
     val minutes: Int? = null,
     val startAt: String? = null,
 )
+
+// ---- Today's reading (server 0.829+) ----
+
+@Serializable
+data class ReadingTodayDto(
+    val family: FamilyReadingTodayDto = FamilyReadingTodayDto(),
+    val personal: PersonalReadingTodayDto? = null,
+)
+
+@Serializable
+data class FamilyReadingTodayDto(
+    val plan: String? = null,
+    val today: List<FamilyReadingItemDto> = emptyList(),
+    val late: List<FamilyLateReadingDto> = emptyList(),
+)
+
+@Serializable
+data class FamilyReadingItemDto(val id: String, val passage: String, val done: Boolean = false)
+
+@Serializable
+data class FamilyLateReadingDto(val id: String, val passage: String, val dueISO: String)
+
+@Serializable
+data class PersonalReadingTodayDto(
+    val plan: String = "",
+    val today: PersonalReadingDayDto? = null,
+    val late: List<PersonalReadingDayDto> = emptyList(),
+)
+
+@Serializable
+data class PersonalReadingDayDto(val passage: String, val iso: String, val read: Boolean = false)

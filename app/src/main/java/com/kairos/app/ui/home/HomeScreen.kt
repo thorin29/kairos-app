@@ -103,6 +103,7 @@ fun HomeScreen(
     onOpenChores: () -> Unit = {},
     onOpenReading: () -> Unit = {},
     onOpenSchoolWork: () -> Unit = {},
+    onOpenBibleToday: () -> Unit = {},
     onOpenCoop: () -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     refreshKey: Int = 0,
@@ -337,6 +338,16 @@ private fun DashboardContent(
                                     blocks = d.workoutBlocks,
                                     card = d.workoutCard,
                                     onOpen = { onLogWorkout(d.date) },
+                                    modifier = m,
+                                )
+                            }
+                            // A summary tile (0.604): Today's reading is where it's ticked.
+                            "BIBLE" -> tiles.add { m ->
+                                BibleSummaryTile(
+                                    overdue = d.overdue.filter { it.category == "BIBLE" },
+                                    today = d.groups.firstOrNull { it.category == "BIBLE" }?.items ?: emptyList(),
+                                    personal = d.personalReading,
+                                    onOpen = onOpenBibleToday,
                                     modifier = m,
                                 )
                             }
@@ -1693,7 +1704,7 @@ private fun parseHex(hex: String?): Color {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WorkDetailScaffold(
+internal fun WorkDetailScaffold(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     iconColor: Color,
@@ -1902,6 +1913,80 @@ private fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>) {
                 }
             } else {
                 pair[0](Modifier.fillMaxWidth().heightIn(min = TILE_MIN))
+            }
+        }
+    }
+}
+
+/**
+ * The Bible tile (0.604): two lines at most — today's family reading, then
+ * how many days to catch up (red) or your own plan's reading. Green when all
+ * of it is read; red with the count when behind. Opens Today's reading.
+ */
+@Composable
+private fun BibleSummaryTile(
+    overdue: List<TaskDto>,
+    today: List<TaskDto>,
+    personal: com.kairos.app.data.remote.dto.PersonalReadingDto?,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val late = overdue.count { it.status != "COMPLETE" }
+    val fam = today.firstOrNull()
+    val famDone = fam?.status == "COMPLETE"
+    val allDone = late == 0 && (fam == null || famDone) && (personal == null || personal.read) && (fam != null || personal != null)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    HomeTile(
+        sectionKey = "bible",
+        label = "Bible",
+        state = when {
+            allDone -> TileState.DONE
+            late > 0 -> TileState.OVERDUE
+            else -> TileState.NORMAL
+        },
+        badge = late.takeIf { it > 0 }?.toString(),
+        onClick = onOpen,
+        modifier = modifier,
+    ) {
+        if (allDone) {
+            Text("All read today", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = ChoresGreen)
+            Text(
+                listOfNotNull(fam?.title, personal?.passage).joinToString(" \u00b7 "),
+                style = MaterialTheme.typography.labelSmall,
+                color = muted,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+        } else {
+            val firstTitle = fam?.title ?: personal?.passage ?: "Catch up"
+            val firstDone = if (fam != null) famDone else personal?.read == true
+            Text(
+                firstTitle,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (firstDone) muted else MaterialTheme.colorScheme.onSurface,
+                textDecoration = if (firstDone) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            )
+            when {
+                late > 0 -> Text(
+                    "+$late day${if (late == 1) "" else "s"} to catch up",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                fam != null && personal != null -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFF7C3AED)))
+                    Text(
+                        "Mine: ${personal.passage}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = muted,
+                        textDecoration = if (personal.read) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }
