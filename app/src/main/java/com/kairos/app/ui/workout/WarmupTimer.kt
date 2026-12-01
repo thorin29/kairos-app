@@ -140,8 +140,11 @@ internal fun WarmupTimer(
     var elapsed by remember { mutableIntStateOf(0) }
     var runStart by remember { mutableLongStateOf(0L) }
     var banked by remember { mutableLongStateOf(0L) }
-    val schedule = remember(intervals, lead, gap, settings.sideGap) {
-        warmupSchedule(intervals = intervals, lead = lead, gap = gap, sideGap = settings.sideGap)
+    // The time you pick here covers every switch, sides included (0.603.4):
+    // it read as the time to move on, and side switches used ⚙'s "Pause
+    // between sides" instead, so a 3 s choice gave 1 s at the first switch.
+    val schedule = remember(intervals, lead, gap) {
+        warmupSchedule(intervals = intervals, lead = lead, gap = gap, sideGap = gap)
     }
     val total = schedule.sumOf { it.seconds }
 
@@ -320,7 +323,7 @@ internal fun WarmupTimer(
                 Text("Get ready", color = ink.soft, fontSize = 13.sp)
                 SecondChips(options = TIMER_LEADS, value = settings.lead, ink = ink) { settings.saveLead(it) }
                 if (intervals.size > 1) {
-                    Text("Rest between steps", color = ink.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+                    Text("Time to switch", color = ink.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
                     SecondChips(options = WARMUP_GAPS, value = gap, ink = ink) {
                         gap = it
                         prefs.edit().putInt("warmup_gap", it).apply()

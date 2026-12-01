@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-11 — Warm-up: one switch time (0.603.4)
+
+- The warm-up timer's pause chooser covered only moves to the next step;
+  a side switch inside an each-side step used ⚙ Timer settings' "Pause
+  between sides" (v0.585). With 3s picked and 1s in ⚙, the first switch
+  (right to left) was 1s. Now the chosen time covers every switch, and it's
+  labelled "Time to switch". ⚙'s side pause still drives the each-side timer.
+
 ## 2026-11 — Quiet check-ins sent at once (0.603.3)
 
 - In a quiet zone the point clock (`lastPointAt`, 30 min) and the send clock
