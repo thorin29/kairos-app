@@ -382,15 +382,11 @@ private fun DashboardContent(
                 }
             }
 
-            // Shown for a goal (carried, chosen or earned), or while none is chosen
-            // when the server says there's something to nudge: a vote I haven't
-            // cast, or a parent's pick. Once I've voted, no card.
+            // One state at a time, as the server decides (card, v0.605): a tie,
+            // an earned reward to plan, a planned one, a missed month, voting,
+            // the month's winner, or done. No card when there's nothing to show.
             coop
-                ?.takeIf { c ->
-                    c.carried != null ||
-                        c.proposals.any { it.status == "SELECTED" || it.status == "GRANTED" } ||
-                        c.homeNudge != null
-                }
+                ?.takeIf { c -> c.card != null }
                 ?.let { c ->
                     item(key = "family-goal") {
                         FamilyGoalCard(c, coopBusy, onCheckOffGoal, onOpenCoop)
@@ -2523,16 +2519,10 @@ private fun ErrorState(message: String?, onRetry: () -> Unit) {
 }
 
 /**
- * The family goal on the home screen, and the parent's place to approve it.
- *
- * Which goal it shows, in order: one carried over from an earlier month that was
- * never checked off (first, because it is overdue \u2014 that is the whole reason
- * the carry exists), then this month's chosen reward, then this month's reward if
- * it has already been handed out, and failing all of that a nudge to go and vote.
- *
- * The check-off button only appears for a parent once the gate is met, but the
+ * The family goal on the home screen: one state at a time (v0.605), as the
+ * server's card says. A parent can mark a planned reward done right here; the
  * rule is enforced on the server too \u2014 this button is the convenience, not
- * the control.
+ * the control. Everything else opens the goal page.
  */
 @Composable
 private fun FamilyGoalCard(
@@ -2541,18 +2531,34 @@ private fun FamilyGoalCard(
     onCheckOff: (String) -> Unit,
     onOpen: () -> Unit,
 ) {
-    val carried = c.carried
-    val selected = c.proposals.firstOrNull { it.status == "SELECTED" }
-    val granted = c.proposals.firstOrNull { it.status == "GRANTED" }
-
-    // A carried goal is judged on ITS month, so its gate and its count come from
-    // the carried record rather than from this month's running totals.
-    val title = carried?.title ?: selected?.title ?: granted?.title
-    val goalId = carried?.id ?: selected?.id
-    val monthLabel = carried?.let { "from ${it.seasonLabel}" } ?: c.seasonLabel
-    val gateMet = if (carried != null) carried.gateMet else c.gateMet
-    val meeting = if (carried != null) carried.childrenMeeting else c.childrenMeeting
-    val done = carried == null && selected == null && granted != null
+    val card = c.card ?: return
+    val goal = card.goal
+    val n = c.proposals.size
+    val finished = "${c.childrenMeeting} of ${c.childrenTotal} finished their month"
+    val tie = c.tie
+    val title = when (card.state) {
+        "tie" -> if (c.isAdmin) "Tie: pick the winner" else "It\u2019s a tie"
+        "voting" -> "Family goal"
+        else -> goal?.title ?: "Family goal"
+    }
+    val sub = when (card.state) {
+        "tie" -> "${tie?.seasonLabel ?: ""} \u00b7 ${tie?.candidates?.joinToString(" or ") { it.title } ?: ""}"
+        "earned" -> "Earned \u00b7 ${goal?.seasonLabel ?: ""}"
+        "planned" -> "Planned \u00b7 ${goal?.plannedLabel ?: ""}"
+        "missed" -> "Missed \u00b7 ${goal?.seasonLabel ?: ""}"
+        "voting" -> "$n idea${if (n == 1) "" else "s"} \u00b7 voting ends ${c.closeLabel}"
+        "working" -> finished
+        "done" -> "Done" + (goal?.doneLabel?.let { " \u00b7 $it" } ?: "")
+        else -> ""
+    }
+    val pill = when (card.state) {
+        "tie" -> if (c.isAdmin) "Pick" else null
+        "earned" -> if (c.isAdmin) "Plan it" else null
+        "voting" -> if (c.homeNudge == "vote") "Vote" else null
+        else -> null
+    }
+    val done = card.state == "done"
+    val missed = card.state == "missed"
 
     // White with a light gold outline and a soft gold glow at the edges
     // (v0.568) — Summary's gold, where the goal's progress lives.
@@ -2583,31 +2589,32 @@ private fun FamilyGoalCard(
                 Icon(
                     KairosIcons.Trophy,
                     contentDescription = null,
-                    tint = if (done) Color(0xFF10B981) else gold,
+                    tint = when {
+                        done -> Color(0xFF10B981)
+                        missed -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> gold
+                    },
                     modifier = Modifier.size(22.dp),
                 )
                 Column(Modifier.weight(1f)) {
                     Text(
-                        if (done) "Earned" else "Family goal",
+                        title,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                     Text(
-                        when {
-                            title != null -> title
-                            else -> "${c.proposals.size} idea${if (c.proposals.size == 1) "" else "s"} waiting"
-                        },
+                        sub,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
-                if (title == null) {
-                    // Voting is on the goal page; the pill opens it. Always
-                    // "Vote" (0.585.3, as the web since 0.804).
+                pill?.let { label ->
                     Text(
-                        "Vote",
+                        label,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White,
@@ -2617,44 +2624,32 @@ private fun FamilyGoalCard(
                             .clickable { onOpen() }
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                     )
-                } else {
-                    Text(
-                        monthLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (carried != null) Color(0xFFB45309) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
 
-            if (title != null && !done) {
-                // A plain bar that fills from the left (v0.568) — no end dot.
-                val frac = if (c.childrenTotal > 0) (meeting.toFloat() / c.childrenTotal.toFloat()).coerceIn(0f, 1f) else 0f
+            if (card.state == "working") {
+                // A plain bar that fills from the left (v0.568) \u2014 no end dot.
+                val frac = if (c.childrenTotal > 0) (c.childrenMeeting.toFloat() / c.childrenTotal.toFloat()).coerceIn(0f, 1f) else 0f
                 Box(
                     Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(999.dp))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
                 ) {
                     Box(
                         Modifier.fillMaxWidth(frac).fillMaxHeight().clip(RoundedCornerShape(999.dp))
-                            .background(if (gateMet) Color(0xFF10B981) else gold),
+                            .background(gold),
                     )
                 }
-                Text(
-                    if (gateMet) "$meeting of ${c.childrenTotal} finished \u2014 ready to check off"
-                    else "$meeting of ${c.childrenTotal} finished their month",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            }
 
-                if (gateMet && c.isAdmin && goalId != null) {
-                    Button(
-                        onClick = { onCheckOff(goalId) },
-                        enabled = !busy,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                    ) {
-                        Icon(KairosIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(if (busy) "Saving\u2026" else "We did it")
-                    }
+            if (card.state == "planned" && c.isAdmin && goal != null) {
+                Button(
+                    onClick = { onCheckOff(goal.id) },
+                    enabled = !busy,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
+                ) {
+                    Icon(KairosIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (busy) "Saving\u2026" else "We did it")
                 }
             }
     }

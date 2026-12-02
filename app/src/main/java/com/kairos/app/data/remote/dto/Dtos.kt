@@ -3522,6 +3522,72 @@ data class CoopDto(
      *  parent/admin — choosing is their job), or null (nothing to nudge). The
      *  server's coopHomeNudge decides, the same rule as the web banner. */
     val homeNudge: String? = null,
+    // ---- v0.605 (server 0.830): the goal's lifecycle. Appended at the end. ----
+    /** The day voting closes this month ("Dec 20") and whether it's still open. */
+    val closeLabel: String = "",
+    val votingOpen: Boolean = false,
+    /** What the home card shows, one state at a time: tie, planned, earned,
+     *  missed, voting, working, done. Null: nothing to show. */
+    val card: CoopCardDto? = null,
+    /** This month's winner once voting closed. */
+    val winner: CoopGoalDto? = null,
+    /** A month whose top was a tie, waiting on a parent. */
+    val tie: CoopTieDto? = null,
+    /** Earned and not done yet, oldest first. */
+    val todo: List<CoopGoalDto> = emptyList(),
+    /** Past months, newest first. */
+    val history: List<CoopHistoryDto> = emptyList(),
+)
+
+@Serializable
+data class CoopCardDto(
+    val state: String = "",
+    val goal: CoopGoalDto? = null,
+)
+
+/** A reward with where it stands: plannedDate/plannedTime are the household's
+ *  local day ("2026-12-13") and time ("18:00", null for a whole day). */
+@Serializable
+data class CoopGoalDto(
+    val id: String = "",
+    val title: String = "",
+    val detail: String? = null,
+    val seasonLabel: String = "",
+    val status: String = "",
+    val votes: Int = 0,
+    val gateMet: Boolean = false,
+    val childrenMeeting: Int = 0,
+    val plannedLabel: String? = null,
+    val plannedDate: String? = null,
+    val plannedTime: String? = null,
+    val onCalendar: Boolean = false,
+    val doneLabel: String? = null,
+)
+
+@Serializable
+data class CoopTieDto(
+    val seasonLabel: String = "",
+    val candidates: List<CoopGoalDto> = emptyList(),
+)
+
+@Serializable
+data class CoopRunnerUpDto(val title: String = "", val votes: Int = 0)
+
+/** One past month: DONE, EARNED, MISSED, TIE or NONE. */
+@Serializable
+data class CoopHistoryDto(
+    val seasonLabel: String = "",
+    val outcome: String = "",
+    val winner: CoopGoalDto? = null,
+    val runnerUp: CoopRunnerUpDto? = null,
+)
+
+@Serializable
+data class PlanCoopRequest(
+    val proposalId: String,
+    val date: String,
+    val time: String?,
+    val addToCalendar: Boolean,
 )
 
 /** The unfinished goal from a previous month, carrying its own month and gate. */

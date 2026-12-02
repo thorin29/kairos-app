@@ -1,4 +1,8 @@
 # Changelog
+## 0.605.0
+
+- Family goal: voting ends on a set day and the most votes wins on its own; a tie asks a parent. Earned rewards stay under Still to do with Plan it (day, time, family calendar) and We did it. Past rewards shows each month's winner, votes and how it ended. Home shows one state at a time. Needs server 0.830.
+
 ## 0.604.4
 
 - Home's Reading tile shows the % of the current goal read again.

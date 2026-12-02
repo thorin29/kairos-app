@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Family goal lifecycle (0.605.0)
+
+- Server 0.830 picks the winner when voting closes and marks it Earned or
+  Missed at month end. The app follows the server: the home card draws
+  `card.state` (tie, planned, earned, missed, voting, working, done) instead
+  of working out the goal itself, and hides when `card` is null.
+- Goal page: tie card (parents Pick), Still to do (Plan it sheet: day,
+  optional time, family calendar box; We did it), this month, ideas (Vote only
+  while `votingOpen`; Select/Grant buttons gone), Past rewards.
+- Fixes a typo in 0.604.3's entry below: the reading bar change was server
+  0.829.1, not 0.830.
+
 ## 2026-12 — Home reading tile: % when on track (0.604.4)
 
 - Back to the % whenever a book isn't behind (the owner's standing choice;
@@ -9,7 +21,7 @@
 ## 2026-12 — Reading bar per stretch (0.604.3)
 
 - The bar was the page over the goal's page (369 of 392 = 94%) though only 2
-  of this month's 25 pages were read. Server 0.830 makes `barPct` the share of
+  of this month's 25 pages were read. Server 0.829.1 makes `barPct` the share of
   the stretch since the last goal reached; home shows "23 left" (or "54
   behind" in red) instead of the %. `overdue` (every goal's date passed):
   "Set a new goal" instead of pages a day, "54 · goal date passed".

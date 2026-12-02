@@ -1261,6 +1261,9 @@ class SessionRepository(
     suspend fun grantCoop(proposalId: String) {
         runAuthed { requireService().grantCoop(com.kairos.app.data.remote.dto.CoopProposalIdRequest(proposalId)) }
     }
+    suspend fun planCoop(proposalId: String, date: String, time: String?, addToCalendar: Boolean) {
+        runAuthed { requireService().planCoop(com.kairos.app.data.remote.dto.PlanCoopRequest(proposalId = proposalId, date = date, time = time, addToCalendar = addToCalendar)) }
+    }
     suspend fun removeCoop(proposalId: String) {
         runAuthed { requireService().removeCoop(com.kairos.app.data.remote.dto.CoopProposalIdRequest(proposalId)) }
     }
@@ -1546,6 +1549,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 698
+        const val CLIENT_BUILD = 699
     }
 }
