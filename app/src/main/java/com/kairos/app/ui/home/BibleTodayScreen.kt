@@ -1,4 +1,5 @@
 package com.kairos.app.ui.home
+import com.kairos.app.ui.common.dueDateShort
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -36,7 +37,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kairos.app.data.remote.dto.ReadingTodayDto
-import com.kairos.app.ui.bible.formatShortISO
 import com.kairos.app.ui.common.rememberContainer
 import com.kairos.app.ui.nav.KairosIcons
 import com.kairos.app.ui.nav.sectionFor
@@ -108,7 +108,7 @@ fun BibleTodayScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                     CatchUp(fam.late.size, busy, onAll = { act { fam.late.forEach { repo.completeTask(it.id) } } }) {
                         fam.late.forEachIndexed { i, r ->
                             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f))
-                            ReadingRow(r.passage, formatShortISO(r.dueISO), done = false, late = true, busy = busy) {
+                            ReadingRow(r.passage, dueDateShort(r.dueISO), done = false, late = true, busy = busy) {
                                 act { repo.completeTask(r.id) }
                             }
                         }
@@ -127,7 +127,7 @@ fun BibleTodayScreen(onBack: () -> Unit, onOpenPlans: () -> Unit) {
                     CatchUp(mine.late.size, busy, onAll = { act { mine.late.forEach { repo.markReading(it.passage, true, it.iso) } } }) {
                         mine.late.forEachIndexed { i, r ->
                             if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.error.copy(alpha = 0.15f))
-                            ReadingRow(r.passage, formatShortISO(r.iso), done = false, late = true, busy = busy) {
+                            ReadingRow(r.passage, dueDateShort(r.iso), done = false, late = true, busy = busy) {
                                 act { repo.markReading(r.passage, true, r.iso) }
                             }
                         }

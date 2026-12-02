@@ -1,4 +1,8 @@
 # Changelog
+## 0.605.1
+
+- Due dates read Dec 30, 2026 on tasks (including next due, which was 2026-12-30), reading goals and Bible plans. Near, repeating ones leave off the year: school, chores, workout rotations, Bible days and the family goal say Dec 30 (school and rotations said 12/30).
+
 ## 0.605.0
 
 - Family goal: voting ends on a set day and the most votes wins on its own; a tie asks a parent. Earned rewards stay under Still to do with Plan it (day, time, family calendar) and We did it. Past rewards shows each month's winner, votes and how it ended. Home shows one state at a time. Needs server 0.830.

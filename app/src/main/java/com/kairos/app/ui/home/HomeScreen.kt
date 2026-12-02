@@ -1,4 +1,6 @@
 package com.kairos.app.ui.home
+import com.kairos.app.ui.common.dueDate
+import com.kairos.app.ui.common.dueDateShort
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -1030,9 +1032,8 @@ internal fun PaceBar(barPct: Int, late: Boolean, thick: Boolean = false) {
     }
 }
 
-/** "Nov 30" from an ISO date (0.591). */
-internal fun shortMonthDay(iso: String): String =
-    runCatching { java.time.LocalDate.parse(iso.take(10)).format(java.time.format.DateTimeFormatter.ofPattern("MMM d", java.util.Locale.US)) }.getOrDefault(iso)
+/** "Nov 30, 2026" from an ISO date (0.605.1; was "Nov 30"). */
+internal fun shortMonthDay(iso: String): String = dueDate(iso)
 
 @Composable
 private fun ReadingBar(pct: Int, behind: Boolean) {
@@ -1779,13 +1780,7 @@ private fun AheadChoreRow(chore: GetAheadChoreDto, busy: Boolean, vm: HomeViewMo
     }
 }
 
-private fun homeShortDate(iso: String): String {
-    val p = iso.split("-")
-    if (p.size != 3) return iso
-    val m = p[1].toIntOrNull() ?: return iso
-    val d = p[2].toIntOrNull() ?: return iso
-    return "$m/$d"
-}
+private fun homeShortDate(iso: String): String = dueDateShort(iso)
 
 /** Whole days between an ISO date and today, or null if it can't be parsed. */
 private fun homeDaysSince(iso: String): Long? =
@@ -2476,11 +2471,8 @@ private fun buildSecondary(task: TaskDto): String? {
     return parts.joinToString(" · ").ifBlank { null }
 }
 
-/** "2026-09-02" -> "9/2". Falls back to the raw string if it can't parse. */
-private fun shortDate(iso: String): String {
-    val p = iso.split("-")
-    return if (p.size == 3) "${p[1].toIntOrNull() ?: p[1]}/${p[2].toIntOrNull() ?: p[2]}" else iso
-}
+/** "Dec 30" (0.605.1; was "12/30"). */
+private fun shortDate(iso: String): String = dueDateShort(iso)
 
 @Composable
 private fun EmptyDay() {

@@ -1,4 +1,5 @@
 package com.kairos.app.ui.chores
+import com.kairos.app.ui.common.dueDateShort
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -490,11 +491,10 @@ private fun Divider() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
 }
 
-private val SHORT_DATE = DateTimeFormatter.ofPattern("MMM d")
 
 private fun shortDate(iso: String): String =
     try {
-        LocalDate.parse(iso).format(SHORT_DATE)
+        dueDateShort(iso)
     } catch (_: Exception) {
         iso
     }

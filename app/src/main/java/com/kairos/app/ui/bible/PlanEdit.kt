@@ -1,4 +1,5 @@
 package com.kairos.app.ui.bible
+import com.kairos.app.ui.common.dueDateShort
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -535,7 +536,7 @@ fun AddReadingsPage(
                     else -> {
                         added.take(40).forEach { d ->
                             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(formatShortISO(d.iso), style = MaterialTheme.typography.bodySmall, color = muted, modifier = Modifier.width(72.dp))
+                                Text(dueDateShort(d.iso), style = MaterialTheme.typography.bodySmall, color = muted, modifier = Modifier.width(72.dp))
                                 Text(d.passage, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                                 Text("${d.verses} v", style = MaterialTheme.typography.labelSmall, color = muted)
                             }
@@ -683,7 +684,7 @@ fun ImportPlanPage(vm: BibleViewModel, today: String, onDone: () -> Unit) {
                     fontWeight = FontWeight.SemiBold,
                 )
                 p.days.take(20).forEach { d ->
-                    Text("${formatShortISO(d.iso)} · ${d.passage}", style = MaterialTheme.typography.bodySmall)
+                    Text("${dueDateShort(d.iso)} · ${d.passage}", style = MaterialTheme.typography.bodySmall)
                 }
                 if (p.count > 20) Text("…", style = MaterialTheme.typography.bodySmall)
                 if (p.skipped.isNotEmpty()) {

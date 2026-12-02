@@ -1,4 +1,5 @@
 package com.kairos.app.ui.bible
+import com.kairos.app.ui.common.dueDateShort
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -384,7 +385,7 @@ private fun PreviewStep(vm: BibleViewModel, books: List<String>, startISO: Strin
     LazyColumn(Modifier.fillMaxWidth().height(320.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         items(p.days) { d ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-                Text(formatShortISO(d.iso), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(84.dp))
+                Text(dueDateShort(d.iso), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(84.dp))
                 Text(d.passage, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             }
         }

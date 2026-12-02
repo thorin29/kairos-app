@@ -1,4 +1,5 @@
 package com.kairos.app.ui.reading
+import com.kairos.app.ui.common.dueDate
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +117,7 @@ class ReadingGoalsViewModel(
 
 private fun fmtGoalDate(iso: String): String =
     try {
-        LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("MMM d", Locale.US))
+        dueDate(iso)
     } catch (e: Exception) {
         iso
     }

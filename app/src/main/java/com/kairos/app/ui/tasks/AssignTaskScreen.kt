@@ -71,7 +71,7 @@ import com.kairos.app.ui.common.SentenceCaps
 import com.kairos.app.ui.common.AnimatedDialog
 
 private val ISO = DateTimeFormatter.ISO_LOCAL_DATE
-private val NICE = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")
+private val NICE = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", java.util.Locale.US)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

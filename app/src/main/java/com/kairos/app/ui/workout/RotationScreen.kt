@@ -1,4 +1,5 @@
 package com.kairos.app.ui.workout
+import com.kairos.app.ui.common.dueDateShort
 
 import com.kairos.app.ui.common.AccentOutlinedButton
 import androidx.compose.foundation.background
@@ -239,9 +240,7 @@ private fun RotationBody(r: RotationDto, busy: Boolean, error: String?, vm: Rota
     }
 }
 
-private fun shortDate(iso: String): String = try {
-    val p = iso.split("-"); "${p[1].toInt()}/${p[2].toInt()}"
-} catch (e: Exception) { iso }
+private fun shortDate(iso: String): String = dueDateShort(iso)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

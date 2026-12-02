@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Due date formats (0.605.1)
+
+- One set of formats in ui/common/DueDates.kt: `dueDate()` "Dec 30, 2026"
+  (tasks, reading goals, Bible plan dates), `dueDateShort()` "Dec 30" (near,
+  repeating things: school, chores, workout rotations, Bible days, the family
+  goal). Date pickers keep "Sat, Dec 13, 2026". It replaces
+  the raw ISO on Tasks and "12/30" on home, school and rotations. Charts,
+  month labels, calendar headings and history dates are unchanged.
+
 ## 2026-12 — Family goal lifecycle (0.605.0)
 
 - Server 0.830 picks the winner when voting closes and marks it Earned or

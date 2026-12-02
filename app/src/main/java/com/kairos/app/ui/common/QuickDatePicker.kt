@@ -80,7 +80,7 @@ fun QuickDatePickerDialog(
     ) {
         Column(Modifier.width(300.dp)) {
             Text(
-                picked?.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.getDefault())) ?: "No date picked",
+                picked?.format(DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.US)) ?: "No date picked",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = if (picked == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,

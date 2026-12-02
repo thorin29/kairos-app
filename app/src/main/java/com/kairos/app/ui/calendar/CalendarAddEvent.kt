@@ -1027,7 +1027,7 @@ private fun hhmm(min: Int): String = "%02d:%02d".format(min / 60, min % 60)
 
 private fun hhmmLabel(min: Int): String = TimeFmt.clock(min)
 
-private val DATE_FMT = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy")
+private val DATE_FMT = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", java.util.Locale.US)
 private val ISO = DateTimeFormatter.ISO_LOCAL_DATE
 
 private fun formatDate(iso: String): String =

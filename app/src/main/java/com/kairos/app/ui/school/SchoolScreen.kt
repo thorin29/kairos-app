@@ -1,4 +1,5 @@
 package com.kairos.app.ui.school
+import com.kairos.app.ui.common.dueDateShort
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -369,13 +370,7 @@ private fun Dot(color: String?, size: Int) {
 }
 
 /** "2027-05-21" -> "5/21". */
-private fun shortDate(iso: String): String {
-    val parts = iso.split("-")
-    if (parts.size != 3) return iso
-    val m = parts[1].toIntOrNull() ?: return iso
-    val d = parts[2].toIntOrNull() ?: return iso
-    return "$m/$d"
-}
+private fun shortDate(iso: String): String = dueDateShort(iso)
 
 private fun parseColor(hex: String?): Color {
     val s = hex?.trim()?.removePrefix("#") ?: return Color(0xFF94A3B8)

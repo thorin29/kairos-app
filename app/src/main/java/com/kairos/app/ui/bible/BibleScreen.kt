@@ -1,4 +1,5 @@
 package com.kairos.app.ui.bible
+import com.kairos.app.ui.common.dueDate
 
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.setValue
@@ -81,14 +82,8 @@ fun parseHexColor(hex: String?): Color {
     }
 }
 
-private val SHORT_DATE = DateTimeFormatter.ofPattern("MMM d")
 
-internal fun formatShortISO(iso: String): String =
-    try {
-        LocalDate.parse(iso).format(SHORT_DATE)
-    } catch (_: Exception) {
-        iso
-    }
+internal fun formatShortISO(iso: String): String = dueDate(iso)
 
 /** A day name relative to today, matching the web ReadingCards.relativeLabel. */
 private fun relativeLabel(offset: Int): String = when {

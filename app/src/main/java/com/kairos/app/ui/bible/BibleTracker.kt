@@ -1,4 +1,5 @@
 package com.kairos.app.ui.bible
+import com.kairos.app.ui.common.dueDate
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -47,10 +48,9 @@ import java.time.format.DateTimeFormatter
 private val OT_COLOR = Color(0xFF7C3AED)
 private val NT_COLOR = Color(0xFF2563EB)
 private val BIBLE_COLOR = Color(0xFFB45309)
-private val MEDIUM_DATE = DateTimeFormatter.ofPattern("MMM d, yyyy")
 
 private fun medium(iso: String?): String? =
-    iso?.let { runCatching { LocalDate.parse(it).format(MEDIUM_DATE) }.getOrDefault(it) }
+    iso?.let { dueDate(it) }
 
 private fun colorOf(l: TrackerLevelDto): Color = when {
     l.kind == "bible" -> BIBLE_COLOR

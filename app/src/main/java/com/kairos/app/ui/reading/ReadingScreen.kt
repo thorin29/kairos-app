@@ -1,4 +1,5 @@
 package com.kairos.app.ui.reading
+import com.kairos.app.ui.common.dueDate
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -454,7 +455,7 @@ private fun isoFromMillis(millis: Long): String =
 
 private fun prettyDate(iso: String): String =
     try {
-        LocalDate.parse(iso.take(10)).format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US))
+        dueDate(iso)
     } catch (e: Exception) {
         iso
     }
