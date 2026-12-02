@@ -183,8 +183,8 @@ data class ReadingProgressDto(
 /** A book's goal as pages a day (server 0.817): the pages left to the goal in
  *  play (catch-up included) over the days left, where steady reading would
  *  have you today, and how far behind (short of [missedDue]'s goal if one was
- *  missed) or ahead. [barPct] is read so far across the stretch; [tickPct]
- *  where on pace sits on it. */
+ *  missed) or ahead. [barPct] is the share of this stretch read, from the last
+ *  goal reached (server 0.830); [tickPct] where on pace sits on it. */
 @Serializable
 data class BookPaceDto(
     val perDay: Int = 0,
@@ -199,6 +199,8 @@ data class BookPaceDto(
     val ahead: Int = 0,
     val barPct: Int = 0,
     val tickPct: Int = 0,
+    /** Every goal's date passed short of it (server 0.830): no pages a day. */
+    val overdue: Boolean = false,
 )
 
 @Serializable

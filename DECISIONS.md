@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Reading bar per stretch (0.604.3)
+
+- The bar was the page over the goal's page (369 of 392 = 94%) though only 2
+  of this month's 25 pages were read. Server 0.830 makes `barPct` the share of
+  the stretch since the last goal reached; home shows "23 left" (or "54
+  behind" in red) instead of the %. `overdue` (every goal's date passed):
+  "Set a new goal" instead of pages a day, "54 · goal date passed".
+  "1 page a day" in the singular.
+
 ## 2026-12 — 0.604.2 build fix
 
 - 0.604.1 put `onOpenBibleToday` in the middle of `DashboardContent`'s

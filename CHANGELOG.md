@@ -1,4 +1,8 @@
 # Changelog
+## 0.604.3
+
+- Reading: a book's bar shows this goal's pages read (2 of 25 is 8%), and home shows pages left. A goal whose date has passed says how far behind and asks for a new goal.
+
 ## 0.604.2
 
 - Fixes the 0.604.1 build.
