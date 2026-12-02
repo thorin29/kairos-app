@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Home reading tile: % when on track (0.604.4)
+
+- Back to the % whenever a book isn't behind (the owner's standing choice;
+  0.604.3 had swapped it for pages left). Red "N behind" only after a missed
+  goal date.
+
 ## 2026-12 — Reading bar per stretch (0.604.3)
 
 - The bar was the page over the goal's page (369 of 392 = 94%) though only 2

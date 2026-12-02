@@ -996,14 +996,14 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
                                 if (p != null) PaceBar(barPct = p.barPct, late = late) else ReadingBar(r.pct, r.behind)
                             }
                             Text(
-                                // 0.604.3: pages left to the goal (the bar is this
-                                // stretch's share read); once a goal date is missed,
-                                // how far behind, in red. Pages a day lives on the
-                                // Reading page.
+                                // 0.604.4: the % of this goal read (the owner wants the
+                                // % whenever it isn't behind); once a goal date is
+                                // missed, how far behind, in red. Pages a day lives on
+                                // the Reading page.
                                 when {
                                     p == null -> "${kotlin.math.abs(r.pct)}%"
                                     late -> "${p.behind} behind"
-                                    else -> "${p.left} left"
+                                    else -> "${p.barPct}%"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
