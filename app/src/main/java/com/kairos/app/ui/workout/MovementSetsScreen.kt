@@ -453,19 +453,17 @@ fun MovementSetsScreen(
         )
     }
     if (timing) {
-        // The conditioning timer as a stopwatch; its time fills the set.
-        ConditioningTimer(
-            workout = com.kairos.app.data.remote.dto.ConditioningPlanDto(
-                name = if (swapped) ui.doingName ?: name else name,
-                type = "FOR_TIME",
-                resultLabel = "Time",
-                resultMetric = "DURATION",
-            ),
-            onLog = { seconds, _ ->
+        // Set after set with a get-ready and the time to switch (0.605.3), as
+        // on a Core day; the times fill the open sets in order.
+        SidesTimer(
+            name = if (swapped) ui.doingName ?: name else name,
+            sets = maxOf(1, vm.openTimed()),
+            onDone = { list ->
                 timing = false
-                vm.useSeconds(seconds)
+                vm.fillSeconds(list)
             },
             onClose = { timing = false },
+            sides = ui.sides,
         )
     }
 }
@@ -1400,31 +1398,18 @@ fun CoreWorkoutScreen(
     }
     timing?.let { i ->
         val shownName = states[i].doingName ?: moves[i].name
-        if (states[i].sides) {
-            SidesTimer(
-                name = shownName,
-                sets = vms[i].openTimed(),
-                onDone = { list ->
-                    timing = null
-                    vms[i].fillSeconds(list)
-                },
-                onClose = { timing = null },
-            )
-        } else {
-            ConditioningTimer(
-                workout = com.kairos.app.data.remote.dto.ConditioningPlanDto(
-                    name = shownName,
-                    type = "FOR_TIME",
-                    resultLabel = "Time",
-                    resultMetric = "DURATION",
-                ),
-                onLog = { seconds, _ ->
-                    timing = null
-                    vms[i].fillSeconds(listOf(seconds))
-                },
-                onClose = { timing = null },
-            )
-        }
+        // Every timed hold runs set after set with a get-ready and the time to
+        // switch (0.605.3); a side-at-a-time one says Left/Right.
+        SidesTimer(
+            name = shownName,
+            sets = maxOf(1, vms[i].openTimed()),
+            onDone = { list ->
+                timing = null
+                vms[i].fillSeconds(list)
+            },
+            onClose = { timing = null },
+            sides = states[i].sides,
+        )
     }
 }
 

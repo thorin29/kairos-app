@@ -686,7 +686,11 @@ class ShareService : Service() {
             lat = loc.latitude,
             lng = loc.longitude,
             acc = if (loc.hasAccuracy()) loc.accuracy.toDouble() else null,
-            speed = speed,
+            // Only the phone's own measured speed goes to the server (0.605.3):
+            // one worked out from the jump since the last fix turned a bad fix
+            // into "100 mph". The worked-out one still helps decide walking
+            // or driving here.
+            speed = if (loc.hasSpeed()) loc.speed.toDouble() else null,
             course = if (loc.hasBearing()) loc.bearing.toDouble() else null,
             alt = if (loc.hasAltitude()) loc.altitude else null,
             bat = battery(),

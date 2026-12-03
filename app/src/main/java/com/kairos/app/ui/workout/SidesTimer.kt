@@ -52,9 +52,20 @@ import kotlinx.coroutines.delay
  * time — then they fill its sets in order. Only this movement: it never runs
  * on into the next one. v0.585: the shared timer face, cues and settings — a
  * get-ready before the first side, 3-2-1 into each side, the floating timer.
+ * 0.605.3: also every timed hold on a Core or Isometric day (`sides` false),
+ * so each set gets the get-ready and the time to switch.
  */
 @Composable
-internal fun SidesTimer(name: String, sets: Int, onDone: (List<Int>) -> Unit, onClose: () -> Unit) {
+internal fun SidesTimer(
+    name: String,
+    sets: Int,
+    onDone: (List<Int>) -> Unit,
+    onClose: () -> Unit,
+    /** False (0.605.3): a hold done with both sides at once (a horse stance,
+     *  a wall sit). Same get-ready and time to switch between sets; the sets
+     *  are numbered instead of Left/Right. */
+    sides: Boolean = true,
+) {
     val context = LocalContext.current
     val settings = rememberTimerSettings()
     val cues = rememberTimerCues(settings)
@@ -100,12 +111,14 @@ internal fun SidesTimer(name: String, sets: Int, onDone: (List<Int>) -> Unit, on
             }
         }
     }
-    val side = { i: Int -> if ((i % 2 == 0) == leftFirst) "Left" else "Right" }
+    val side = { i: Int -> if (!sides) "Set ${i + 1}" else if ((i % 2 == 0) == leftFirst) "Left" else "Right" }
+    // "Left side" / "Set 2"
+    val label = { i: Int -> if (sides) "${side(i)} side" else side(i) }
     val n = count + 1
     val status = when (phase) {
         "idle" -> "Ready"
         "lead" -> "Get ready"
-        "gap" -> "Switch to ${side(count)}"
+        "gap" -> if (sides) "Switch to ${side(count)}" else "Next: ${side(count)}"
         "done" -> "Done"
         else -> side(count)
     }
@@ -150,7 +163,7 @@ internal fun SidesTimer(name: String, sets: Int, onDone: (List<Int>) -> Unit, on
                 finish()
             }),
             TimerButton(
-                label = if (n >= sets) "Finish" else "Switch",
+                label = if (n >= sets) "Finish" else if (sides) "Switch" else "Next set",
                 filled = true,
                 enabled = phase == "run",
                 weight = 1.4f,
@@ -189,8 +202,8 @@ internal fun SidesTimer(name: String, sets: Int, onDone: (List<Int>) -> Unit, on
                 else -> null
             },
             bar = if (sets > 1) (if (phase == "done") sets else count) to sets else null,
-            now = if (phase == "run" || phase == "gap" || phase == "lead") "${side(count)} side" else null,
-            next = if ((phase == "run" || phase == "gap" || phase == "lead") && n < sets) "${side(count + 1)} side" else null,
+            now = if (phase == "run" || phase == "gap" || phase == "lead") label(count) else null,
+            next = if ((phase == "run" || phase == "gap" || phase == "lead") && n < sets) label(count + 1) else null,
             buttons = buttons,
             onBack = onClose,
         ) { ink ->

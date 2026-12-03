@@ -1,4 +1,10 @@
 # Changelog
+## 0.605.4
+
+- Timers: tap anywhere on the timer to press its main button (start, switch, finish), and bigger buttons.
+- Every timed hold (Isometric, Core, a lift day's holds) runs set after set with the get-ready and the time to switch; holds done a side at a time say Left/Right.
+- Location sharing sends only the phone's measured speed, never one worked out from a jump between fixes (that made a parked phone read 100 mph).
+
 ## 0.605.3
 
 - Fixes the home-screen widgets stuck on a spinner, and background jobs (the notification check, Done from a reminder) not running, since R8 was turned on in 0.603.0.

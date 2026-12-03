@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Timers easier to hit; measured speed only (0.605.4)
+
+- TimerFace: the face is one big tap target for the main filled button
+  (no ripple), with "Tap anywhere: <label>"; buttons 76 dp, 20 sp. Ending a
+  hold when spent no longer means aiming at a button.
+- MovementSetsScreen: every timed hold goes through SidesTimer, with a new
+  last parameter `sides` (false: "Set N", "Next set", "Next: Set N"), so
+  Isometric and other holds get the get-ready and the time to switch
+  between sets. The one-set ConditioningTimer stopwatch is no longer used
+  there.
+- ShareLocation.record sends `loc.speed` only when `hasSpeed()`. The
+  worked-out jump speed still feeds walking/driving on the phone. Server
+  0.835 also checks every speed against the movement around it.
+
 ## 2026-12 — WorkManager under R8 (0.605.3)
 
 - Since 0.603.0 every WorkManager job failed: "Could not create Input Merger

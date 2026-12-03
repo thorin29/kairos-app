@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -241,8 +242,19 @@ internal fun TimerFace(
                 Icon(KairosIcons.Settings, contentDescription = "Timer settings", tint = ink.soft)
             }
         }
+        // Tap anywhere on the face (0.605.3) for the main button: starting, or
+        // ending a hold when you're too spent to aim at a button.
+        val primary = buttons.firstOrNull { it.filled && it.enabled }
         Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .clickable(
+                    enabled = primary != null,
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { primary?.onClick?.invoke() }
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             top(ink)
@@ -339,6 +351,14 @@ internal fun TimerFace(
                 }
             }
             Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) { extra(ink) }
+            primary?.let { b ->
+                Text(
+                    "Tap anywhere: ${b.label}",
+                    color = ink.soft,
+                    fontSize = 13.sp,
+                    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp),
+                )
+            }
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             buttons.forEach { b ->
@@ -346,13 +366,14 @@ internal fun TimerFace(
                 Box(
                     Modifier
                         .weight(b.weight)
-                        .heightIn(min = 54.dp)
+                        // Bigger (0.605.3): easy to hit mid-workout.
+                        .heightIn(min = 76.dp)
                         .background(if (b.filled) ink.text.copy(alpha = if (b.enabled) 1f else 0.4f) else Color.Transparent, shape)
                         .border(if (b.filled) 0.dp else 1.5.dp, if (b.filled) Color.Transparent else ink.line, shape)
                         .clickable(enabled = b.enabled, onClick = b.onClick),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(b.label, color = if (b.filled) ink.bg else ink.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(b.label, color = if (b.filled) ink.bg else ink.text, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                 }
             }
         }
