@@ -1,4 +1,8 @@
 # Changelog
+## 0.605.2
+
+- Movements done a side at a time (suitcase and overhead carries, side planks, single-arm moves) say Left side or Right side on each set, in the timer's order.
+
 ## 0.605.1
 
 - Due dates read Dec 30, 2026 on tasks (including next due, which was 2026-12-30), reading goals and Bible plans. Near, repeating ones leave off the year: school, chores, workout rotations, Bible days and the family goal say Dec 30 (school and rotations said 12/30).

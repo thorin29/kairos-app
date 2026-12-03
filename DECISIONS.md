@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Left side / Right side on each set (0.605.2)
+
+- A one-side-at-a-time movement (`sides`, server `switchesSides`) already
+  plans its sets in pairs, but the log showed "1 2 3 4" with no side. Each set
+  now says "Left side" or "Right side" before its "Last time" line,
+  alternating from the timer's first side (TimerSettings.rightFirst), so the
+  log and the Sides timer agree. Not on a lift with warm-up/supplemental
+  groups.
+
 ## 2026-12 — Due date formats (0.605.1)
 
 - One set of formats in ui/common/DueDates.kt: `dueDate()` "Dec 30, 2026"

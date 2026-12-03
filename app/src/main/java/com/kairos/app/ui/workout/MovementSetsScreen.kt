@@ -114,6 +114,7 @@ fun MovementSetsScreen(
         },
     )
     val ui by vm.ui.collectAsState()
+    val sideSettings = rememberTimerSettings()
     // A day still to come (v0.527): the planned sets and weights, read-only —
     // nothing to log, swap or skip, and leaving saves nothing.
     val preview = date > java.time.LocalDate.now().toString()
@@ -373,12 +374,15 @@ fun MovementSetsScreen(
                             vm = vm,
                             metric = metric,
                             unit = unit,
-                            sub = when {
-                                r.added -> "Added today"
-                                ui.lastSets.getOrNull(i) != null ->
-                                    "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric)
-                                else -> ""
-                            },
+                            sub = withSide(
+                                side = if (ui.sides && !grouped) sideOf(i, sideSettings.rightFirst) else null,
+                                sub = when {
+                                    r.added -> "Added today"
+                                    ui.lastSets.getOrNull(i) != null ->
+                                        "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric)
+                                    else -> ""
+                                },
+                            ),
                             newBest = if (r.saved && vm.isNewBest(r)) vm.valueOf(r).reps else null,
                             jump = vm.jumpFor(r),
                             enabled = !ui.skipped,
@@ -1440,6 +1444,7 @@ private fun CoreMoveSection(
     onPlates: (String, Double, String) -> Unit = { _, _, _ -> },
 ) {
     val ui by vm.ui.collectAsState()
+    val sideSettings = rememberTimerSettings()
     var showInfo by remember { mutableStateOf(false) }
     val shown = ui.doingName ?: name
     val ez = isEzBar(name = shown, metric = metric) || (metric == "WEIGHT" && ui.bar == "ez")
@@ -1482,12 +1487,15 @@ private fun CoreMoveSection(
                     vm = vm,
                     metric = metric,
                     unit = unit,
-                    sub = when {
-                        r.added -> "Added today"
-                        ui.lastSets.getOrNull(i) != null ->
-                            "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric)
-                        else -> ""
-                    },
+                    sub = withSide(
+                        side = if (ui.sides) sideOf(i, sideSettings.rightFirst) else null,
+                        sub = when {
+                            r.added -> "Added today"
+                            ui.lastSets.getOrNull(i) != null ->
+                                "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric)
+                            else -> ""
+                        },
+                    ),
                     newBest = if (r.saved && vm.isNewBest(r)) vm.valueOf(r).reps else null,
                     jump = vm.jumpFor(r),
                     enabled = true,
@@ -1527,3 +1535,14 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.swallowP
         }
     }
 }
+
+/**
+ * A movement done a side at a time (a suitcase or overhead carry, a side
+ * plank) has a set per side, in pairs (0.605.2): each set says which side,
+ * in the order the timer uses (Left first unless Right is set in its settings).
+ */
+private fun sideOf(i: Int, rightFirst: Boolean): String =
+    if ((i % 2 == 0) != rightFirst) "Left side" else "Right side"
+
+private fun withSide(side: String?, sub: String): String =
+    listOfNotNull(side, sub.takeIf { it.isNotBlank() }).joinToString(" \u00b7 ")
