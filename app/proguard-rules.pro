@@ -54,3 +54,13 @@
 # error by class name, so keep those names (R8 had them as "os4", "ym0").
 -keepnames class com.kairos.app.data.session.SessionState$*
 -keepnames class * extends java.lang.Throwable
+
+# WorkManager (0.605.3): it makes its input merger and each worker by class
+# name. Without these, every background job failed with "Could not create
+# Input Merger androidx.work.OverwritingInputMerger": the home-screen widgets
+# (Glance draws them through WorkManager) stuck on a spinner, and the
+# notification check and "Done" from a reminder didn't run.
+-keep class * extends androidx.work.InputMerger { <init>(); }
+-keep class * extends androidx.work.ListenableWorker {
+    <init>(android.content.Context, androidx.work.WorkerParameters);
+}

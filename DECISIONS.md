@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — WorkManager under R8 (0.605.3)
+
+- Since 0.603.0 every WorkManager job failed: "Could not create Input Merger
+  androidx.work.OverwritingInputMerger" (NoSuchMethodException on its
+  no-arg constructor, which R8 removed). Glance draws widgets through
+  WorkManager, so the calendar widget sat on a spinner; NotificationWorker
+  and CompleteTaskWorker didn't run either. proguard-rules.pro now keeps
+  InputMerger subclasses' no-arg constructors and every ListenableWorker's
+  (Context, WorkerParameters) constructor.
+
 ## 2026-12 — Left side / Right side on each set (0.605.2)
 
 - A one-side-at-a-time movement (`sides`, server `switchesSides`) already

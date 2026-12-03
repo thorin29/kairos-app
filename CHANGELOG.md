@@ -1,4 +1,8 @@
 # Changelog
+## 0.605.3
+
+- Fixes the home-screen widgets stuck on a spinner, and background jobs (the notification check, Done from a reminder) not running, since R8 was turned on in 0.603.0.
+
 ## 0.605.2
 
 - Movements done a side at a time (suitcase and overhead carries, side planks, single-arm moves) say Left side or Right side on each set, in the timer's order.
