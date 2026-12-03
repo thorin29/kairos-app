@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — One screen back, one workout per page (0.605.6)
+
+- WorkoutLogScreen: with a workout open from the day's list
+  (`openedFromList`), the TopAppBar arrow sets `pick = "list"` instead of
+  leaving, matching system Back; the "← Today's workouts" TextButton is gone.
+  That workout's DayHeader gets no strip and `canPickDate = false` (new last
+  parameter): changing days belongs on Today's workouts. A day with nothing
+  in its list (straight to the plan) keeps the strip.
+- The day card's colored edge marks what kind of block it is (planned,
+  cardio, sport), not its parts, so a workout with several sections keeps one
+  color.
+
 ## 2026-12 — Worked-out speed only from sharp fixes (0.605.5)
 
 - The Dec 2 "100 mph" was a network fix 130 m off (47 m accuracy) and a

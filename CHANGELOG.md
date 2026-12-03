@@ -1,4 +1,8 @@
 # Changelog
+## 0.605.6
+
+- Log workout: in a workout opened from Today's workouts, the top back arrow goes back to Today's workouts (it went home), the small "Today's workouts" link is gone, and the week strip and date picker are off (that page is only that workout).
+
 ## 0.605.5
 
 - A fuzzy location fix followed seconds later by a good one no longer reads as a burst of speed, so a parked phone isn't called driving.

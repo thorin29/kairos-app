@@ -197,12 +197,15 @@ fun WorkoutLogScreen(
         }
     }
 
+    // In one of the day's workouts, opened from Today's workouts (0.605.6):
+    // the top arrow goes back to the day's list, one screen, not home.
+    var inWorkout by remember { mutableStateOf(false) }
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Log workout") },
                 navigationIcon = {
-                    IconButton(onClick = onDone) {
+                    IconButton(onClick = { if (inWorkout) pick = "list" else onDone() }) {
                         Icon(KairosIcons.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -307,10 +310,9 @@ fun WorkoutLogScreen(
                     }
                     // Logging late only while the day is still open for it (v0.545).
                     val lateDay = ui.date?.let { d -> d < today && ui.strip?.overdue?.contains(d) == true } ?: false
-                    androidx.activity.compose.BackHandler(enabled = dayBlocks.isNotEmpty() && view != "list") { pick = "list" }
-                    if (dayBlocks.isNotEmpty() && view != "list") {
-                        TextButton(onClick = { pick = "list" }) { Text("\u2190 Today\u2019s workouts") }
-                    }
+                    val openedFromList = dayBlocks.isNotEmpty() && view != "list"
+                    LaunchedEffect(openedFromList) { inWorkout = openedFromList }
+                    androidx.activity.compose.BackHandler(enabled = openedFromList) { pick = "list" }
                     // What was logged besides the plan, and the button to log
                     // another workout (v0.575: under Today's workouts, not at the
                     // bottom of the planned workout where it was hard to find).
@@ -465,7 +467,9 @@ fun WorkoutLogScreen(
                             },
                             late = lateDay,
                             progress = planProgress,
-                            strip = ui.strip,
+                            // Opened from Today's workouts (0.605.6): just this
+                            // workout, no changing days here.
+                            strip = if (openedFromList) null else ui.strip,
                             programLine = ui.programLine,
                             light = ui.light,
                             adjusted = ui.adjusted?.label,
@@ -475,6 +479,7 @@ fun WorkoutLogScreen(
                             stripPage = { ui.stripPages[it] },
                             onNeedPage = { vm.loadStripPage(it) },
                             onToday = { ui.strip?.today?.let { vm.setDate(it) } },
+                            canPickDate = !openedFromList,
                         )
                     }
                     // One program's workout skipped on its own (v0.544).
@@ -1247,6 +1252,8 @@ private fun DayHeader(
     stripPage: (Int) -> com.kairos.app.data.remote.dto.WorkoutStripDto? = { null },
     onNeedPage: (Int) -> Unit = {},
     onToday: () -> Unit = {},
+    /** False (0.605.6): the date is a label, not a way to change days. */
+    canPickDate: Boolean = true,
 ) {
     // The strip scrolls day by day across ~3 months (v0.463). Its state lives
     // here so the reset button can sit in the card's corner.
@@ -1275,17 +1282,19 @@ private fun DayHeader(
                 Modifier
                     .weight(1f, fill = false)
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable { onPickDate() }
+                    .clickable(enabled = canPickDate) { onPickDate() }
                     .padding(vertical = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(
-                    KairosIcons.Calendar,
-                    contentDescription = "Pick a day",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp),
-                )
+                if (canPickDate) {
+                    Icon(
+                        KairosIcons.Calendar,
+                        contentDescription = "Pick a day",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
                 Text(
                     dayLine(date, today) + if (late) " \u00b7 logging late" else "",
                     style = MaterialTheme.typography.labelLarge,
