@@ -594,9 +594,14 @@ class ShareService : Service() {
             if (sosBandNow(now) != sosBand) mode?.let { applyRequest(it, now) }
             return
         }
+        // Worked out from the last fix only when both are sharp and at least
+        // 10 s apart (0.605.5): a fuzzy fix 130 m off and a good one 3 s later
+        // made "100 mph" and called a parked phone driving.
         val speed: Double? = when {
             loc.hasSpeed() -> loc.speed.toDouble()
-            prev != null && t > prev.time -> loc.distanceTo(prev) / ((t - prev.time) / 1000.0)
+            prev != null && t - prev.time >= 10_000 &&
+                loc.hasAccuracy() && loc.accuracy <= 20f && prev.hasAccuracy() && prev.accuracy <= 20f ->
+                loc.distanceTo(prev) / ((t - prev.time) / 1000.0)
             else -> null
         }
         last = loc

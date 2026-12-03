@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Worked-out speed only from sharp fixes (0.605.5)
+
+- The Dec 2 "100 mph" was a network fix 130 m off (47 m accuracy) and a
+  good fix 3 s later: 130 m / 3 s. The phone also called that "driving".
+  ShareLocation now works out a speed from the last fix only when both fixes
+  are 20 m or better and at least 10 s apart; otherwise none (walking/
+  driving then comes from steps and the phone's own speed).
+
 ## 2026-12 — Timers easier to hit; measured speed only (0.605.4)
 
 - TimerFace: the face is one big tap target for the main filled button

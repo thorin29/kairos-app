@@ -1,4 +1,8 @@
 # Changelog
+## 0.605.5
+
+- A fuzzy location fix followed seconds later by a good one no longer reads as a burst of speed, so a parked phone isn't called driving.
+
 ## 0.605.4
 
 - Timers: tap anywhere on the timer to press its main button (start, switch, finish), and bigger buttons.
