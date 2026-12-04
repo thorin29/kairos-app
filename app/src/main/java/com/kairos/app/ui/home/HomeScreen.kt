@@ -999,7 +999,7 @@ private fun ChoreBadgesRow(badges: List<ChoreBadgeDto>) {
  *  update the home behind it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChoresDetailScreen(parentEntry: NavBackStackEntry?, onBack: () -> Unit) {
+fun ChoresDetailScreen(parentEntry: NavBackStackEntry?, onBack: () -> Unit, onOpenAll: () -> Unit = {}) {
     val container = rememberContainer()
     val owner = parentEntry ?: LocalViewModelStoreOwner.current
     if (owner == null) {
@@ -1021,65 +1021,54 @@ fun ChoresDetailScreen(parentEntry: NavBackStackEntry?, onBack: () -> Unit) {
     val ui by vm.ui.collectAsState()
     val d = ui.dashboard
     // Late work has its own page (v0.576), opened from the Late card.
-    var showLate by remember { mutableStateOf(false) }
-    val lateChores = d?.overdue?.filter { it.category == "CHORE" }?.sortedBy { it.dueDate }.orEmpty()
-    if (showLate && lateChores.isNotEmpty()) {
-        androidx.activity.compose.BackHandler { showLate = false }
-        LateWorkPage(
-            items = lateChores,
-            groupOf = { null },
-            onBack = { showLate = false },
-        ) { t -> ChoreCheckRow(t, ui.busyIds, vm) }
-        return
-    }
+    val color = sectionFor("chores").color
 
-    WorkDetailScaffold("Chores", KairosIcons.Chores, sectionFor("chores").color, onBack) {
+    // Today's reading's style (0.608): Today with late chores inside it, then
+    // Always open, Up for grabs and Get ahead, each its own card.
+    WorkDetailScaffold("Chores", KairosIcons.Chores, color, onBack) {
         if (d == null) {
             Text("Loading\u2026", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
-            val overdue = d.overdue.filter { it.category == "CHORE" }.sortedBy { it.dueDate }
+            val late = d.overdue.filter { it.category == "CHORE" && it.status != "COMPLETE" }.sortedBy { it.dueDate }
             val today = d.groups.firstOrNull { it.category == "CHORE" }?.items ?: emptyList()
-            val pending = overdue.count { it.status != "COMPLETE" } + today.count { it.status != "COMPLETE" }
+            val open = (late + today).count { it.status != "COMPLETE" && !it.stale }
+            CheckTodayLine(allDone = today.isNotEmpty() && open == 0)
 
-            if (pending == 0 && (overdue.isNotEmpty() || today.isNotEmpty())) {
-                Text("Complete for today!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = ChoresGreen)
-            }
-            LateCard(items = overdue, groups = overdue.map { it.title }) { showLate = true }
-            if (today.isNotEmpty()) {
-                DetailSection("Today") {
-                    today.forEachIndexed { i, t ->
-                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ChoreCheckRow(t, ui.busyIds, vm)
+            if (today.isNotEmpty() || late.isNotEmpty()) {
+                CheckCard("Today", color) {
+                    today.forEach { t -> ChoreCheckRow(t, ui.busyIds, vm, isLate = false) }
+                    if (today.isEmpty()) {
+                        Text("Nothing new today.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                    }
+                    if (late.isNotEmpty()) {
+                        CatchUpBox(late.size, "chore", "chores") {
+                            late.forEachIndexed { i, t ->
+                                if (i > 0) CatchUpDivider()
+                                ChoreCheckRow(t, ui.busyIds, vm, isLate = true)
+                            }
+                        }
                     }
                 }
             }
             if (d.alwaysOpen.isNotEmpty()) {
-                DetailSection("Always open") {
-                    d.alwaysOpen.forEachIndexed { i, c ->
-                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        AlwaysOpenRow(c, ui.busyIds.contains("always-${c.id}"), vm)
-                    }
+                CheckCard("Always open", color) {
+                    d.alwaysOpen.forEach { c -> AlwaysOpenRow(c, ui.busyIds.contains("always-${c.id}"), vm) }
                 }
             }
             if (d.upForGrabs.isNotEmpty()) {
-                DetailSection("Up for grabs") {
-                    d.upForGrabs.forEachIndexed { i, g ->
-                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        UpForGrabsRow(g, ui.busyIds.contains("claim-${g.id}"), vm)
-                    }
+                CheckCard("Up for grabs", color) {
+                    d.upForGrabs.forEach { g -> UpForGrabsRow(g, ui.busyIds.contains("claim-${g.id}"), vm) }
                 }
             }
             if (d.getAhead.isNotEmpty()) {
-                DetailSection("Get ahead") {
-                    d.getAhead.forEachIndexed { i, c ->
-                        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ChoreAheadRow(c, ui.busyIds.contains(c.taskId), vm)
-                    }
+                CheckCard("Get ahead", color) {
+                    d.getAhead.forEach { c -> ChoreAheadRow(c, ui.busyIds.contains(c.taskId), vm) }
                 }
             }
-            if (overdue.isEmpty() && today.isEmpty() && d.getAhead.isEmpty() && d.alwaysOpen.isEmpty() && d.upForGrabs.isEmpty()) {
+            if (late.isEmpty() && today.isEmpty() && d.getAhead.isEmpty() && d.alwaysOpen.isEmpty() && d.upForGrabs.isEmpty()) {
                 Text("No chores right now.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            CheckMoreLink("All chores", onOpenAll)
         }
     }
 }
@@ -1089,65 +1078,37 @@ private val BonusOrange = Color(0xFFEA580C)
 private fun formatBonus(v: Double): String = if (v % 1.0 == 0.0) v.toInt().toString() else v.toString()
 
 @Composable
-private fun ChoreCheckRow(task: TaskDto, busyIds: Set<String>, vm: HomeViewModel) {
+private fun ChoreCheckRow(task: TaskDto, busyIds: Set<String>, vm: HomeViewModel, isLate: Boolean) {
     val done = task.status == "COMPLETE"
-    val enabled = !busyIds.contains(task.id) && task.completable
-    // Overdue (incl. a chore's grace day, server 0.713) gets the behind tint.
-    val behind = task.isOverdue && !done && task.completable
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(if (behind) Modifier.background(MaterialTheme.colorScheme.error.copy(alpha = 0.06f)) else Modifier)
-            .clickable(enabled = enabled) { vm.toggle(task.id, done) }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked = done, onCheckedChange = null)
-        Spacer(Modifier.width(4.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                task.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                textDecoration = if (done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
-                color = if (done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Chores", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (task.isOverdue) {
-                    Text(
-                        " \u00b7 due ${homeShortDate(task.dueDate)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
-        }
-    }
+    CheckRow(
+        title = task.title,
+        sub = when {
+            task.stale -> "Expired"
+            isLate -> dueDateShortLabel(task.dueDate)
+            else -> null
+        },
+        done = done,
+        enabled = !busyIds.contains(task.id) && task.completable,
+        onTap = { vm.toggle(task.id, done) },
+        big = !isLate,
+        late = isLate,
+    )
 }
+
+private fun dueDateShortLabel(iso: String): String = com.kairos.app.ui.common.dueDateShort(iso)
 
 @Composable
 private fun ChoreAheadRow(chore: GetAheadChoreDto, busy: Boolean, vm: HomeViewModel) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    CheckActionRow(
+        title = chore.title,
+        sub = "Due ${homeShortDate(chore.dueDateISO)}",
+        button = "Do it now",
+        enabled = !busy,
+        onClick = { vm.toggle(chore.taskId, false) },
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(chore.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text("due ${homeShortDate(chore.dueDateISO)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         if (chore.bonus > 0) {
-            Icon(KairosIcons.Flame, contentDescription = null, tint = BonusOrange, modifier = Modifier.size(18.dp))
+            Icon(KairosIcons.Flame, contentDescription = null, tint = BonusOrange, modifier = Modifier.size(16.dp))
             Text("+${formatBonus(chore.bonus)}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = BonusOrange)
-        }
-        Button(
-            onClick = { vm.toggle(chore.taskId, false) },
-            enabled = !busy,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Text("Do it now")
         }
     }
 }
@@ -1166,7 +1127,7 @@ private fun FurthestBehindBadge() {
 @Composable
 private fun UpForGrabsRow(item: UpForGrabsDto, busy: Boolean, vm: HomeViewModel) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1831,7 +1792,11 @@ private fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>) {
                     pair[1](Modifier.weight(1f).heightIn(min = TILE_MIN).fillMaxHeight())
                 }
             } else {
-                pair[0](Modifier.fillMaxWidth().heightIn(min = TILE_MIN))
+                // An odd last tile keeps its size (0.608), not the full width.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair[0](Modifier.weight(1f).heightIn(min = TILE_MIN))
+                    Spacer(Modifier.weight(1f))
+                }
             }
         }
     }
@@ -2380,29 +2345,17 @@ private fun TaskRow(task: TaskDto, busy: Boolean, vm: HomeViewModel, onLogWorkou
 @Composable
 private fun AlwaysOpenRow(c: com.kairos.app.data.remote.dto.AlwaysOpenDashDto, busy: Boolean, vm: HomeViewModel) {
     val onCooldown = c.readyAtMs != null && c.readyAtMs > System.currentTimeMillis()
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(c.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            if (c.myCount > 0) {
-                Text(
-                    "done ${c.myCount}\u00d7 today",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.width(12.dp))
-        Button(
-            onClick = { vm.completeAlwaysOpen(c.id) },
-            enabled = !busy && !onCooldown,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Text(if (busy) "\u2026" else if (onCooldown) "Not back yet" else "Done")
-        }
-    }
+    CheckActionRow(
+        title = c.title,
+        sub = when {
+            onCooldown -> "Not back yet"
+            c.myCount > 0 -> "Done ${c.myCount} time${if (c.myCount == 1) "" else "s"} today"
+            else -> null
+        },
+        button = if (busy) "\u2026" else "Done",
+        enabled = !busy && !onCooldown,
+        onClick = { vm.completeAlwaysOpen(c.id) },
+    )
 }
 
 @Composable

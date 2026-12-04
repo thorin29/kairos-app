@@ -637,7 +637,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onOpenPrograms = { navController.navigate(Route.Programs) },
                         refreshKey = homeRefresh,
                         onOpenGroceries = { go(Route.Section("groceries"), "groceries") },
-                        onOpenTasks = { go(Route.Section("tasks"), "tasks") },
+                        onOpenTasks = { navController.navigate(Route.HomeTasks) },
                     )
                 }
                 composable<Route.Section> { entry ->
@@ -915,6 +915,14 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                     ChoresDetailScreen(
                         parentEntry = navController.previousBackStackEntry,
                         onBack = { navController.popBackStack() },
+                        onOpenAll = { go(Route.Section("chores"), "chores") },
+                    )
+                }
+                composable<Route.HomeTasks> {
+                    com.kairos.app.ui.home.TasksTodayScreen(
+                        parentEntry = navController.previousBackStackEntry,
+                        onBack = { navController.popBackStack() },
+                        onOpenAll = { go(Route.Section("tasks"), "tasks") },
                     )
                 }
                 composable<Route.BibleToday> {

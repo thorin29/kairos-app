@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — One check-off style (0.608.0)
+
+- Shared pieces in `ui/home/CheckList.kt` (CheckCard, CheckRow,
+  CheckActionRow, CatchUpBox, CheckTodayLine, CheckMoreLink), copied from
+  BibleTodayScreen's look; Bible keeps its own (with Mark all). Chores detail
+  uses them (late chores inside Today; the separate Late page is School's
+  only now); `TasksTodayScreen` (Route.HomeTasks) is new.
+- TileGrid: an odd last tile takes half the row, with a spacer (owner).
+
 ## 2026-12 — Tasks tile opens Tasks (0.607.1)
 
 - Like Chores and School, the whole tile opens the area (`onOpenTasks` →

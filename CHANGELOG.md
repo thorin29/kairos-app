@@ -1,4 +1,10 @@
 # Changelog
+## 0.608.0
+
+- Chores and Tasks (from their home tiles) now look and tick like Today's reading: big round checks, tap anywhere on the row, late items in a red "to catch up" box inside Today, and "All chores ›" / "All tasks ›" for the full lists.
+- The Tasks tile opens the new Tasks page (today, late, upcoming) instead of everyone's task list.
+- Home: an odd last tile stays its normal size instead of stretching across. Needs server 0.840.
+
 ## 0.607.1
 
 - Home: tapping the Tasks tile opens Tasks, where they're checked off, like Chores and School. The tile only lists them now.
