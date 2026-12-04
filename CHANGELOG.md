@@ -1,4 +1,8 @@
 # Changelog
+## 0.607.1
+
+- Home: tapping the Tasks tile opens Tasks, where they're checked off, like Chores and School. The tile only lists them now.
+
 ## 0.607.0
 
 - Tasks: a due time and up to five reminders (At the due time, 15 minutes, 1 hour, 1 day, 2 days, 1 week before, or Custom). With no time, reminders go by day: "On the day at 8:00 AM", "1 day before at 7:00 PM". Old "Remind me" times carry over. On a repeating task a reminder can't reach back past the one before.

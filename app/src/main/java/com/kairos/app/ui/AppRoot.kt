@@ -637,6 +637,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onOpenPrograms = { navController.navigate(Route.Programs) },
                         refreshKey = homeRefresh,
                         onOpenGroceries = { go(Route.Section("groceries"), "groceries") },
+                        onOpenTasks = { go(Route.Section("tasks"), "tasks") },
                     )
                 }
                 composable<Route.Section> { entry ->

@@ -110,6 +110,7 @@ fun HomeScreen(
     onOpenPrograms: () -> Unit = {},
     refreshKey: Int = 0,
     onOpenGroceries: () -> Unit = {},
+    onOpenTasks: () -> Unit = {},
 ) {
     val container = rememberContainer()
     // "Start a workout program?" for someone with no plan and nothing logged
@@ -186,6 +187,7 @@ fun HomeScreen(
                     onOpenPrograms = onOpenPrograms,
                     onOpenBibleToday = onOpenBibleToday,
                     onOpenGroceries = onOpenGroceries,
+                    onOpenTasks = onOpenTasks,
                     onAnswerInvite = { answer ->
                         invite = false
                         inviteScope.launch {
@@ -220,6 +222,7 @@ private fun DashboardContent(
     // Last, so the positional arguments before it still line up (0.604.2).
     onOpenBibleToday: () -> Unit = {},
     onOpenGroceries: () -> Unit = {},
+    onOpenTasks: () -> Unit = {},
 ) {
     val d = ui.dashboard!!
     var scheduleDetail by remember { mutableStateOf<com.kairos.app.data.remote.dto.ScheduleItemDto?>(null) }
@@ -350,8 +353,7 @@ private fun DashboardContent(
                                     upcoming = d.upcomingTasks,
                                     upcomingTotal = d.upcomingTaskCount,
                                     todayISO = d.date,
-                                    busyIds = ui.busyIds,
-                                    vm = vm,
+                                    onOpen = onOpenTasks,
                                     modifier = m,
                                 )
                             }
@@ -2028,11 +2030,10 @@ private fun TasksHomeTile(
     upcoming: List<com.kairos.app.data.remote.dto.UpcomingTileTaskDto>,
     upcomingTotal: Int,
     todayISO: String,
-    busyIds: Set<String>,
-    vm: HomeViewModel,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    data class TaskTileLine(val id: String, val title: String, val dueISO: String, val dueMinute: Int?, val done: Boolean, val late: Boolean, val tap: (() -> Unit)?)
+    data class TaskTileLine(val id: String, val title: String, val dueISO: String, val dueMinute: Int?, val done: Boolean, val late: Boolean)
     val shown = 3
     val now = (late + today).map { t ->
         val done = t.status == "COMPLETE"
@@ -2043,7 +2044,6 @@ private fun TasksHomeTile(
             dueMinute = t.dueMinute,
             done = done,
             late = t.isOverdue && !done,
-            tap = if (busyIds.contains(t.id) || !t.completable) null else ({ vm.toggle(t.id, done) }),
         )
     }
     val ahead = upcoming.map { u ->
@@ -2054,7 +2054,6 @@ private fun TasksHomeTile(
             dueMinute = u.dueMinute,
             done = false,
             late = false,
-            tap = if (busyIds.contains(u.id)) null else ({ vm.toggle(u.id, false) }),
         )
     }
     val shownNow = now.take(shown)
@@ -2068,19 +2067,23 @@ private fun TasksHomeTile(
     @Composable
     fun LineRow(l: TaskTileLine) {
         Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
-                .then(if (l.tap != null) Modifier.clickable(onClick = l.tap) else Modifier)
-                .padding(vertical = 3.dp),
+            Modifier.fillMaxWidth().padding(vertical = 3.dp),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (l.done) {
-                Icon(KairosIcons.Check, contentDescription = "Done", tint = TileGreen, modifier = Modifier.padding(top = 1.dp).size(18.dp))
-            } else {
-                Box(Modifier.padding(top = 1.dp).size(18.dp).border(2.dp, if (l.late) TileRed else color, RoundedCornerShape(5.dp)))
-            }
+            Box(
+                Modifier
+                    .padding(top = 6.dp)
+                    .size(6.dp)
+                    .background(
+                        when {
+                            l.done -> TileGreen
+                            l.late -> TileRed
+                            else -> color
+                        },
+                        androidx.compose.foundation.shape.CircleShape,
+                    ),
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     l.title,
@@ -2111,7 +2114,7 @@ private fun TasksHomeTile(
             else -> TileState.NORMAL
         },
         badge = lateCount.takeIf { it > 0 }?.toString(),
-        onClick = null,
+        onClick = onOpen,
         modifier = modifier,
     ) {
         shownNow.forEach { LineRow(it) }

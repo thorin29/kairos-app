@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12 — Tasks tile opens Tasks (0.607.1)
+
+- Like Chores and School, the whole tile opens the area (`onOpenTasks` →
+  the Tasks section); lines are dots, not tap-to-tick checkboxes.
+
 ## 2026-12 — Task reminders, notification wording, Tasks tile (0.607.0)
 
 - Server 0.839 gives tasks `dueMinute` and `reminders` (signed minutes
