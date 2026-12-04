@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Tasks tile sized like Workouts (0.608.1)
+
+- The owner found the Tasks tile too tall with bigger dots. It now copies
+  WorkoutNameLine (3 dp dot, 6 dp gap, bodyMedium title, 10 sp line under it,
+  2 dp between lines) and its rule: three lines fit, past that two and "+N
+  more". The "Upcoming" caption is gone; the date under each says when.
+
 ## 2026-12 — One check-off style (0.608.0)
 
 - Shared pieces in `ui/home/CheckList.kt` (CheckCard, CheckRow,

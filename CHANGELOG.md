@@ -1,4 +1,8 @@
 # Changelog
+## 0.608.1
+
+- Home: the Tasks tile is the same size as the others and looks like the Workouts tile: small dots, the same spacing, three lines at most (two and "+N more" past that).
+
 ## 0.608.0
 
 - Chores and Tasks (from their home tiles) now look and tick like Today's reading: big round checks, tap anywhere on the row, late items in a red "to catch up" box inside Today, and "All chores ›" / "All tasks ›" for the full lists.

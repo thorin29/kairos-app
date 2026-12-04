@@ -2021,54 +2021,15 @@ private fun TasksHomeTile(
             late = false,
         )
     }
-    val shownNow = now.take(shown)
-    val shownAhead = ahead.take((shown - shownNow.size).coerceAtLeast(0))
-    val more = (now.size - shownNow.size) + (upcomingTotal - shownAhead.size).coerceAtLeast(0)
+    // Sized like the Workouts tile (0.608.1): three lines fit; past that, two
+    // and "+N more", each a small dot, the title and when it's due.
+    val all = now + ahead
+    val total = now.size + upcomingTotal.coerceAtLeast(ahead.size)
+    val shownLines = if (total > shown) all.take(shown - 1) else all.take(shown)
+    val more = total - shownLines.size
     val lateCount = now.count { it.late }
     val allDone = lateCount == 0 && today.isNotEmpty() && today.all { it.status == "COMPLETE" }
     val day = remember(todayISO) { runCatching { java.time.LocalDate.parse(todayISO) }.getOrDefault(java.time.LocalDate.now()) }
-    val color = sectionFor(sectionKeyForCategory("OTHER")).color
-
-    @Composable
-    fun LineRow(l: TaskTileLine) {
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 3.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Box(
-                Modifier
-                    .padding(top = 6.dp)
-                    .size(6.dp)
-                    .background(
-                        when {
-                            l.done -> TileGreen
-                            l.late -> TileRed
-                            else -> color
-                        },
-                        androidx.compose.foundation.shape.CircleShape,
-                    ),
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    l.title,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    textDecoration = if (l.done) TextDecoration.LineThrough else null,
-                    color = if (l.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-                Text(
-                    com.kairos.app.ui.tasks.TaskReminders.whenLabel(l.dueISO, day, l.dueMinute),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (l.late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
 
     HomeTile(
         sectionKey = sectionKeyForCategory("OTHER"),
@@ -2082,19 +2043,49 @@ private fun TasksHomeTile(
         onClick = onOpen,
         modifier = modifier,
     ) {
-        shownNow.forEach { LineRow(it) }
-        if (shownAhead.isNotEmpty() && shownNow.isNotEmpty()) {
-            Text(
-                "UPCOMING",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-        }
-        shownAhead.forEach { LineRow(it) }
-        if (more > 0) {
-            Text("+$more more", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            shownLines.forEach { l ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        Modifier
+                            .padding(top = 9.dp)
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(
+                                when {
+                                    l.done -> ChoresGreen
+                                    l.late -> MaterialTheme.colorScheme.error
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                },
+                            ),
+                    )
+                    Column {
+                        Text(
+                            l.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (l.done) ChoresGreen else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            com.kairos.app.ui.tasks.TaskReminders.whenLabel(l.dueISO, day, l.dueMinute),
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                            color = if (l.late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+            if (more > 0) {
+                Text(
+                    "+$more more",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
