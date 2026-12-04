@@ -404,6 +404,10 @@ class SessionRepository(
         runAuthed { requireService().sportConfirm(com.kairos.app.data.remote.dto.SportAnswerRequest(eventId, dateISO)) }
     }
 
+    suspend fun answerClassPrompt(body: com.kairos.app.data.remote.dto.ClassPromptAnswer) {
+        runAuthed { requireService().answerClassPrompt(body) }
+    }
+
     suspend fun sportDecline(eventId: String, dateISO: String?) {
         runAuthed { requireService().sportDecline(com.kairos.app.data.remote.dto.SportAnswerRequest(eventId, dateISO)) }
     }
@@ -1549,6 +1553,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 705
+        const val CLIENT_BUILD = 706
     }
 }

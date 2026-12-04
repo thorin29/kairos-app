@@ -109,6 +109,7 @@ fun HomeScreen(
     onOpenCoop: () -> Unit = {},
     onOpenPrograms: () -> Unit = {},
     refreshKey: Int = 0,
+    onOpenGroceries: () -> Unit = {},
 ) {
     val container = rememberContainer()
     // "Start a workout program?" for someone with no plan and nothing logged
@@ -184,6 +185,7 @@ fun HomeScreen(
                     invite = invite,
                     onOpenPrograms = onOpenPrograms,
                     onOpenBibleToday = onOpenBibleToday,
+                    onOpenGroceries = onOpenGroceries,
                     onAnswerInvite = { answer ->
                         invite = false
                         inviteScope.launch {
@@ -217,9 +219,12 @@ private fun DashboardContent(
     onAnswerInvite: (String) -> Unit = {},
     // Last, so the positional arguments before it still line up (0.604.2).
     onOpenBibleToday: () -> Unit = {},
+    onOpenGroceries: () -> Unit = {},
 ) {
     val d = ui.dashboard!!
     var scheduleDetail by remember { mutableStateOf<com.kairos.app.data.remote.dto.ScheduleItemDto?>(null) }
+    // The Action items question open in the pop-up (0.606), by key.
+    var asking by remember { mutableStateOf<String?>(null) }
     // The dashboard is computed per day on the server. When it can't be reached we
     // paint the last cached copy, which may be an earlier day — say so plainly
     // instead of letting yesterday pass for today. (Computed here: `remember` is
@@ -247,41 +252,8 @@ private fun DashboardContent(
                 item(key = "stale-day") { StaleDayNotice(staleDay) }
             }
 
-            d.money?.let { m ->
-                if (m.pendingApprovals > 0 || m.rewardMonths > 0) {
-                    item(key = "money-reminder") { MoneyReminder(m, onOpenMoney) }
-                }
-            }
-
-
-            if (d.sportPrompts.isNotEmpty() || ui.sportFeel.isNotEmpty()) {
-                item(key = "sport-prompts") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ui.sportFeel.forEach { f ->
-                            Card(Modifier.fillMaxWidth()) {
-                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    com.kairos.app.ui.workout.EffortChooser(
-                                        question = "How hard was ${f.title.ifBlank { "it" }}?",
-                                        effort = f.effort,
-                                        hurt = f.hurt,
-                                        onChange = { e, h ->
-                                            vm.sportFeedback(eventId = f.eventId, effort = e, hurt = h)
-                                            // The check mark saves and clears the card (v0.467).
-                                            if (e != null && e != f.effort) vm.closeSportFeel(f.eventId)
-                                        },
-                                    )
-                                    androidx.compose.material3.TextButton(onClick = { vm.closeSportFeel(f.eventId) }) {
-                                        Text("Skip")
-                                    }
-                                }
-                            }
-                        }
-                        d.sportPrompts.forEach { p ->
-                            SportPromptCard(p, d.date, ui.busyIds.contains("sport-${p.eventId}-${p.dateISO}"), vm)
-                        }
-                    }
-                }
-            }
+            // Money, the sport questions and the rest now live in the Action
+            // items tile (0.606), first among the tiles.
 
             // Overdue ("carried over") work now sits under its own category —
             // oldest first, above today's items — instead of one lumped list.
@@ -302,6 +274,19 @@ private fun DashboardContent(
                     listOf("BIBLE", "READING", "CHORE", "SCHOOL", "EXERCISE", "WORK", "APPOINTMENT", "OTHER")
                 // The areas as tiles (v0.566), two across, in the same order.
                 val tiles = mutableListOf<@Composable (Modifier) -> Unit>()
+                if (actionAsks(d).isNotEmpty() || d.shoppingTrips.isNotEmpty() || d.rollover != null ||
+                    (d.money?.let { it.pendingApprovals > 0 || it.rewardMonths > 0 } == true)
+                ) {
+                    tiles.add { m ->
+                        ActionItemsTile(
+                            d = d,
+                            onAsk = { asking = it },
+                            onOpenMoney = onOpenMoney,
+                            onOpenGroceries = onOpenGroceries,
+                            modifier = m,
+                        )
+                    }
+                }
                 catOrder
                     .sortedBy { c ->
                         homeOrder.indexOf(c).let { if (it < 0) Int.MAX_VALUE else it }
@@ -455,6 +440,15 @@ private fun DashboardContent(
     }
 
     scheduleDetail?.let { ScheduleDetailDialog(it) { scheduleDetail = null } }
+    asking?.let { key ->
+        ActionAskDialog(
+            d = d,
+            key = key,
+            ui = ui,
+            vm = vm,
+            onGo = { asking = it },
+        )
+    }
 }
 
 /** A centered detail popup for a home-dashboard schedule item — the same info
@@ -542,102 +536,6 @@ private fun StaleDayNotice(shown: java.time.LocalDate) {
     }
 }
 
-@Composable
-private fun SportPromptCard(
-    prompt: com.kairos.app.data.remote.dto.SportPromptDto,
-    today: String,
-    busy: Boolean,
-    vm: HomeViewModel,
-) {
-    val extra =
-        if (today.isNotBlank() && prompt.dateISO.isNotBlank() && prompt.dateISO != today)
-            sportDayLabel(prompt.dateISO)
-        else ""
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(
-                "Did you do ${prompt.title}?" + if (extra.isNotBlank()) " \u00b7 $extra" else "",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { vm.answerSport(prompt.eventId, prompt.dateISO, true) },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
-                ) { Text("Yes") }
-                OutlinedButton(
-                    onClick = { vm.answerSport(prompt.eventId, prompt.dateISO, false) },
-                    enabled = !busy,
-                    modifier = Modifier.weight(1f),
-                ) { Text("No") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MoneyReminder(m: com.kairos.app.data.remote.dto.DashboardMoneyDto, onReview: () -> Unit) {
-    // Light amber card in light mode, dark amber-tinted card in dark mode.
-    val dk = KairosThemeState.dark
-    val amberBg = androidx.compose.ui.graphics.Color(if (dk) 0xFF2A2214 else 0xFFFFFBEB)
-    val amberBorder = androidx.compose.ui.graphics.Color(if (dk) 0xFF6B4E16 else 0xFFFCD34D)
-    val amberDk = androidx.compose.ui.graphics.Color(if (dk) 0xFFFBBF24 else 0xFFB45309)
-    val amberText = androidx.compose.ui.graphics.Color(if (dk) 0xFFFDE68A else 0xFF78350F)
-    val amberBtn = androidx.compose.ui.graphics.Color(0xFFD97706)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .background(amberBg)
-            .border(1.dp, amberBorder, androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        if (m.pendingApprovals > 0) {
-            Row(
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                androidx.compose.material3.Icon(KairosIcons.Dollar, contentDescription = null, tint = amberDk, modifier = Modifier.size(16.dp))
-                androidx.compose.material3.Text(
-                    "${m.pendingApprovals} " + (if (m.pendingApprovals == 1) "transaction" else "transactions") + " to approve",
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                    color = amberText,
-                )
-            }
-        }
-        if (m.rewardMonths > 0) {
-            Row(
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                androidx.compose.material3.Icon(KairosIcons.Bible, contentDescription = null, tint = amberDk, modifier = Modifier.size(16.dp))
-                androidx.compose.material3.Text(
-                    "Bible reading " + (if (m.rewardMonths == 1) "reward" else "rewards") + " ready" +
-                        (if (m.rewardMonths > 1) " (${m.rewardMonths} months)" else ""),
-                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                    color = amberText,
-                )
-            }
-        }
-        Row(
-            Modifier
-                .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp))
-                .background(amberBtn)
-                .clickable { onReview() }
-                .padding(horizontal = 14.dp, vertical = 6.dp),
-        ) {
-            androidx.compose.material3.Text(
-                "Review",
-                style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-                color = androidx.compose.ui.graphics.Color.White,
-            )
-        }
-    }
-}
 
 private val ChoresGreen = Color(0xFF059669)
 
@@ -1818,10 +1716,11 @@ private fun SectionBlock(
 /** Maps a task category to the matching side-menu section (icon + brand color). */
 // --- The home page's tiles (v0.566) ------------------------------------------
 
-private enum class TileState { NORMAL, DONE, OVERDUE }
+private enum class TileState { NORMAL, DONE, OVERDUE, ACTION }
 
 private val TileGreen = Color(0xFF16A34A)
 private val TileRed = Color(0xFFDC2626)
+private val TileAmber = Color(0xFFD97706)
 
 /**
  * One area of the day as a tile: its icon in the section's color, its name,
@@ -1838,11 +1737,17 @@ private fun HomeTile(
     badge: String? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
-    val section = sectionFor(sectionKey)
+    val section = if (sectionKey == "actions") {
+        // Action items (0.606): amber, a bell.
+        com.kairos.app.ui.nav.AppSection("actions", label, TileAmber, KairosIcons.Bell)
+    } else {
+        sectionFor(sectionKey)
+    }
     val shape = RoundedCornerShape(18.dp)
     val (tint, edge) = when (state) {
         TileState.DONE -> TileGreen.copy(alpha = 0.10f) to TileGreen.copy(alpha = 0.45f)
         TileState.OVERDUE -> TileRed.copy(alpha = 0.06f) to TileRed.copy(alpha = 0.40f)
+        TileState.ACTION -> TileAmber.copy(alpha = 0.06f) to TileAmber.copy(alpha = 0.45f)
         TileState.NORMAL -> Color.Transparent to MaterialTheme.colorScheme.outlineVariant
     }
     Column(
@@ -1877,12 +1782,15 @@ private fun HomeTile(
                     Modifier.size(22.dp).clip(CircleShape).background(TileGreen),
                     contentAlignment = Alignment.Center,
                 ) { Icon(KairosIcons.Check, contentDescription = "Done", tint = Color.White, modifier = Modifier.size(14.dp)) }
-                state == TileState.OVERDUE && badge != null -> Text(
+                (state == TileState.OVERDUE || state == TileState.ACTION) && badge != null -> Text(
                     badge,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(TileRed).padding(horizontal = 7.dp, vertical = 1.dp),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (state == TileState.ACTION) TileAmber else TileRed)
+                        .padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
         }
@@ -2644,5 +2552,269 @@ private fun FamilyGoalCard(
                     Text(if (busy) "Saving\u2026" else "We did it")
                 }
             }
+    }
+}
+
+// --- Action items (0.606) ------------------------------------------------------
+
+/** A question in the Action items pop-up: after a class, or after a sport. */
+private sealed interface Ask {
+    val key: String
+    val dateISO: String
+    data class Class(val c: com.kairos.app.data.remote.dto.ClassPromptDto) : Ask {
+        override val key = "c|${c.classId}|${c.dateISO}"
+        override val dateISO = c.dateISO
+    }
+    data class Sport(val s: com.kairos.app.data.remote.dto.SportPromptDto) : Ask {
+        override val key = "s|${s.eventId}|${s.dateISO}"
+        override val dateISO = s.dateISO
+    }
+}
+
+/** The questions waiting, oldest first. */
+private fun actionAsks(d: com.kairos.app.data.remote.dto.DashboardDto): List<Ask> =
+    (d.classPrompts.map { Ask.Class(it) } + d.sportPrompts.map { Ask.Sport(it) }).sortedBy { it.dateISO }
+
+/** "Yesterday", "Tuesday", "Dec 1" for a sport day (the server labels classes). */
+private fun askWhen(a: Ask, today: String): String = when (a) {
+    is Ask.Class -> a.c.whenLabel
+    is Ask.Sport -> if (a.s.dateISO == today || a.s.dateISO.isBlank()) "Today" else sportDayLabel(a.s.dateISO)
+}
+
+/**
+ * Everything waiting on this person (0.606), as a tile like the others: a
+ * shopping run in progress, questions after a class or a sport (a pop-up, one
+ * at a time), money to approve, a new school term. Same as the web's.
+ */
+@Composable
+private fun ActionItemsTile(
+    d: com.kairos.app.data.remote.dto.DashboardDto,
+    onAsk: (String) -> Unit,
+    onOpenMoney: () -> Unit,
+    onOpenGroceries: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val asks = actionAsks(d)
+    val money = d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }
+    val total = asks.size + d.shoppingTrips.size + (if (money != null) 1 else 0) + (if (d.rollover != null) 1 else 0)
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val rows = mutableListOf<Triple<String, String, (() -> Unit)?>>()
+    d.shoppingTrips.forEach { t -> rows += Triple("Shopping ${t.storeName}", "${t.got}/${t.total}", onOpenGroceries) }
+    asks.forEach { a ->
+        val title = when (a) {
+            is Ask.Class -> "After ${a.c.className}"
+            is Ask.Sport -> a.s.title
+        }
+        rows += Triple(title, askWhen(a, d.date)) { onAsk(a.key) }
+    }
+    money?.let { m ->
+        val parts = listOfNotNull(
+            if (m.pendingApprovals > 0) "${m.pendingApprovals} to approve" else null,
+            if (m.rewardMonths > 0) "Bible ${if (m.rewardMonths == 1) "reward" else "rewards"}" else null,
+        )
+        rows += Triple("Money", parts.joinToString(" · "), onOpenMoney)
+    }
+    d.rollover?.let { rows += Triple("Start the new school term", "On the website", null) }
+
+    HomeTile(
+        sectionKey = "actions",
+        label = "Action items",
+        state = TileState.ACTION,
+        onClick = null,
+        modifier = modifier,
+        badge = total.toString(),
+    ) {
+        rows.take(3).forEach { (title, sub, onTap) ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier)
+                    .padding(vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(sub, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
+            }
+        }
+        if (rows.size > 3) {
+            Text(
+                "+${rows.size - 3} more",
+                style = MaterialTheme.typography.labelSmall,
+                color = muted,
+                modifier = Modifier.clickable { asks.firstOrNull()?.let { onAsk(it.key) } },
+            )
+        }
+    }
+}
+
+/**
+ * One question at a time (0.606). A class: did you attend, and any work
+ * assigned. A sport: did you go; Yes logs it, then how hard it was. Skip for
+ * now moves on; answering moves to the next.
+ */
+@Composable
+private fun ActionAskDialog(
+    d: com.kairos.app.data.remote.dto.DashboardDto,
+    key: String,
+    ui: HomeUiState,
+    vm: HomeViewModel,
+    onGo: (String?) -> Unit,
+) {
+    val asks = actionAsks(d)
+    // A sport answered Yes leaves the list but stays here for "how hard?".
+    val feel = ui.sportFeel.firstOrNull { "s|${it.eventId}|${it.dateISO}" == key }
+    val ask = asks.firstOrNull { it.key == key }
+    if (ask == null && feel == null) {
+        // Answered (or gone): on to the next, outside composition.
+        androidx.compose.runtime.LaunchedEffect(key) { onGo(asks.firstOrNull()?.key) }
+        return
+    }
+    val idx = asks.indexOfFirst { it.key == key }
+    val next = asks.getOrNull(idx + 1)?.key ?: asks.firstOrNull { it.key != key }?.key
+    androidx.compose.ui.window.Dialog(onDismissRequest = {
+        feel?.let { vm.closeSportFeel(it.eventId) }
+        onGo(null)
+    }) {
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (asks.isNotEmpty() && idx >= 0) {
+                    Text("${idx + 1} of ${asks.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                when {
+                    feel != null -> {
+                        com.kairos.app.ui.workout.EffortChooser(
+                            question = "How hard was ${feel.title.ifBlank { "it" }}?",
+                            effort = feel.effort,
+                            hurt = feel.hurt,
+                            onChange = { e, h ->
+                                vm.sportFeedback(eventId = feel.eventId, effort = e, hurt = h)
+                                if (e != null && e != feel.effort) {
+                                    vm.closeSportFeel(feel.eventId)
+                                    onGo(asks.firstOrNull { it.key != key }?.key)
+                                }
+                            },
+                        )
+                        androidx.compose.material3.TextButton(onClick = {
+                            vm.closeSportFeel(feel.eventId)
+                            onGo(asks.firstOrNull { it.key != key }?.key)
+                        }) { Text("Skip") }
+                    }
+                    ask is Ask.Sport -> {
+                        val busy = ui.busyIds.contains("sport-${ask.s.eventId}-${ask.s.dateISO}")
+                        Text(ask.s.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(askWhen(ask, d.date), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Did you go?", style = MaterialTheme.typography.bodyMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { vm.answerSport(ask.s.eventId, ask.s.dateISO, true) },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) { Text("Yes") }
+                            OutlinedButton(
+                                onClick = {
+                                    vm.answerSport(ask.s.eventId, ask.s.dateISO, false)
+                                    onGo(next)
+                                },
+                                enabled = !busy,
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            ) { Text("No") }
+                        }
+                    }
+                    ask is Ask.Class -> ClassAsk(ask.c, d.date, ui, vm, onDone = { onGo(next) })
+                }
+                if (feel == null && asks.size > 1) {
+                    androidx.compose.material3.TextButton(onClick = { onGo(next) }) { Text("Skip for now") }
+                }
+            }
+        }
+    }
+}
+
+/** "After class": attended, and any work assigned (it becomes a school item). */
+@Composable
+private fun ClassAsk(
+    c: com.kairos.app.data.remote.dto.ClassPromptDto,
+    today: String,
+    ui: HomeUiState,
+    vm: HomeViewModel,
+    onDone: () -> Unit,
+) {
+    var attended by remember(c.classId, c.dateISO) { mutableStateOf<Boolean?>(null) }
+    var hasWork by remember(c.classId, c.dateISO) { mutableStateOf(false) }
+    var title by remember(c.classId, c.dateISO) { mutableStateOf("") }
+    var type by remember(c.classId, c.dateISO) { mutableStateOf("HOMEWORK") }
+    var due by remember(c.classId, c.dateISO) { mutableStateOf(today) }
+    var pickingDue by remember { mutableStateOf(false) }
+    val busy = ui.busyIds.contains("class-${c.classId}-${c.dateISO}")
+    val ready = attended != null && (!hasWork || (title.trim().length >= 2 && due.isNotBlank())) && !busy
+
+    Text("After ${c.className}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    Text(c.whenLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text("Did you attend?", style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(true to "Yes", false to "No").forEach { (v, label) ->
+            if (attended == v) {
+                Button(onClick = { attended = v }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(label) }
+            } else {
+                OutlinedButton(onClick = { attended = v }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(label) }
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().clickable { hasWork = !hasWork }, verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Checkbox(checked = hasWork, onCheckedChange = { hasWork = it })
+        Text("Work was assigned", style = MaterialTheme.typography.bodyMedium)
+    }
+    if (hasWork) {
+        androidx.compose.material3.OutlinedTextField(
+            value = title,
+            onValueChange = { title = it.take(120) },
+            placeholder = { Text("What's the assignment?") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("HOMEWORK" to "Homework", "ASSIGNMENT" to "Assignment", "TEST" to "Test", "PROJECT" to "Project").forEach { (k, label) ->
+                androidx.compose.material3.FilterChip(selected = type == k, onClick = { type = k }, label = { Text(label) })
+            }
+        }
+        OutlinedButton(onClick = { pickingDue = true }) {
+            Text("Due ${runCatching { com.kairos.app.ui.common.dueDateShort(due) }.getOrDefault(due)}")
+        }
+    }
+    Button(
+        onClick = {
+            vm.answerClass(
+                com.kairos.app.data.remote.dto.ClassPromptAnswer(
+                    classId = c.classId,
+                    dateISO = c.dateISO,
+                    attended = attended == true,
+                    work = if (hasWork) com.kairos.app.data.remote.dto.ClassPromptWork(title = title.trim(), type = type, dueDate = due) else null,
+                ),
+            )
+            onDone()
+        },
+        enabled = ready,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+    ) { Text("Done") }
+    if (pickingDue) {
+        val today0 = remember { java.time.LocalDate.now() }
+        com.kairos.app.ui.common.QuickDatePickerDialog(
+            initial = runCatching { java.time.LocalDate.parse(due) }.getOrNull(),
+            minDate = today0.minusDays(30),
+            maxDate = today0.plusDays(365),
+            title = "Due",
+            onPick = {
+                due = it.toString()
+                pickingDue = false
+            },
+            onDismiss = { pickingDue = false },
+        )
     }
 }

@@ -688,6 +688,9 @@ interface ApiService {
     @POST("sport/confirm")
     suspend fun sportConfirm(@Body body: com.kairos.app.data.remote.dto.SportAnswerRequest): Response<Unit>
 
+    @POST("school/class-prompt")
+    suspend fun answerClassPrompt(@Body body: com.kairos.app.data.remote.dto.ClassPromptAnswer): Response<Unit>
+
     @POST("sport/decline")
     suspend fun sportDecline(@Body body: com.kairos.app.data.remote.dto.SportAnswerRequest): Response<Unit>
 

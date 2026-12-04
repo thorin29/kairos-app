@@ -165,7 +165,46 @@ data class DashboardDto(
     val schedule: List<ScheduleItemDto> = emptyList(),
     val sportPrompts: List<SportPromptDto> = emptyList(),
     val choreBadges: List<ChoreBadgeDto> = emptyList(),
+    // ---- Action items (0.606, server 0.838), appended ----
+    val classPrompts: List<ClassPromptDto> = emptyList(),
+    val shoppingTrips: List<ShoppingTripDto> = emptyList(),
+    val rollover: RolloverDto? = null,
+    val actionCount: Int = 0,
 )
+
+/** "After class": did you attend, and was work assigned. */
+@Serializable
+data class ClassPromptDto(
+    val classId: String = "",
+    val className: String = "",
+    val dateISO: String = "",
+    /** "Yesterday", "Tuesday", "Dec 1". */
+    val whenLabel: String = "",
+)
+
+/** A shopping run in progress, for its shopper. */
+@Serializable
+data class ShoppingTripDto(
+    val storeId: String = "",
+    val storeName: String = "",
+    val got: Int = 0,
+    val total: Int = 0,
+)
+
+/** Admins: a new school term to set up (on the website). */
+@Serializable
+data class RolloverDto(val fromTermName: String? = null)
+
+@Serializable
+data class ClassPromptAnswer(
+    val classId: String,
+    val dateISO: String,
+    val attended: Boolean,
+    val work: ClassPromptWork? = null,
+)
+
+@Serializable
+data class ClassPromptWork(val title: String, val type: String, val dueDate: String)
 
 @Serializable
 data class ReadingProgressDto(

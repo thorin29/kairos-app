@@ -373,6 +373,22 @@ class HomeViewModel(
         )
 
     /** Answer a "Did you do X?" sport prompt (yes/no), then reload. */
+    /** "After class" from Action items (0.606). */
+    fun answerClass(answer: com.kairos.app.data.remote.dto.ClassPromptAnswer) {
+        val key = "class-${answer.classId}-${answer.dateISO}"
+        if (_ui.value.busyIds.contains(key)) return
+        _ui.update { it.copy(busyIds = (it.busyIds + key).also { touched() }, actionError = null) }
+        viewModelScope.launch {
+            try {
+                session.answerClassPrompt(answer)
+                val data = freshIfCurrent(key)
+                _ui.update { it.copy(dashboard = data ?: it.dashboard, busyIds = (it.busyIds - key).also { touched() }) }
+            } catch (e: ApiException) {
+                _ui.update { it.copy(busyIds = (it.busyIds - key).also { touched() }, actionError = e.error.message) }
+            }
+        }
+    }
+
     fun answerSport(eventId: String, dateISO: String, done: Boolean) {
         val key = "sport-$eventId-$dateISO"
         if (_ui.value.busyIds.contains(key)) return

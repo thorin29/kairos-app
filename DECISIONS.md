@@ -1,5 +1,20 @@
 # Decisions
 
+## 2026-12 — Action items on home (0.606.0)
+
+- Server 0.838 moved what waits on a person into one list. Home now draws
+  ActionItemsTile first in the tile grid (HomeTile's new ACTION state:
+  amber, a bell, the count), built from sportPrompts, classPrompts, money,
+  rollover and shoppingTrips. Rows: a trip opens Shopping, money opens Money,
+  the new term says "On the website", a question opens ActionAskDialog.
+- ActionAskDialog: one question at a time, by key. A class asks attended
+  and work assigned (title, type chips, due date) and posts
+  /school/class-prompt (HomeViewModel.answerClass). A sport asks "Did you
+  go?"; Yes keeps the dialog on that key so the sportFeel "how hard?" shows
+  there. The loose MoneyReminder and SportPromptCard are removed.
+- HomeScreen and DashboardContent take `onOpenGroceries` as their last
+  parameter.
+
 ## 2026-12 — One screen back, one workout per page (0.605.6)
 
 - WorkoutLogScreen: with a workout open from the day's list

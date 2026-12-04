@@ -1,4 +1,8 @@
 # Changelog
+## 0.606.0
+
+- Home: an Action items tile, first among the tiles, lists what's waiting on you: questions after a class (new in the app) or a sport, money to approve, a new school term, a shopping run. Questions open a pop-up one at a time. The loose money and sport cards are gone. Needs server 0.838.
+
 ## 0.605.6
 
 - Log workout: in a workout opened from Today's workouts, the top back arrow goes back to Today's workouts (it went home), the small "Today's workouts" link is gone, and the week strip and date picker are off (that page is only that workout).
