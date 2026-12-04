@@ -370,6 +370,13 @@ class HomeViewModel(
             groups = dash.groups.map { g ->
                 g.copy(items = g.items.map { if (it.id == id) it.copy(status = status) else it })
             },
+            // Ticked off early from the Tasks tile (0.607): gone from Upcoming.
+            upcomingTasks = if (status == "COMPLETE") dash.upcomingTasks.filterNot { it.id == id } else dash.upcomingTasks,
+            upcomingTaskCount = if (status == "COMPLETE" && dash.upcomingTasks.any { it.id == id }) {
+                (dash.upcomingTaskCount - 1).coerceAtLeast(0)
+            } else {
+                dash.upcomingTaskCount
+            },
         )
 
     /** Answer a "Did you do X?" sport prompt (yes/no), then reload. */

@@ -267,6 +267,7 @@ private fun DashboardContent(
                 if (d.getAhead.isNotEmpty()) catOrder.add("CHORE")
                 if (d.alwaysOpen.isNotEmpty()) catOrder.add("CHORE")
                 if (d.upForGrabs.isNotEmpty()) catOrder.add("CHORE")
+                if (d.upcomingTasks.isNotEmpty()) catOrder.add("OTHER")
 
                 // Fixed order, matching the web dashboard: Bible reading, Chores,
                 // School, Workouts, then anything else (in its arrival order).
@@ -338,6 +339,19 @@ private fun DashboardContent(
                                     today = d.groups.firstOrNull { it.category == "BIBLE" }?.items ?: emptyList(),
                                     personal = d.personalReading,
                                     onOpen = onOpenBibleToday,
+                                    modifier = m,
+                                )
+                            }
+                            // Late, today, then upcoming (0.607).
+                            "OTHER" -> tiles.add { m ->
+                                TasksHomeTile(
+                                    late = d.overdue.filter { it.category == "OTHER" }.sortedBy { it.dueDate },
+                                    today = d.groups.firstOrNull { it.category == "OTHER" }?.items ?: emptyList(),
+                                    upcoming = d.upcomingTasks,
+                                    upcomingTotal = d.upcomingTaskCount,
+                                    todayISO = d.date,
+                                    busyIds = ui.busyIds,
+                                    vm = vm,
                                     modifier = m,
                                 )
                             }
@@ -1998,6 +2012,121 @@ private fun TaskTile(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * The Tasks tile (0.607), the same as the web's: late tasks (red), today's,
+ * then what's coming up, each with when it's due ("Tomorrow · 7:00 PM"). A
+ * repeating task shows once, at its next date. Three lines, then "+N more".
+ */
+@Composable
+private fun TasksHomeTile(
+    late: List<TaskDto>,
+    today: List<TaskDto>,
+    upcoming: List<com.kairos.app.data.remote.dto.UpcomingTileTaskDto>,
+    upcomingTotal: Int,
+    todayISO: String,
+    busyIds: Set<String>,
+    vm: HomeViewModel,
+    modifier: Modifier = Modifier,
+) {
+    data class TaskTileLine(val id: String, val title: String, val dueISO: String, val dueMinute: Int?, val done: Boolean, val late: Boolean, val tap: (() -> Unit)?)
+    val shown = 3
+    val now = (late + today).map { t ->
+        val done = t.status == "COMPLETE"
+        TaskTileLine(
+            id = t.id,
+            title = t.title,
+            dueISO = t.dueDate,
+            dueMinute = t.dueMinute,
+            done = done,
+            late = t.isOverdue && !done,
+            tap = if (busyIds.contains(t.id) || !t.completable) null else ({ vm.toggle(t.id, done) }),
+        )
+    }
+    val ahead = upcoming.map { u ->
+        TaskTileLine(
+            id = u.id,
+            title = u.title,
+            dueISO = u.dueISO,
+            dueMinute = u.dueMinute,
+            done = false,
+            late = false,
+            tap = if (busyIds.contains(u.id)) null else ({ vm.toggle(u.id, false) }),
+        )
+    }
+    val shownNow = now.take(shown)
+    val shownAhead = ahead.take((shown - shownNow.size).coerceAtLeast(0))
+    val more = (now.size - shownNow.size) + (upcomingTotal - shownAhead.size).coerceAtLeast(0)
+    val lateCount = now.count { it.late }
+    val allDone = lateCount == 0 && today.isNotEmpty() && today.all { it.status == "COMPLETE" }
+    val day = remember(todayISO) { runCatching { java.time.LocalDate.parse(todayISO) }.getOrDefault(java.time.LocalDate.now()) }
+    val color = sectionFor(sectionKeyForCategory("OTHER")).color
+
+    @Composable
+    fun LineRow(l: TaskTileLine) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .then(if (l.tap != null) Modifier.clickable(onClick = l.tap) else Modifier)
+                .padding(vertical = 3.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (l.done) {
+                Icon(KairosIcons.Check, contentDescription = "Done", tint = TileGreen, modifier = Modifier.padding(top = 1.dp).size(18.dp))
+            } else {
+                Box(Modifier.padding(top = 1.dp).size(18.dp).border(2.dp, if (l.late) TileRed else color, RoundedCornerShape(5.dp)))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    l.title,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    textDecoration = if (l.done) TextDecoration.LineThrough else null,
+                    color = if (l.done) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+                Text(
+                    com.kairos.app.ui.tasks.TaskReminders.whenLabel(l.dueISO, day, l.dueMinute),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (l.late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+
+    HomeTile(
+        sectionKey = sectionKeyForCategory("OTHER"),
+        label = "Tasks",
+        state = when {
+            allDone -> TileState.DONE
+            lateCount > 0 -> TileState.OVERDUE
+            else -> TileState.NORMAL
+        },
+        badge = lateCount.takeIf { it > 0 }?.toString(),
+        onClick = null,
+        modifier = modifier,
+    ) {
+        shownNow.forEach { LineRow(it) }
+        if (shownAhead.isNotEmpty() && shownNow.isNotEmpty()) {
+            Text(
+                "UPCOMING",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        shownAhead.forEach { LineRow(it) }
+        if (more > 0) {
+            Text("+$more more", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

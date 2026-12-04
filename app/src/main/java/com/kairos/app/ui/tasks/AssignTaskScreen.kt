@@ -46,6 +46,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavBackStackEntry
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -128,9 +129,16 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
         var count by remember { mutableStateOf("10") }
         var until by remember { mutableStateOf(LocalDate.now().plusMonths(1).toString()) }
         var showUntil by remember { mutableStateOf(false) }
-        var notify by remember { mutableStateOf(false) }
-        var notifyMin by remember { mutableStateOf(9 * 60) }
-        var showNotifyTime by remember { mutableStateOf(false) }
+        // Due time and reminders (v0.607): several per task; with no due time
+        // they're by day ("1 day before at 7:00 PM"). See TaskReminders.
+        var hasTime by remember { mutableStateOf(false) }
+        var dueMin by remember { mutableStateOf(17 * 60) }
+        var showDueTime by remember { mutableStateOf(false) }
+        var reminders by remember { mutableStateOf(emptyList<Int>()) }
+        var pickReminder by remember { mutableStateOf(false) }
+        // A day reminder waiting for its time: days before, starting time.
+        var dayPick by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+        var customReminder by remember { mutableStateOf(false) }
         var showDeleteConfirm by remember { mutableStateOf(false) }
 
         // Edit mode: load the task's form and pre-fill everything once.
@@ -141,7 +149,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                 ?: return@LaunchedEffect
             selectedPerson = e.userId
             title = e.title
-            advanced = e.recurring || e.dueDate != null || e.notifyMinutes != null
+            advanced = e.recurring || e.dueDate != null || e.notifyMinutes != null || e.reminders.isNotEmpty()
             hasDue = !e.recurring && e.dueDate != null
             if (e.dueDate != null) dueDate = e.dueDate
             // A repeating task's first due date is its start.
@@ -156,8 +164,9 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
             endMode = e.endMode
             if (e.maxCount != null) count = e.maxCount.toString()
             if (e.until.isNotBlank()) until = e.until
-            notify = e.notifyMinutes != null
-            if (e.notifyMinutes != null) notifyMin = e.notifyMinutes
+            hasTime = e.dueMinute != null
+            if (e.dueMinute != null) dueMin = e.dueMinute
+            reminders = e.reminders.ifEmpty { TaskReminders.fromNotifyMinutes(e.notifyMinutes) }
             prefilled = true
         }
 
@@ -172,6 +181,8 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
             repeatChoice == "CUSTOM" && byday.isNotEmpty() -> WEEKDAYS.map { it.first }.filter { it in byday }
             else -> listOf(startDow)
         }
+        val period = if (advanced && repeats) TaskReminders.period(outFreq, outInterval, outByday) else null
+        val outDueMinute = if (hasTime) dueMin else null
 
         Column(
             Modifier.padding(inner).fillMaxSize()
@@ -275,21 +286,58 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         if (repeats || hasDue) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("Remind me", style = MaterialTheme.typography.bodyLarge)
+                                    Text("Due time", style = MaterialTheme.typography.bodyLarge)
                                     Text(
-                                        if (repeats) "Alert at this time on each date" else "Alert on the due date",
+                                        "Optional \u2014 otherwise any time that day",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                 }
-                                Switch(checked = notify, onCheckedChange = { notify = it })
+                                Switch(checked = hasTime, onCheckedChange = { on ->
+                                    // Reminders count from the due time or the day, so
+                                    // switching changes what each one means: start over.
+                                    if (on != hasTime) reminders = emptyList()
+                                    hasTime = on
+                                })
                             }
-                            if (notify) {
+                            if (hasTime) {
                                 Box(
                                     Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
-                                        .clickable { showNotifyTime = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .clickable { showDueTime = true }.padding(horizontal = 14.dp, vertical = 12.dp),
                                 ) {
-                                    Text(TimeFmt.clock(notifyMin), style = MaterialTheme.typography.bodyLarge)
+                                    Text(TimeFmt.clock(dueMin), style = MaterialTheme.typography.bodyLarge)
+                                }
+                            }
+                            Column {
+                                Text("Reminders", style = MaterialTheme.typography.bodyLarge)
+                                reminders.forEach { r ->
+                                    val ok = TaskReminders.fits(r, outDueMinute, period)
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Icon(KairosIcons.Bell, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(TaskReminders.label(r, outDueMinute), style = MaterialTheme.typography.bodyLarge)
+                                            if (!ok) {
+                                                Text("Too early for how often it repeats", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                                            }
+                                        }
+                                        Box(Modifier.size(32.dp).clickable { reminders = reminders - r }, contentAlignment = Alignment.Center) {
+                                            Text("\u2715", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                                if (reminders.size < TaskReminders.MAX) {
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable { pickReminder = true }.padding(vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Icon(KairosIcons.Plus, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                                        Text("Add reminder", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             }
                         }
@@ -299,7 +347,9 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
 
             Button(
                 onClick = {
-                    val wantNotify = advanced && notify && (repeats || hasDue)
+                    val wantReminders = advanced && (repeats || hasDue)
+                    val sendMinute = if (wantReminders) outDueMinute else null
+                    val sendReminders = if (wantReminders) reminders.filter { TaskReminders.fits(it, sendMinute, period) } else emptyList()
                     val recur = if (advanced && repeats) {
                         com.kairos.app.data.remote.dto.RecurRequest(
                             freq = outFreq,
@@ -309,26 +359,33 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                             endMode = endMode,
                             maxCount = if (endMode == "COUNT") count.toIntOrNull() else null,
                             until = if (endMode == "UNTIL") until else "",
-                            notifyMinutes = if (wantNotify) notifyMin else null,
+                            notifyMinutes = null,
+                            dueMinute = sendMinute,
+                            reminders = sendReminders,
                         )
                     } else {
                         null
                     }
                     val due = if (advanced && hasDue && !repeats) dueDate else null
-                    val oneOffNotify = if (wantNotify && !repeats) notifyMin else null
                     if (editTaskId != null) {
                         scope.launch {
                             runCatching {
                                 container.sessionRepository.updateTask(
-                                    editTaskId, personId, title.trim(), due, recur, oneOffNotify,
+                                    editTaskId, personId, title.trim(), due, recur, null,
+                                    dueMinute = if (recur == null) sendMinute else null,
+                                    reminders = if (recur == null) sendReminders else null,
                                 )
                             }
                             com.kairos.app.data.notifications.NotificationWorker.enqueueOnce(context)
                             onClose()
                         }
                     } else {
-                        vm.add(personId, title.trim(), due, recur, oneOffNotify) {
-                            if (wantNotify) {
+                        vm.add(
+                            personId, title.trim(), due, recur, null,
+                            dueMinute = if (recur == null) sendMinute else null,
+                            reminders = if (recur == null) sendReminders else null,
+                        ) {
+                            if (sendReminders.isNotEmpty()) {
                                 com.kairos.app.data.notifications.NotificationWorker.enqueueOnce(context)
                             }
                             onClose()
@@ -372,11 +429,56 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
             }
         }
 
-        if (showNotifyTime) {
+        if (showDueTime) {
             TaskTimePickerDialog(
-                initialMin = notifyMin,
-                onConfirm = { notifyMin = it; showNotifyTime = false },
-                onDismiss = { showNotifyTime = false },
+                initialMin = dueMin,
+                onConfirm = { dueMin = it; showDueTime = false },
+                onDismiss = { showDueTime = false },
+            )
+        }
+
+        if (pickReminder) {
+            ReminderOverlay(onClose = { pickReminder = false }) {
+                if (hasTime) {
+                    TaskReminders.TIMED.filter { it !in reminders && TaskReminders.fits(it, dueMin, period) }.forEach { r ->
+                        ReminderOption(TaskReminders.label(r, dueMin)) {
+                            reminders = TaskReminders.add(reminders, r)
+                            pickReminder = false
+                        }
+                    }
+                    ReminderOption("Custom\u2026") {
+                        pickReminder = false
+                        customReminder = true
+                    }
+                } else {
+                    TaskReminders.DAYS.filter { (days, _) -> period == null || days * 1440 < period }.forEach { (days, start) ->
+                        val name = when (days) { 0 -> "On the day"; 1 -> "1 day before"; 7 -> "1 week before"; else -> "$days days before" }
+                        ReminderOption("$name\u2026") {
+                            pickReminder = false
+                            dayPick = days to start
+                        }
+                    }
+                }
+            }
+        }
+
+        dayPick?.let { (days, start) ->
+            TaskTimePickerDialog(
+                initialMin = start,
+                onConfirm = { m ->
+                    val r = TaskReminders.dayReminder(days, m)
+                    if (TaskReminders.fits(r, null, period)) reminders = TaskReminders.add(reminders, r)
+                    dayPick = null
+                },
+                onDismiss = { dayPick = null },
+            )
+        }
+
+        if (customReminder) {
+            CustomReminderDialog(
+                fits = { TaskReminders.fits(it, dueMin, period) },
+                onAdd = { r -> reminders = TaskReminders.add(reminders, r); customReminder = false },
+                onDismiss = { customReminder = false },
             )
         }
 
@@ -448,6 +550,87 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                 dismissButton = { TextButton(onClick = { showUntil = false }) { Text("Cancel") } },
             ) {
                 DatePicker(state = ustate)
+            }
+        }
+    }
+}
+
+/** The "Add reminder" pick list, full screen like the event form's. */
+@Composable
+private fun ReminderOverlay(onClose: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onClose) {
+                        Icon(KairosIcons.ChevronLeft, contentDescription = "Back", tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Text("Add reminder", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                }
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReminderOption(label: String, onClick: () -> Unit) {
+    Text(
+        label,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth().clickable { onClick() }.padding(vertical = 14.dp),
+    )
+}
+
+/** A reminder some amount before the due time: minutes, hours, days or weeks. */
+@Composable
+private fun CustomReminderDialog(fits: (Int) -> Boolean, onAdd: (Int) -> Unit, onDismiss: () -> Unit) {
+    var amount by remember { mutableStateOf("30") }
+    var unit by remember { mutableStateOf(1) }
+    val minutes = amount.toIntOrNull()?.takeIf { it > 0 }?.let { (it * unit).coerceAtMost(40320) }
+    val tooEarly = minutes != null && !fits(minutes)
+    AnimatedDialog(
+        onDismissRequest = onDismiss,
+        title = "Custom reminder",
+        confirmButton = {
+            TextButton(onClick = { minutes?.let(onAdd) }, enabled = minutes != null && !tooEarly) { Text("Add") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.width(88.dp)) {
+                    Field(value = amount, onChange = { v -> amount = v.filter { it.isDigit() }.take(4) }, placeholder = "30")
+                }
+                Text("before it's due", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1 to "Minutes", 60 to "Hours", 1440 to "Days", 10080 to "Weeks").forEach { (mult, label) ->
+                    val sel = unit == mult
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .border(1.dp, if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                            .background(if (sel) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(8.dp))
+                            .clickable { unit = mult }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelMedium, color = if (sel) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+            }
+            if (tooEarly) {
+                Text("Too early for how often it repeats", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
         }
     }

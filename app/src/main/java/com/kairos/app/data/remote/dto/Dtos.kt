@@ -165,6 +165,9 @@ data class DashboardDto(
     val schedule: List<ScheduleItemDto> = emptyList(),
     val sportPrompts: List<SportPromptDto> = emptyList(),
     val choreBadges: List<ChoreBadgeDto> = emptyList(),
+    // ---- Tasks tile (0.607, server 0.839), appended ----
+    val upcomingTasks: List<UpcomingTileTaskDto> = emptyList(),
+    val upcomingTaskCount: Int = 0,
     // ---- Action items (0.606, server 0.838), appended ----
     val classPrompts: List<ClassPromptDto> = emptyList(),
     val shoppingTrips: List<ShoppingTripDto> = emptyList(),
@@ -354,6 +357,17 @@ data class TaskDto(
     val isWorkout: Boolean = false,
     val completable: Boolean = false,
     val test: TaskTestDto? = null,
+    /** Due time, minutes after midnight (server 0.839); null = any time that day. */
+    val dueMinute: Int? = null,
+)
+
+/** A task due after today, for the Tasks tile (server 0.839). */
+@Serializable
+data class UpcomingTileTaskDto(
+    val id: String = "",
+    val title: String = "",
+    val dueISO: String = "",
+    val dueMinute: Int? = null,
 )
 
 @Serializable
@@ -3835,6 +3849,10 @@ data class RecurRequest(
     val maxCount: Int? = null,
     val until: String = "",
     val notifyMinutes: Int? = null,
+    /** v0.607: due time (minutes after midnight, null = whole day) and
+     *  reminders (signed minutes before it; see TaskReminders). */
+    val dueMinute: Int? = null,
+    val reminders: List<Int>? = null,
 )
 
 @Serializable
@@ -3845,6 +3863,8 @@ data class AddTaskRequest(
     val recur: RecurRequest? = null,
     val notifyMinutes: Int? = null,
     val clientId: String? = null,
+    val dueMinute: Int? = null,
+    val reminders: List<Int>? = null,
 )
 
 @Serializable
@@ -3862,6 +3882,8 @@ data class TaskEditDataDto(
     val endMode: String = "NEVER",
     val maxCount: Int? = null,
     val until: String = "",
+    val dueMinute: Int? = null,
+    val reminders: List<Int> = emptyList(),
 )
 
 @Serializable
@@ -3886,6 +3908,7 @@ data class UpcomingEventDto(
     val startMs: Long = 0,
     val reminders: List<Int> = emptyList(),
     val location: String? = null,
+    val allDay: Boolean = false,
 )
 
 @Serializable
@@ -3894,6 +3917,10 @@ data class UpcomingTaskDto(
     val title: String = "",
     val dueISO: String = "",
     val minute: Int = 0,
+    /** v0.607: due time (null = whole day), its instant, and alert instants. */
+    val dueMinute: Int? = null,
+    val dueMs: Long = 0,
+    val alerts: List<Long> = emptyList(),
 )
 
 @Serializable

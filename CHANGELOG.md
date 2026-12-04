@@ -1,4 +1,10 @@
 # Changelog
+## 0.607.0
+
+- Tasks: a due time and up to five reminders (At the due time, 15 minutes, 1 hour, 1 day, 2 days, 1 week before, or Custom). With no time, reminders go by day: "On the day at 8:00 AM", "1 day before at 7:00 PM". Old "Remind me" times carry over. On a repeating task a reminder can't reach back past the one before.
+- Reminder notifications say when: "Due in 1 hour · 7:00 PM", "Due tomorrow", "Due now"; events "In 1 day · Sat 3:00 PM", "Starting now", "Tomorrow · all day". A reminder missed while the phone was off shows once (the latest) while it's still ahead. Ticking a task off early cancels its other reminders.
+- Home: the Tasks tile shows late tasks, today's, then upcoming, each with when it's due. Needs server 0.839.
+
 ## 0.606.0
 
 - Home: an Action items tile, first among the tiles, lists what's waiting on you: questions after a class (new in the app) or a sport, money to approve, a new school term, a shopping run. Questions open a pop-up one at a time. The loose money and sport cards are gone. Needs server 0.838.

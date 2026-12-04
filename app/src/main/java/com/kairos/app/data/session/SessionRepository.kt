@@ -1291,8 +1291,14 @@ class SessionRepository(
         recur: com.kairos.app.data.remote.dto.RecurRequest? = null,
         notifyMinutes: Int? = null,
         clientId: String? = null,
+        dueMinute: Int? = null,
+        reminders: List<Int>? = null,
     ): String? =
-        runAuthed { requireService().addTask(com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes, clientId)) }.id
+        runAuthed {
+            requireService().addTask(
+                com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes, clientId, dueMinute = dueMinute, reminders = reminders),
+            )
+        }.id
 
     suspend fun loadTaskEdit(id: String): com.kairos.app.data.remote.dto.TaskEditDataDto =
         runAuthed { requireService().taskEditData(id) }
@@ -1304,11 +1310,13 @@ class SessionRepository(
         dueDate: String?,
         recur: com.kairos.app.data.remote.dto.RecurRequest? = null,
         notifyMinutes: Int? = null,
+        dueMinute: Int? = null,
+        reminders: List<Int>? = null,
     ) {
         runAuthed {
             requireService().updateTask(
                 id,
-                com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes),
+                com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes, dueMinute = dueMinute, reminders = reminders),
             )
         }
         _tasksChanged.tryEmit(Unit)
@@ -1553,6 +1561,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 706
+        const val CLIENT_BUILD = 707
     }
 }

@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-12 — Task reminders, notification wording, Tasks tile (0.607.0)
+
+- Server 0.839 gives tasks `dueMinute` and `reminders` (signed minutes
+  before the due time, or before the due day's start when there's no time).
+  `TaskReminders` mirrors the server's rules (labels, the repeat clash, max 5)
+  so AssignTaskScreen can grey out a reminder that reaches into the previous
+  occurrence; the server drops one anyway.
+- The scheduler no longer works out task times: the feed's `alerts` (epoch
+  ms) are scheduled as-is, keyed task|id|time. An old server's task (no
+  alerts) falls back to its single `minute`.
+- Text under the title comes from `AlertText`, computed in AlarmReceiver when
+  the alarm fires (the alarm carries kind, target time, all-day, due day), so
+  a 1-day-before alert never reads like one at the start. Catch-up posts only
+  the latest missed alert per event or task.
+- TasksHomeTile replaces TaskTile for OTHER: late, today, then upcoming from
+  `upcomingTasks`, three lines and "+N more"; an upcoming line ticks off too.
+
 ## 2026-12 — Action items on home (0.606.0)
 
 - Server 0.838 moved what waits on a person into one list. Home now draws

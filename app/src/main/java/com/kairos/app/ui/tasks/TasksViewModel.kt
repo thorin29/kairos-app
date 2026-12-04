@@ -148,7 +148,16 @@ class TasksViewModel(private val session: SessionRepository, private val cache: 
         return data.copy(groups = groups)
     }
 
-    fun add(userId: String, title: String, dueDate: String?, recur: com.kairos.app.data.remote.dto.RecurRequest? = null, notifyMinutes: Int? = null, onDone: () -> Unit) {
+    fun add(
+        userId: String,
+        title: String,
+        dueDate: String?,
+        recur: com.kairos.app.data.remote.dto.RecurRequest? = null,
+        notifyMinutes: Int? = null,
+        dueMinute: Int? = null,
+        reminders: List<Int>? = null,
+        onDone: () -> Unit,
+    ) {
         if (_ui.value.busy) return
         val before = _ui.value.data
         val clientId = UUID.randomUUID().toString()
@@ -158,7 +167,7 @@ class TasksViewModel(private val session: SessionRepository, private val cache: 
         onDone() // close the wizard right away; the task already shows on the list
         viewModelScope.launch {
             val realId = try {
-                session.addTask(userId, title, dueDate, recur, notifyMinutes, clientId)
+                session.addTask(userId, title, dueDate, recur, notifyMinutes, clientId, dueMinute = dueMinute, reminders = reminders)
             } catch (e: Exception) {
                 _ui.update { it.copy(busy = false, data = before, message = e.message ?: "Couldn't add the task.") }
                 return@launch
