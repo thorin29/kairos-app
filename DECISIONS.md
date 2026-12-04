@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Up for grabs box, paused Workouts tile (0.609.0)
+
+- Chores tile: the grey "Up for grabs" line became the owner's option E, an
+  amber left bar on a light amber block (hand, "UP FOR GRABS", the chore).
+- HomeTile gained PAUSED (slate tint and edge, faded icon, grey pause badge);
+  WorkoutSummaryCard draws it from the dashboard's `workoutPause` when there's
+  no workout today. KairosIcons.Hand added (the web's hand).
+- Tasks tile: two lines, then "+N more" (was three).
+
 ## 2026-12 — Tasks tile sized like Workouts (0.608.1)
 
 - The owner found the Tasks tile too tall with bigger dots. It now copies

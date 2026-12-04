@@ -271,6 +271,7 @@ private fun DashboardContent(
                 if (d.alwaysOpen.isNotEmpty()) catOrder.add("CHORE")
                 if (d.upForGrabs.isNotEmpty()) catOrder.add("CHORE")
                 if (d.upcomingTasks.isNotEmpty()) catOrder.add("OTHER")
+                if (d.workoutPause != null) catOrder.add("EXERCISE")
 
                 // Fixed order, matching the web dashboard: Bible reading, Chores,
                 // School, Workouts, then anything else (in its arrival order).
@@ -333,6 +334,7 @@ private fun DashboardContent(
                                     card = d.workoutCard,
                                     onOpen = { onLogWorkout(d.date) },
                                     modifier = m,
+                                    paused = d.workoutPause,
                                 )
                             }
                             // A summary tile (0.604): Today's reading is where it's ticked.
@@ -585,11 +587,6 @@ private fun WorkSummaryCard(
     // line — the server decides who that is (furthestBehind).
     val myTurn = upForGrabs.filter { it.furthestBehind }
     val others = upForGrabs.filterNot { it.furthestBehind }
-    val poolText = when {
-        others.size == 1 -> others.first().title
-        others.size > 1 -> "Up for grabs chores are available"
-        else -> null
-    }
 
     // A tile (v0.566): green when done, red with a count when overdue.
     HomeTile(
@@ -635,11 +632,42 @@ private fun WorkSummaryCard(
                         }
                     }
                 }
-                if (poolText != null) {
-                    Text(poolText, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Up for grabs (0.609.0): an amber bar ties the label to the chore.
+                if (others.isNotEmpty()) {
+                    Row(
+                        Modifier
+                            .padding(top = 4.dp)
+                            .fillMaxWidth()
+                            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+                            .clip(RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
+                            .background(UfgAmber.copy(alpha = 0.10f)),
+                    ) {
+                        Box(Modifier.width(3.dp).fillMaxHeight().background(UfgAmber))
+                        Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Icon(KairosIcons.Hand, contentDescription = null, tint = UfgAmberText, modifier = Modifier.size(12.dp))
+                                Text(
+                                    "UP FOR GRABS",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                                    fontWeight = FontWeight.Bold,
+                                    color = UfgAmberText,
+                                )
+                            }
+                            Text(
+                                others.first().title + if (others.size > 1) " +${others.size - 1} more" else "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
     }
 }
+
+private val UfgAmber = Color(0xFFF59E0B)
+private val UfgAmberText = Color(0xFFB45309)
 
 /** Every home card is at least this tall (v0.458): the workout card's size
  *  (v0.436), so Chores, School, Workouts, Reading and the rest line up. */
@@ -659,7 +687,16 @@ private fun WorkoutSummaryCard(
     card: WorkoutCardDto? = null,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A paused day (0.609.0): grey tile, pause badge, until when and why. */
+    paused: com.kairos.app.data.remote.dto.WorkoutPauseTileDto? = null,
 ) {
+    if (paused != null && today.isEmpty() && blocks == null) {
+        HomeTile(sectionKey = "workouts", label = "Workouts", state = TileState.PAUSED, onClick = onOpen, modifier = modifier) {
+            Text(paused.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            paused.note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        return
+    }
     // A rest day reads "Rest day!" (v0.460): the plan's Rest, or Rest / skip
     // pressed. A skipped day where something else got done (a game, another
     // workout) reads "Complete for today!" instead.
@@ -1693,11 +1730,12 @@ private fun SectionBlock(
 /** Maps a task category to the matching side-menu section (icon + brand color). */
 // --- The home page's tiles (v0.566) ------------------------------------------
 
-private enum class TileState { NORMAL, DONE, OVERDUE, ACTION }
+private enum class TileState { NORMAL, DONE, OVERDUE, ACTION, PAUSED }
 
 private val TileGreen = Color(0xFF16A34A)
 private val TileRed = Color(0xFFDC2626)
 private val TileAmber = Color(0xFFD97706)
+private val TilePausedGrey = Color(0xFF64748B)
 
 /**
  * One area of the day as a tile: its icon in the section's color, its name,
@@ -1725,6 +1763,7 @@ private fun HomeTile(
         TileState.DONE -> TileGreen.copy(alpha = 0.10f) to TileGreen.copy(alpha = 0.45f)
         TileState.OVERDUE -> TileRed.copy(alpha = 0.06f) to TileRed.copy(alpha = 0.40f)
         TileState.ACTION -> TileAmber.copy(alpha = 0.06f) to TileAmber.copy(alpha = 0.45f)
+        TileState.PAUSED -> TilePausedGrey.copy(alpha = 0.10f) to TilePausedGrey.copy(alpha = 0.35f)
         TileState.NORMAL -> Color.Transparent to MaterialTheme.colorScheme.outlineVariant
     }
     Column(
@@ -1743,7 +1782,12 @@ private fun HomeTile(
                 Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(section.color.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(section.icon, contentDescription = null, tint = section.color, modifier = Modifier.size(17.dp))
+                Icon(
+                    section.icon,
+                    contentDescription = null,
+                    tint = if (state == TileState.PAUSED) section.color.copy(alpha = 0.5f) else section.color,
+                    modifier = Modifier.size(17.dp),
+                )
             }
             Text(
                 label,
@@ -1759,6 +1803,10 @@ private fun HomeTile(
                     Modifier.size(22.dp).clip(CircleShape).background(TileGreen),
                     contentAlignment = Alignment.Center,
                 ) { Icon(KairosIcons.Check, contentDescription = "Done", tint = Color.White, modifier = Modifier.size(14.dp)) }
+                state == TileState.PAUSED -> Box(
+                    Modifier.size(22.dp).clip(CircleShape).background(TilePausedGrey),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(KairosIcons.Pause, contentDescription = "Paused", tint = Color.White, modifier = Modifier.size(13.dp)) }
                 (state == TileState.OVERDUE || state == TileState.ACTION) && badge != null -> Text(
                     badge,
                     style = MaterialTheme.typography.labelSmall,
@@ -1999,7 +2047,7 @@ private fun TasksHomeTile(
     modifier: Modifier = Modifier,
 ) {
     data class TaskTileLine(val id: String, val title: String, val dueISO: String, val dueMinute: Int?, val done: Boolean, val late: Boolean)
-    val shown = 3
+    val shown = 2
     val now = (late + today).map { t ->
         val done = t.status == "COMPLETE"
         TaskTileLine(
@@ -2021,11 +2069,11 @@ private fun TasksHomeTile(
             late = false,
         )
     }
-    // Sized like the Workouts tile (0.608.1): three lines fit; past that, two
-    // and "+N more", each a small dot, the title and when it's due.
+    // Sized like the Workouts tile (0.608.1): two tasks, then "+N more"
+    // (0.609.0), each a small dot, the title and when it's due.
     val all = now + ahead
     val total = now.size + upcomingTotal.coerceAtLeast(ahead.size)
-    val shownLines = if (total > shown) all.take(shown - 1) else all.take(shown)
+    val shownLines = all.take(shown)
     val more = total - shownLines.size
     val lateCount = now.count { it.late }
     val allDone = lateCount == 0 && today.isNotEmpty() && today.all { it.status == "COMPLETE" }

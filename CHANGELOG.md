@@ -1,4 +1,10 @@
 # Changelog
+## 0.609.0
+
+- Home: the Tasks tile shows two tasks, then "+N more", so it's never taller than the tile beside it.
+- Chores tile: an up-for-grabs chore sits in an amber box with a hand and "Up for grabs".
+- Workouts paused: the tile stays, grey with a pause badge, saying until when and why. Needs server 0.841.
+
 ## 0.608.1
 
 - Home: the Tasks tile is the same size as the others and looks like the Workouts tile: small dots, the same spacing, three lines at most (two and "+N more" past that).

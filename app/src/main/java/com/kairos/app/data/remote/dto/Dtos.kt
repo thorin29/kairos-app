@@ -168,6 +168,8 @@ data class DashboardDto(
     // ---- Tasks tile (0.607, server 0.839), appended ----
     val upcomingTasks: List<UpcomingTileTaskDto> = emptyList(),
     val upcomingTaskCount: Int = 0,
+    // ---- Paused workouts tile (0.609.0, server 0.841), appended ----
+    val workoutPause: WorkoutPauseTileDto? = null,
     // ---- Action items (0.606, server 0.838), appended ----
     val classPrompts: List<ClassPromptDto> = emptyList(),
     val shoppingTrips: List<ShoppingTripDto> = emptyList(),
@@ -359,6 +361,13 @@ data class TaskDto(
     val test: TaskTestDto? = null,
     /** Due time, minutes after midnight (server 0.839); null = any time that day. */
     val dueMinute: Int? = null,
+)
+
+/** A paused workout day, for the grey Workouts tile (server 0.841). */
+@Serializable
+data class WorkoutPauseTileDto(
+    val title: String = "",
+    val note: String? = null,
 )
 
 /** A task due after today, for the Tasks tile (server 0.839). */
