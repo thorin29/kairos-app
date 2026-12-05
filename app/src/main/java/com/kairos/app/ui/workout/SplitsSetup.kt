@@ -50,8 +50,8 @@ import com.kairos.app.ui.nav.KairosIcons
 import kotlinx.coroutines.launch
 
 /*
- * Stretching on the plan page (0.611): Goalie splits and, from 0.612,
- * General stretching, set up like the web's (server 0.843 / 0.844). What
+ * Part setups on Your plan (0.611): Goalie splits, General stretching (0.612)
+ * and, from 0.613, every part (server 0.845), set up like the web's. What
  * it is, then where it fits: Kairos reads the week (lifting days, rest days,
  * hockey) and proposes a role per day with the reason; any day can be changed
  * before saving.
@@ -106,24 +106,99 @@ private fun stretchSpec(splits: Boolean) = PartSpec(
     summary = { r -> "${r.count { it == "on" }} days · about ${r.count { it == "on" } * 10} min a week" },
 )
 
+/** The other parts' setups (server 0.845), "on" / "off" per day. */
+private fun onOffSpec(kind: String, label: String, intro: String, about: List<String>, minutes: Int) = PartSpec(
+    title = label,
+    intro = intro,
+    about = about + "Nothing else in your plan changes.",
+    roles = listOf("on", "off"),
+    label = mapOf("on" to label, "off" to "Off"),
+    minutes = mapOf("on" to minutes, "off" to 0),
+    summary = { r -> "${r.count { it == "on" }} day${if (r.count { it == "on" } == 1) "" else "s"} · about ${r.count { it == "on" } * minutes} min a week" },
+)
+
+private fun specFor(kind: String, splits: Boolean): PartSpec = when (kind) {
+    "splits" -> SPLITS_SPEC
+    "stretch" -> stretchSpec(splits = splits)
+    "core" -> onOffSpec(
+        kind = kind,
+        label = "Core",
+        intro = "Core workouts that rotate week to week: bracing, anti-rotation, side planks, carries and leg raises.",
+        about = listOf("Twice a week, spread out, after that day's workout. The first core day of the month starts with a plank test."),
+        minutes = 15,
+    )
+    "arms" -> onOffSpec(
+        kind = kind,
+        label = "Arms",
+        intro = "Arm workouts that rotate week to week: curls, presses and extensions.",
+        about = listOf("Once a week, on a day without pressing or pulling, so your arms are fresh."),
+        minutes = 20,
+    )
+    "iso" -> onOffSpec(
+        kind = kind,
+        label = "Isometric",
+        intro = "Holds that rotate week to week: wall sits, split squat holds, push-up holds and hangs.",
+        about = listOf("Once a week, away from leg days. The first one of the month starts with three max holds."),
+        minutes = 15,
+    )
+    "cardio" -> onOffSpec(
+        kind = kind,
+        label = "Cardio",
+        intro = "A cardio day: a row, run, ruck, bike or walk all count.",
+        about = listOf("Twice a week, not on a leg day or the day before one, and not on hockey days: hockey is cardio too."),
+        minutes = 30,
+    )
+    else -> onOffSpec(
+        kind = kind,
+        label = "Conditioning",
+        intro = "A HIIT or CrossFit-style workout, picked on the day or ahead.",
+        about = listOf("Once a week, away from leg days and the day before hockey."),
+        minutes = 20,
+    )
+}
+
+private val PART_COLORS = mapOf(
+    "program" to Color(0xFF1D4ED8),
+    "core" to Color(0xFFEA580C),
+    "arms" to Color(0xFFDB2777),
+    "iso" to Color(0xFF0891B2),
+    "endurance" to Color(0xFF0D9488),
+    "carry" to Color(0xFF92400E),
+    "cardio" to Color(0xFF16A34A),
+    "conditioning" to Color(0xFFDC2626),
+    "splits" to SplitsPurple,
+    "stretch" to StretchLilac,
+    "mobility" to Color(0xFF9AA3AD),
+    "stretching" to Color(0xFFC4B5FD),
+)
+private fun partColor(key: String) = PART_COLORS[if (key.startsWith("program:")) "program" else key] ?: SplitsGrey
+private val EDITABLE = setOf("core", "arms", "iso", "cardio", "conditioning", "splits", "stretch")
+
+/*
+ * Your plan's parts (0.613, server 0.845): what the plan is made of, each
+ * with its days. Change opens a part's "where it fits" and nothing else in
+ * the plan moves; "+ Add a part" offers the ones not in the plan.
+ */
 @Composable
-internal fun SplitsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int = 0, openStretchKey: Int = 0) {
+internal fun PlanPartsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int = 0, openStretchKey: Int = 0) {
     val container = rememberContainer()
-    var setup by remember { mutableStateOf<SplitsSetupDto?>(null) }
-    var general by remember { mutableStateOf<SplitsSetupDto?>(null) }
-    var open by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    var parts by remember { mutableStateOf<com.kairos.app.data.remote.dto.PlanPartsDto?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var open by remember { mutableStateOf<Pair<String, SplitsSetupDto>?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
     LaunchedEffect(refreshKey, reloadKey) {
-        setup = runCatching { container.sessionRepository.splitsSetup() }.getOrNull() ?: setup
-        general = runCatching { container.sessionRepository.stretchSetup() }.getOrNull() ?: general
+        parts = runCatching { container.sessionRepository.planParts() }.getOrNull() ?: parts
     }
-    LaunchedEffect(openKey) { if (openKey > 0) open = "splits" }
-    LaunchedEffect(openStretchKey) { if (openStretchKey > 0) open = "general" }
-    val s = setup
-    val g = general
-    val longs = s?.days?.filter { it.role == "long" }?.map { DAY_FULL[it.dow].take(3) }.orEmpty()
-    val practice = s?.days?.count { it.role == "short" || it.role == "middle" } ?: 0
-    val stretchDays = g?.days?.filter { it.role == "on" }?.map { DAY_FULL[it.dow].take(3) }.orEmpty()
+    fun openPart(kind: String) {
+        adding = false
+        scope.launch {
+            runCatching { container.sessionRepository.partSetup(kind = kind) }.onSuccess { open = kind to it }
+        }
+    }
+    LaunchedEffect(openKey) { if (openKey > 0) openPart(kind = "splits") }
+    LaunchedEffect(openStretchKey) { if (openStretchKey > 0) openPart(kind = "stretch") }
+    val p = parts
     Column(
         Modifier
             .fillMaxWidth()
@@ -133,70 +208,69 @@ internal fun SplitsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int = 0
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "STRETCHING",
+            "PARTS",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PartRow(
-            color = SplitsPurple,
-            name = "Goalie splits",
-            line = if (s?.active == true) {
-                "Long on ${longs.joinToString(" and ").ifEmpty { "no days" }} · practice $practice day${if (practice == 1) "" else "s"}"
-            } else {
-                "Middle and front splits with the hip work around them, a little most days."
-            },
-            action = if (s?.active == true) "Change" else "Set up",
-            enabled = s != null,
-            onAction = { open = "splits" },
-        )
-        PartRow(
-            color = StretchLilac,
-            name = "General stretching",
-            line = if (g?.active == true) {
-                "${stretchDays.joinToString(", ")} · 10 min after your workout"
-            } else {
-                "Ten-minute routines for the rest of the body: shoulders, back, hamstrings, calves."
-            },
-            action = if (g?.active == true) "Change" else "Set up",
-            enabled = g != null,
-            onAction = { open = "general" },
-        )
+        if (p != null && p.parts.isEmpty()) {
+            Text("Nothing in your plan yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        p?.parts?.forEach { part ->
+            PartRow(
+                color = partColor(key = part.key),
+                name = part.label,
+                line = part.line,
+                action = if (part.editable && part.key in EDITABLE) "Change" else null,
+                onAction = { openPart(kind = part.key) },
+            )
+        }
+        if (p != null && p.addable.isNotEmpty()) {
+            OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("+ Add a part", color = SplitsPurple, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
-    val saved = {
-        open = null
-        reloadKey++
-        onChanged()
+    if (adding && p != null) {
+        Dialog(onDismissRequest = { adding = false }) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Add a part", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    p.addable.forEach { a ->
+                        Box(Modifier.fillMaxWidth().clickable { openPart(kind = a.key) }.padding(vertical = 6.dp)) {
+                            PartRow(color = partColor(key = a.key), name = a.label, line = a.line, action = null, onAction = {})
+                        }
+                    }
+                    TextButton(onClick = { adding = false }, modifier = Modifier.align(Alignment.End)) { Text("Close") }
+                }
+            }
+        }
     }
-    if (open == "splits" && s != null) {
+    val o = open
+    if (o != null) {
         PartSetupDialog(
-            spec = SPLITS_SPEC,
-            setup = s,
+            spec = specFor(kind = o.first, splits = p?.parts?.any { it.key == "splits" } == true),
+            setup = o.second,
             onDismiss = { open = null },
-            onSave = { container.sessionRepository.saveSplits(it) },
-            onSaved = saved,
-        )
-    }
-    if (open == "general" && g != null) {
-        PartSetupDialog(
-            spec = stretchSpec(splits = s?.active == true),
-            setup = g,
-            onDismiss = { open = null },
-            onSave = { container.sessionRepository.saveStretch(it) },
-            onSaved = saved,
+            onSave = { container.sessionRepository.savePart(kind = o.first, roles = it) },
+            onSaved = {
+                open = null
+                reloadKey++
+                onChanged()
+            },
         )
     }
 }
 
 @Composable
-private fun PartRow(color: Color, name: String, line: String, action: String, enabled: Boolean, onAction: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
-        Box(Modifier.padding(top = 7.dp).size(8.dp).clip(CircleShape).background(color))
+private fun PartRow(color: Color, name: String, line: String, action: String?, onAction: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(width = 6.dp, height = 36.dp).clip(RoundedCornerShape(3.dp)).background(color))
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        TextButton(onClick = onAction, enabled = enabled) { Text(action) }
+        if (action != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
 

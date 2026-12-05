@@ -1,4 +1,9 @@
 # Changelog
+## 0.613.0
+
+- Your plan: the Stretching card is now Parts, listing what your plan is made of with each part's days. Change opens a part's "where it fits"; nothing else in the plan moves.
+- + Add a part: Core, Arms, Isometric, Cardio, Conditioning, General stretching or Goalie splits, with Kairos's suggested days and the reason. Needs server 0.845.
+
 ## 0.612.0
 
 - General stretching: Your plan → Stretching now has a second row. Ten-minute routines that rotate through the body, on the days Kairos suggests (two beside Goalie splits, three on their own). On a splits day they leave the hips alone. Needs server 0.844.

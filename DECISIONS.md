@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Your plan's parts (0.613.0)
+
+- `PlanPartsCard` replaces the Stretching card (GET workouts/parts, server
+  0.845). Every part's setup goes through workouts/parts/{kind} with the
+  splits DTOs; `specFor` gives each kind its words, roles and minutes, and
+  `PartSetupDialog` is shared. Tapping a splits or stretching day in the
+  week still opens that part's setup (`openKey`, `openStretchKey`).
+
 ## 2026-12 — General stretching setup (0.612.0)
 
 - The Stretching card shows two parts, Goalie splits and General

@@ -2261,6 +2261,30 @@ data class SplitsDayDto(
 @Serializable
 data class SaveSplitsRequest(val roles: List<String>)
 
+/** Your plan's parts (server 0.845): what the plan is made of, and what
+ *  "+ Add a part" offers. */
+@Serializable
+data class PlanPartsDto(
+    val parts: List<PlanPartDto> = emptyList(),
+    val addable: List<AddablePartDto> = emptyList(),
+)
+
+@Serializable
+data class PlanPartDto(
+    val key: String = "",
+    val label: String = "",
+    val days: List<Int> = emptyList(),
+    val line: String = "",
+    val editable: Boolean = false,
+)
+
+@Serializable
+data class AddablePartDto(
+    val key: String = "",
+    val label: String = "",
+    val line: String = "",
+)
+
 @Serializable
 data class SetCoreDayRequest(
     val plannedWorkoutId: String? = null,

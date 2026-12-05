@@ -914,6 +914,19 @@ class SessionRepository(
         runAuthed { requireService().saveStretch(com.kairos.app.data.remote.dto.SaveSplitsRequest(roles = roles)) }
     }
 
+    /** Your plan's parts (server 0.845). */
+    suspend fun planParts(): com.kairos.app.data.remote.dto.PlanPartsDto =
+        runAuthed { requireService().planParts() }
+
+    /** A part's "where it fits" (server 0.845): its days, or Kairos's proposal. */
+    suspend fun partSetup(kind: String): com.kairos.app.data.remote.dto.SplitsSetupDto =
+        runAuthed { requireService().partSetup(kind = kind) }
+
+    /** Put a part in the plan (Sunday first); all "off" takes it out. */
+    suspend fun savePart(kind: String, roles: List<String>) {
+        runAuthed { requireService().savePart(kind = kind, body = com.kairos.app.data.remote.dto.SaveSplitsRequest(roles = roles)) }
+    }
+
     /** Make a Core day on `day`, or change `plannedWorkoutId`'s rotation (server 0.637+). */
     suspend fun setCoreDay(plannedWorkoutId: String?, day: Int?, rotation: List<String>, test: Boolean, kind: String = "core"): String =
         runAuthed {
@@ -1579,6 +1592,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 714
+        const val CLIENT_BUILD = 715
     }
 }

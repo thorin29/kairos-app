@@ -244,9 +244,9 @@ fun EditPlanScreen(
                             EveryDayOrder(order = orders.everyDay, onSave = { vm.saveOrder(day = null, order = it) })
                         }
                     }
-                    // Stretching (0.611): Goalie splits and General stretching, set up for the whole week.
-                    item(key = "splits") {
-                        SplitsCard(refreshKey = refreshKey, onChanged = { vm.reload() }, openKey = splitsOpen, openStretchKey = stretchOpen)
+                    // Parts (0.613): what the plan is made of, each changed on its own.
+                    item(key = "parts") {
+                        PlanPartsCard(refreshKey = refreshKey, onChanged = { vm.reload() }, openKey = splitsOpen, openStretchKey = stretchOpen)
                     }
                     items(ui.days, key = { it.day }) { d ->
                         DayCard(
