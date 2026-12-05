@@ -1,4 +1,10 @@
 # Changelog
+## 0.620.0
+
+- Family reward events show a gold trophy in the calendar, agenda, Home schedule and event details.
+- Summary: a gold count of family rewards done on the Family goal card.
+- Home schedule and agenda: an event for the whole family says Everyone instead of listing each name. Needs server 0.852.
+
 ## 0.619.0
 
 - Family reward: Pick, Plan it and We did it moved to the parents' Action items (a row that opens the goal page). The Home card shows only where things stand.

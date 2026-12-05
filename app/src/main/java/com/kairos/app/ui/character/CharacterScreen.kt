@@ -182,6 +182,19 @@ internal fun FamilyGoalCard(goal: FamilyGoalDto, onClick: () -> Unit) {
             if (goal.kids != null) {
                 Text(goal.kids, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            // v0.620: family rewards done, as a gold count pill.
+            if (goal.rewardsDone > 0) {
+                Text(
+                    "\uD83C\uDFC6 ${goal.rewardsDone}",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF7A5600),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFFFDF3D6))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
         }
     }
 }

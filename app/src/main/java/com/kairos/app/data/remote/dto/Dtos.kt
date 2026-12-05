@@ -288,6 +288,10 @@ data class ScheduleItemDto(
     val notes: String? = null,
     val didNotAttend: Boolean = false,
     val attendees: List<AttendeeDto> = emptyList(),
+    /** A family reward's event: gold trophy (server 0.852+). */
+    val reward: Boolean = false,
+    /** Covers the whole household: show "Everyone" (server 0.852+). */
+    val everyone: Boolean = false,
 )
 
 @Serializable
@@ -3090,6 +3094,10 @@ data class CalEventDto(
     val background: Boolean = false,
     /** A work feed's own title when `title` is the feed's name (server 0.788+). */
     val feedTitle: String? = null,
+    /** A family reward's event: gold trophy (server 0.852+). */
+    val reward: Boolean = false,
+    /** Covers the whole household: show "Everyone" (server 0.852+). */
+    val everyone: Boolean = false,
 )
 
 @Serializable
@@ -3647,7 +3655,12 @@ data class CharCompanionDto(
 )
 
 @Serializable
-data class FamilyGoalDto(val text: String = "", val kids: String? = null)
+data class FamilyGoalDto(
+    val text: String = "",
+    val kids: String? = null,
+    /** Family rewards done, for the gold count on Summary (server 0.852+). */
+    val rewardsDone: Int = 0,
+)
 
 @Serializable
 data class HatchRequest(val mode: String = "new")

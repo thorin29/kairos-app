@@ -1004,7 +1004,7 @@ private fun MonthChip(e: CalEventDto, onClick: () -> Unit) {
         ) {
             Box(Modifier.width(3.dp).height(14.dp).background(color))
             Text(
-                e.title,
+                com.kairos.app.ui.common.rewardTitle(e.title, e.reward),
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1017,7 +1017,7 @@ private fun MonthChip(e: CalEventDto, onClick: () -> Unit) {
                 .clickable { onClick() }.padding(horizontal = 4.dp, vertical = 1.dp),
         ) {
             Text(
-                e.title,
+                com.kairos.app.ui.common.rewardTitle(e.title, e.reward),
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,
                 maxLines = 1,
@@ -1128,15 +1128,15 @@ private fun EventRow(e: CalEventDto, onClick: () -> Unit) {
             Box(Modifier.width(4.dp).height(40.dp).clip(RoundedCornerShape(2.dp)).background(parseColor(e.color)))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(e.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(com.kairos.app.ui.common.rewardTitle(e.title, e.reward), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 buildEventSecondary(e)?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.width(8.dp))
             AttendeesColumn(
-                attendees = e.attendees,
-                fallbackLabel = e.whoLabel,
+                attendees = com.kairos.app.ui.common.everyoneAttendees(e.attendees, e.everyone),
+                fallbackLabel = if (e.everyone) "Everyone" else e.whoLabel,
                 modifier = Modifier.widthIn(max = 120.dp),
             )
         }
@@ -1628,7 +1628,7 @@ private fun EventDetailScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Box(Modifier.width(5.dp).height(64.dp).clip(RoundedCornerShape(3.dp)).background(parseColor(event.color)))
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(event.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                        Text(com.kairos.app.ui.common.rewardTitle(event.title, event.reward), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                         Text(dayHeading(event.dayISO), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             if (event.allDay) "All day" else rangeLabel(event.startMin, event.endMin),

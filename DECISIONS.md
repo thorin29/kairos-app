@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Reward trophy, rewards done, Everyone (0.620.0)
+
+- `ScheduleItemDto` and `CalEventDto` add `reward` and `everyone` (server
+  0.852). `rewardTitle` (ui/common/Attendance.kt) puts the trophy emoji in
+  front of a reward's title, so text-only chips show it too.
+  `everyoneAttendees` drops the name list (falls back to "Everyone") unless
+  someone has an attendance mark. The detail dialogs still list every name.
+- `FamilyGoalDto.rewardsDone` drives a gold count pill on Summary's Family
+  goal card (option B; the owner picked it over a trophy shelf or a separate
+  card).
+
 ## 2026-12 — Reward in Action items; Rebuild (0.619.0)
 
 - `DashboardDto.familyReward` (server 0.851) adds an Action items row that

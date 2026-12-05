@@ -216,7 +216,7 @@ private fun AllDayChip(e: CalEventDto, onClick: () -> Unit) {
             .clickable { onClick() }.padding(horizontal = 5.dp, vertical = 2.dp),
     ) {
         Text(
-            e.title,
+            com.kairos.app.ui.common.rewardTitle(e.title, e.reward),
             style = MaterialTheme.typography.labelSmall,
             color = Color.White,
             maxLines = 1,
@@ -296,7 +296,7 @@ private fun DayColumn(
             ) {
                 Column {
                     Text(
-                        e.title,
+                        com.kairos.app.ui.common.rewardTitle(e.title, e.reward),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = if (compact) 10.sp else 11.sp, lineHeight = 12.sp),
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                         color = ink,
@@ -330,7 +330,7 @@ private fun DayColumn(
             ) {
               Column {
                 Text(
-                    e.title,
+                    com.kairos.app.ui.common.rewardTitle(e.title, e.reward),
                     style = if (compact) {
                         MaterialTheme.typography.labelSmall.copy(
                             fontSize = 10.sp,

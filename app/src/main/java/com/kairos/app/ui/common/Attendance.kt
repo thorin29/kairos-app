@@ -89,3 +89,12 @@ private fun Modifier.baselineAtBottom(): Modifier = layout { measurable, constra
         placeable.place(0, 0)
     }
 }
+
+/** v0.620: a family reward's event title leads with a gold trophy. */
+fun rewardTitle(title: String, reward: Boolean): String =
+    if (reward) "\uD83C\uDFC6 $title" else title
+
+/** v0.620: a whole-household event shows "Everyone" instead of each name,
+ *  unless someone has an attendance mark. */
+fun everyoneAttendees(attendees: List<AttendeeDto>, everyone: Boolean): List<AttendeeDto> =
+    if (everyone && attendees.none { it.state.isNotBlank() }) emptyList() else attendees

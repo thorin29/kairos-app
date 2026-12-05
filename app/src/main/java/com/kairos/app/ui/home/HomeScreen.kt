@@ -489,7 +489,7 @@ private fun ScheduleDetailDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(4.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(parseScheduleColor(ev.color)))
                 Spacer(Modifier.width(8.dp))
-                Text(ev.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(com.kairos.app.ui.common.rewardTitle(ev.title, ev.reward), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 DetailLine("When", if (ev.allDay) "All day" else ev.timeLabel)
@@ -2375,7 +2375,7 @@ private fun ScheduleRow(ev: com.kairos.app.data.remote.dto.ScheduleItemDto, onCl
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(ev.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(com.kairos.app.ui.common.rewardTitle(ev.title, ev.reward), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildString {
                 append(if (ev.allDay) "All day" else ev.timeLabel)
                 if (!ev.location.isNullOrBlank()) append(" \u00b7 ${ev.location}")
@@ -2384,8 +2384,8 @@ private fun ScheduleRow(ev: com.kairos.app.data.remote.dto.ScheduleItemDto, onCl
         }
         Spacer(Modifier.width(8.dp))
         AttendeesColumn(
-            attendees = ev.attendees,
-            fallbackLabel = ev.ownerName,
+            attendees = com.kairos.app.ui.common.everyoneAttendees(ev.attendees, ev.everyone),
+            fallbackLabel = if (ev.everyone) "Everyone" else ev.ownerName,
             modifier = Modifier.widthIn(max = 130.dp),
         )
     }
