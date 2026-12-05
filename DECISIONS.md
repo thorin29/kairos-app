@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Goalie splits setup (0.611.0)
+
+- SplitsCard on Your plan (above the days) opens a full-screen setup: what
+  it is, then where it fits (GET/POST workouts/splits, server 0.843), a role
+  chip row per weekday with Kairos's reason. Tapping a splits day's rotation
+  line opens the same setup instead of the rotation picker, since its days
+  are set as a week. rotationWord knows "splits".
+
 ## 2026-12 — Chores page round checks, Your turn card (0.610.0)
 
 - CheckRow gained `count`/`countColor` (always open, badge color from

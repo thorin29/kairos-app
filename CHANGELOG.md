@@ -1,4 +1,8 @@
 # Changelog
+## 0.611.0
+
+- Goalie splits: Your plan → Stretching → Set up. Kairos proposes a role for each day of your week (two long sessions, practice on most other days, rest days off) with the reason, and you can change any day. Its sessions log like Core or Isometric. Needs server 0.843.
+
 ## 0.610.0
 
 - Chores page: round checks on every row. Always-open chores show today's count inside the circle, in their badge's color.

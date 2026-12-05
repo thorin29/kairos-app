@@ -81,6 +81,8 @@ fun EditPlanScreen(
     var addingDay by remember { mutableStateOf<Int?>(null) }
     // A Core day whose rotation is being changed (v0.444).
     var editingCore by remember { mutableStateOf<com.kairos.app.data.remote.dto.PlanWorkoutDto?>(null) }
+    // Goalie splits (0.611): tapping one of its days opens its setup.
+    var splitsOpen by remember { mutableStateOf(0) }
     val coreActions = remember(vm) {
         object : CoreActions {
             override fun save(
@@ -240,6 +242,10 @@ fun EditPlanScreen(
                             EveryDayOrder(order = orders.everyDay, onSave = { vm.saveOrder(day = null, order = it) })
                         }
                     }
+                    // Stretching (0.611): Goalie splits, set up for the whole week.
+                    item(key = "splits") {
+                        SplitsCard(refreshKey = refreshKey, onChanged = { vm.reload() }, openKey = splitsOpen)
+                    }
                     items(ui.days, key = { it.day }) { d ->
                         DayCard(
                             order = ui.orders?.let { o -> o.days[d.day.toString()] },
@@ -281,7 +287,13 @@ fun EditPlanScreen(
                 )
             }
             val ec = editingCore
-            if (ec != null && opts != null) {
+            if (ec != null && ec.core?.kind == "splits") {
+                // A splits day is changed for the whole week.
+                androidx.compose.runtime.LaunchedEffect(ec.id) {
+                    splitsOpen++
+                    editingCore = null
+                }
+            } else if (ec != null && opts != null) {
                 CoreRotationDialog(
                     w = ec,
                     workouts = when (ec.core?.kind) {

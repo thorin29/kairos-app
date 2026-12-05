@@ -341,6 +341,13 @@ interface ApiService {
     @POST("workouts/warmups/delete")
     suspend fun deleteWarmupRoutine(@Body body: com.kairos.app.data.remote.dto.SharedPlanIdRequest): Response<WorkoutAckDto>
 
+    /** Goalie splits (server 0.843): the proposal or the current roles. */
+    @GET("workouts/splits")
+    suspend fun splitsSetup(): Response<com.kairos.app.data.remote.dto.SplitsSetupDto>
+
+    @POST("workouts/splits")
+    suspend fun saveSplits(@Body body: com.kairos.app.data.remote.dto.SaveSplitsRequest): Response<WorkoutAckDto>
+
     @POST("workouts/plan/core")
     suspend fun setCoreDay(@Body body: com.kairos.app.data.remote.dto.SetCoreDayRequest): Response<com.kairos.app.data.remote.dto.SaveWarmupDto>
 

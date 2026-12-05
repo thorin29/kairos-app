@@ -896,6 +896,15 @@ class SessionRepository(
     suspend fun deleteWarmupRoutine(id: String): WorkoutAckDto =
         runAuthed { requireService().deleteWarmupRoutine(com.kairos.app.data.remote.dto.SharedPlanIdRequest(id = id)) }
 
+    /** Goalie splits (server 0.843): Kairos's proposal, or the roles in place. */
+    suspend fun splitsSetup(): com.kairos.app.data.remote.dto.SplitsSetupDto =
+        runAuthed { requireService().splitsSetup() }
+
+    /** Put Goalie splits in the plan (Sunday first); all "off" takes it out. */
+    suspend fun saveSplits(roles: List<String>) {
+        runAuthed { requireService().saveSplits(com.kairos.app.data.remote.dto.SaveSplitsRequest(roles = roles)) }
+    }
+
     /** Make a Core day on `day`, or change `plannedWorkoutId`'s rotation (server 0.637+). */
     suspend fun setCoreDay(plannedWorkoutId: String?, day: Int?, rotation: List<String>, test: Boolean, kind: String = "core"): String =
         runAuthed {
@@ -1561,6 +1570,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 712
+        const val CLIENT_BUILD = 713
     }
 }

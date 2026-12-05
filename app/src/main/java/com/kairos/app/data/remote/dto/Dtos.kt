@@ -2240,6 +2240,26 @@ data class CoreMoveDto(
 @Serializable
 data class CoreWorkoutsDto(val workouts: List<CoreWorkoutDto> = emptyList())
 
+/** Goalie splits (server 0.843): a role per weekday (Sunday first) with the
+ *  reason for Kairos's proposal and what else is on the day. */
+@Serializable
+data class SplitsSetupDto(
+    val days: List<SplitsDayDto> = emptyList(),
+    val active: Boolean = false,
+    val lookedAt: String = "",
+)
+
+@Serializable
+data class SplitsDayDto(
+    val dow: Int = 0,
+    val role: String = "off",
+    val why: String = "",
+    val holds: String = "",
+)
+
+@Serializable
+data class SaveSplitsRequest(val roles: List<String>)
+
 @Serializable
 data class SetCoreDayRequest(
     val plannedWorkoutId: String? = null,
