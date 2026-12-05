@@ -91,16 +91,16 @@ private val SPLITS_SPEC = PartSpec(
     intro = "Middle and front splits, with the stretches and strength that support them and your butterfly.",
     about = listOf(
         "Long sessions (30 min), twice a week: contract-relax at your deepest point, then Cossack squats, Copenhagen work, horse stance and active hip rotation.",
-        "Practice (8–10 min) on most other days, after that day's workout: just the split positions. Regular practice moves the needle more than long sessions.",
-        "Hockey on your calendar moves a long session: that day is practice, and the long one goes to a free day that week.",
+        "Split holds (8–10 min) on most other days, after that day's workout: just the split positions held. Doing it most days moves the needle more than long sessions.",
+        "Hockey on your calendar moves a long session: that day is split holds, and the long one goes to a free day that week.",
         "Holds and reps are ranges. Reach the top on every set, then go a little deeper or heavier, like lifting.",
         "Go to a strong stretch, not pain. A pinch at the front of the hip means back off; rotation is never forced.",
     ),
     roles = listOf("long", "short", "middle", "off"),
-    label = mapOf("long" to "Long", "short" to "Practice", "middle" to "Middle only", "off" to "Off"),
+    label = mapOf("long" to "Long", "short" to "Split holds", "middle" to "Middle only", "off" to "Off"),
     minutes = mapOf("long" to 30, "short" to 10, "middle" to 8, "off" to 0),
     summary = { r ->
-        "${r.count { it != "off" }} days of practice · ${r.count { it == "long" }} long · about ${r.sumOf { mapOf("long" to 30, "short" to 10, "middle" to 8).getOrDefault(it, 0) }} min a week"
+        "${r.count { it != "off" }} days of splits · ${r.count { it == "long" }} long · about ${r.sumOf { mapOf("long" to 30, "short" to 10, "middle" to 8).getOrDefault(it, 0) }} min a week"
     },
 )
 

@@ -1,4 +1,8 @@
 # Changelog
+## 0.616.1
+
+- Goalie splits setup: the short session is called Split holds (was Practice). Session names on the day come from the server (0.848.1).
+
 ## 0.616.0
 
 - Saved plans: Export for AI makes the text to copy or share into an AI app; Import from AI takes its pasted answer and shows the notes, plan, parts, new movements and anything to check before Replace or Add. Needs server 0.848.

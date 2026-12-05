@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Split holds (0.616.1)
+
+- The short Goalie splits role reads "Split holds" in the setup (owner's
+  pick; "Practice" read like hockey practice). The day's names come from the
+  server.
+
 ## 2026-12 — Export for / import from AI (0.616.0)
 
 - Two more rows in PlanFileActions ("ai-out", "ai-in"). The pack comes from
