@@ -570,6 +570,8 @@ data class ConditioningPlanDto(
     val today: String? = null,
     val last: String? = null,
     val best: ConditioningBestDto? = null,
+    /** The person's own best (server 0.849): Rx, or Scaled if never done Rx. */
+    val myBest: String? = null,
     val effort: String? = null,
     val hurt: String? = null,
     /** The Scaled version's movements, when it differs (server 0.617+). */
@@ -635,6 +637,8 @@ data class ConditioningChoiceDto(
     val last: String? = null,
     val lastDate: String? = null,
     val best: ConditioningBestDto? = null,
+    /** The person's own best (server 0.849). */
+    val myBest: String? = null,
 )
 
 @Serializable

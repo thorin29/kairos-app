@@ -97,7 +97,8 @@ internal fun ConditioningCard(
             val meta = listOfNotNull(
                 workout.today?.let { "Today: $it" },
                 workout.last?.let { "Your last: $it" },
-                workout.best?.let { "Household best: ${it.name} ${it.result}" },
+                // Your own best in the app (0.617.0); the household's is on the web.
+                workout.myBest?.let { "Your best: $it" },
             )
             if (meta.isNotEmpty()) {
                 Text(

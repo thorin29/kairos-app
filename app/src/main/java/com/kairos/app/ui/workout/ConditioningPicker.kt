@@ -84,7 +84,7 @@ private fun resultLabelFor(type: String): String = when (type) {
 
 private fun choiceMeta(c: ConditioningChoiceDto): List<String> = listOfNotNull(
     c.last?.let { "Your last: $it" },
-    c.best?.let { "Household best: ${it.name} ${it.result}" },
+    c.myBest?.let { "Your best: $it" },
 )
 
 /**

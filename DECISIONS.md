@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Your best on HIIT cards (0.617.0)
+
+- `myBest` on the conditioning and picker DTOs (server 0.849) replaces the
+  household best line in the app: owner wants each person's own best on
+  their phone; the household best stays on the web.
+
 ## 2026-12 — Split holds (0.616.1)
 
 - The short Goalie splits role reads "Split holds" in the setup (owner's

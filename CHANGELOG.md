@@ -1,4 +1,8 @@
 # Changelog
+## 0.617.0
+
+- HIIT and CrossFit cards and the workout picker show Your best next to Your last (the household best stays on the web). Needs server 0.849.
+
 ## 0.616.1
 
 - Goalie splits setup: the short session is called Split holds (was Practice). Session names on the day come from the server (0.848.1).
