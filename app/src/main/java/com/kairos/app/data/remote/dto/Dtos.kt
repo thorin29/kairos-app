@@ -175,6 +175,16 @@ data class DashboardDto(
     val shoppingTrips: List<ShoppingTripDto> = emptyList(),
     val rollover: RolloverDto? = null,
     val actionCount: Int = 0,
+    // ---- Family reward in Action items (0.619, server 0.851), appended ----
+    val familyReward: FamilyRewardItemDto? = null,
+)
+
+/** A family reward waiting on a parent: pick a tie, plan it, or say it happened. */
+@Serializable
+data class FamilyRewardItemDto(
+    val state: String = "",
+    val title: String = "",
+    val sub: String = "",
 )
 
 /** "After class": did you attend, and was work assigned. */
@@ -2295,6 +2305,16 @@ data class PlanPartDto(
 data class BuildSetupDto(
     val sports: List<Int> = emptyList(),
     val sportLine: String? = null,
+    /** The plan as it is (server 0.851), for rebuilding from it. */
+    val current: BuildCurrentDto? = null,
+)
+
+@Serializable
+data class BuildCurrentDto(
+    val program: BuildProgramDto? = null,
+    val days: List<Int> = emptyList(),
+    val counts: Map<String, Int> = emptyMap(),
+    val goalie: Boolean = false,
 )
 
 @Serializable
@@ -2306,6 +2326,9 @@ data class PlanBuildRequest(
     val sports: List<Int>,
     val counts: Map<String, Int> = emptyMap(),
     val program: String? = null,
+    /** Rebuilding (server 0.851): the running program's days, and clear first. */
+    val programDays: List<Int>? = null,
+    val rebuild: Boolean = false,
 )
 
 @Serializable

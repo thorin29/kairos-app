@@ -129,6 +129,10 @@ sealed interface Route {
     @Serializable
     data object ProgramsBuild : Route
 
+    /** Build my plan from the plan as it is (0.619), from Your plan. */
+    @Serializable
+    data object ProgramsRebuild : Route
+
     @Serializable
     data class WeightCalculator(
         val forLog: Boolean = false,

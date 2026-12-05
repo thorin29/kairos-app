@@ -1,4 +1,9 @@
 # Changelog
+## 0.619.0
+
+- Family reward: Pick, Plan it and We did it moved to the parents' Action items (a row that opens the goal page). The Home card shows only where things stand.
+- Your plan: Rebuild with Build my plan, starting from the plan you have. Needs server 0.851.
+
 ## 0.618.0
 
 - Bible → All books: an Old Testament / New Testament switch, one testament at a time, opening on the one you're still reading. The section bars come from the server (0.850 keeps a section full when only one of its books was read again).

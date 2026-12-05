@@ -65,6 +65,8 @@ fun EditPlanScreen(
     onEditProgram: (String?) -> Unit = {},
     /** Bumped when the program's setup saved, so the plan reloads. */
     refreshKey: Int = 0,
+    /** 0.619: Build my plan from the plan as it is. */
+    onRebuild: () -> Unit = {},
 ) {
     val container = rememberContainer()
     val vm: EditPlanViewModel = viewModel(
@@ -247,6 +249,11 @@ fun EditPlanScreen(
                     // Parts (0.613): what the plan is made of, each changed on its own.
                     item(key = "parts") {
                         PlanPartsCard(refreshKey = refreshKey, onChanged = { vm.reload() }, openKey = splitsOpen, openStretchKey = stretchOpen)
+                    }
+                    item(key = "rebuild") {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                            androidx.compose.material3.TextButton(onClick = onRebuild) { Text("Rebuild with Build my plan") }
+                        }
                     }
                     items(ui.days, key = { it.day }) { d ->
                         DayCard(

@@ -125,6 +125,8 @@ fun ProgramsScreen(
     startKey: String? = null,
     /** Build my plan (0.614): goals and days, then the program's setup, then the parts. */
     startBuilding: Boolean = false,
+    /** 0.619: Build my plan from the plan as it is (Your plan's Rebuild). */
+    rebuild: Boolean = false,
 ) {
     val container = rememberContainer()
     val session = container.sessionRepository
@@ -270,9 +272,13 @@ fun ProgramsScreen(
                 )
                 building -> BuildPlanContent(
                     busy = busy,
-                    onDone = { req, plan ->
+                    rebuild = rebuild,
+                    onDone = { req0, plan ->
+                        val req = if (rebuild) req0.copy(rebuild = true) else req0
                         val prog = plan.program
-                        if (prog != null) {
+                        // Rebuilding with the program that's running keeps it as it is.
+                        val same = rebuild && prog != null && req.programDays != null
+                        if (prog != null && !same) {
                             built = req to plan
                             building = false
                             useVersion = false

@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Reward in Action items; Rebuild (0.619.0)
+
+- `DashboardDto.familyReward` (server 0.851) adds an Action items row that
+  opens the goal page; FamilyGoalCard keeps only status and the Vote pill.
+- Your plan's "Rebuild with Build my plan" opens `Route.ProgramsRebuild`:
+  ProgramsScreen(startBuilding, rebuild). BuildPlanContent starts from
+  `BuildSetupDto.current`; requests carry `programDays` (same program) and
+  `rebuild`. The same program skips its setup; another runs it first.
+  Returning bumps Your plan's `planChanged` so it reloads.
+
 ## 2026-12 — All books by testament (0.618.0)
 
 - BooksPage shows one testament at a time behind a two-chip switch with

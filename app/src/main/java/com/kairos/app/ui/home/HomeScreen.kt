@@ -279,7 +279,7 @@ private fun DashboardContent(
                     listOf("BIBLE", "READING", "CHORE", "SCHOOL", "EXERCISE", "WORK", "APPOINTMENT", "OTHER")
                 // The areas as tiles (v0.566), two across, in the same order.
                 val tiles = mutableListOf<@Composable (Modifier) -> Unit>()
-                if (actionAsks(d).isNotEmpty() || d.shoppingTrips.isNotEmpty() || d.rollover != null ||
+                if (actionAsks(d).isNotEmpty() || d.shoppingTrips.isNotEmpty() || d.rollover != null || d.familyReward != null ||
                     (d.money?.let { it.pendingApprovals > 0 || it.rewardMonths > 0 } == true)
                 ) {
                     tiles.add { m ->
@@ -289,6 +289,7 @@ private fun DashboardContent(
                             onOpenMoney = onOpenMoney,
                             onOpenGroceries = onOpenGroceries,
                             modifier = m,
+                            onOpenCoop = onOpenCoop,
                         )
                     }
                 }
@@ -2509,9 +2510,9 @@ private fun ErrorState(message: String?, onRetry: () -> Unit) {
 
 /**
  * The family goal on the home screen: one state at a time (v0.605), as the
- * server's card says. A parent can mark a planned reward done right here; the
- * rule is enforced on the server too \u2014 this button is the convenience, not
- * the control. Everything else opens the goal page.
+ * server's card says. Since 0.619 it only shows where things stand: picking,
+ * planning and "We did it" are in the parents' Action items. It opens the
+ * goal page.
  */
 @Composable
 private fun FamilyGoalCard(
@@ -2540,9 +2541,8 @@ private fun FamilyGoalCard(
         "done" -> "Done" + (goal?.doneLabel?.let { " \u00b7 $it" } ?: "")
         else -> ""
     }
+    // Picking, planning and "We did it" are in the parents' Action items (0.619).
     val pill = when (card.state) {
-        "tie" -> if (c.isAdmin) "Pick" else null
-        "earned" -> if (c.isAdmin) "Plan it" else null
         "voting" -> if (c.homeNudge == "vote") "Vote" else null
         else -> null
     }
@@ -2630,17 +2630,6 @@ private fun FamilyGoalCard(
                 }
             }
 
-            if (card.state == "planned" && c.isAdmin && goal != null) {
-                Button(
-                    onClick = { onCheckOff(goal.id) },
-                    enabled = !busy,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981)),
-                ) {
-                    Icon(KairosIcons.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(if (busy) "Saving\u2026" else "We did it")
-                }
-            }
     }
 }
 
@@ -2682,10 +2671,13 @@ private fun ActionItemsTile(
     onOpenMoney: () -> Unit,
     onOpenGroceries: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The family reward (0.619): pick, plan or "We did it" on the goal page. */
+    onOpenCoop: () -> Unit = {},
 ) {
     val asks = actionAsks(d)
     val money = d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }
-    val total = asks.size + d.shoppingTrips.size + (if (money != null) 1 else 0) + (if (d.rollover != null) 1 else 0)
+    val total = asks.size + d.shoppingTrips.size + (if (money != null) 1 else 0) + (if (d.rollover != null) 1 else 0) +
+        (if (d.familyReward != null) 1 else 0)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val rows = mutableListOf<Triple<String, String, (() -> Unit)?>>()
     d.shoppingTrips.forEach { t -> rows += Triple("Shopping ${t.storeName}", "${t.got}/${t.total}", onOpenGroceries) }
@@ -2696,6 +2688,7 @@ private fun ActionItemsTile(
         }
         rows += Triple(title, askWhen(a, d.date)) { onAsk(a.key) }
     }
+    d.familyReward?.let { r -> rows += Triple(r.title, r.sub, onOpenCoop) }
     money?.let { m ->
         val parts = listOfNotNull(
             if (m.pendingApprovals > 0) "${m.pendingApprovals} to approve" else null,

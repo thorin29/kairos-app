@@ -76,7 +76,12 @@ private fun itemColor(kind: String) = ITEM_COLORS[kind] ?: Color(0xFF64748B)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun BuildPlanContent(busy: Boolean, onDone: (PlanBuildRequest, BuildPlanDto) -> Unit) {
+internal fun BuildPlanContent(
+    busy: Boolean,
+    onDone: (PlanBuildRequest, BuildPlanDto) -> Unit,
+    /** 0.619: start from the plan as it is (its days, program and parts). */
+    rebuild: Boolean = false,
+) {
     val container = rememberContainer()
     var step by remember { mutableStateOf(0) }
     val goals = remember { mutableStateListOf<String>() }
@@ -90,8 +95,21 @@ internal fun BuildPlanContent(busy: Boolean, onDone: (PlanBuildRequest, BuildPla
     var plan by remember { mutableStateOf<BuildPlanDto?>(null) }
     var loading by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        calendar = runCatching { container.sessionRepository.buildSetup() }.getOrNull() ?: BuildSetupDto(sports = List(7) { 0 })
+        val s = runCatching { container.sessionRepository.buildSetup() }.getOrNull() ?: BuildSetupDto(sports = List(7) { 0 })
+        calendar = s
+        // Rebuilding: start from the plan as it is.
+        val cur = if (rebuild) s.current else null
+        if (cur != null) {
+            days.clear()
+            days.addAll((cur.days + (cur.program?.days ?: emptyList())).distinct().sorted())
+            counts.clear()
+            counts.putAll(cur.counts)
+            program = cur.program?.key ?: "none"
+            goalie = cur.goalie
+        }
     }
+    val cur = if (rebuild) calendar?.current else null
+    val curProgram = cur?.program
     fun request(): PlanBuildRequest {
         val cal = calendar
         val sports = if (cal?.sportLine != null) cal.sports else (0..6).map { if (it in sportDays) 1 else 0 }
@@ -103,6 +121,7 @@ internal fun BuildPlanContent(busy: Boolean, onDone: (PlanBuildRequest, BuildPla
             sports = sports,
             counts = counts.toMap(),
             program = program,
+            programDays = curProgram?.takeIf { it.key == program }?.days,
         )
     }
     val countsKey = counts.toMap().toString()
@@ -130,6 +149,13 @@ internal fun BuildPlanContent(busy: Boolean, onDone: (PlanBuildRequest, BuildPla
             )
             when (step) {
                 0 -> {
+                    if (rebuild) {
+                        Text(
+                            "Starts from your plan as it is: its days, program and parts. Your plan now is saved under Saved plans first.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     Text("What do you want from training? Pick up to 3.")
                     GOALS.chunked(2).forEach { pair ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -287,9 +313,17 @@ internal fun BuildPlanContent(busy: Boolean, onDone: (PlanBuildRequest, BuildPla
                         bits.joinToString(" · ") + " · ${p.restDays.size} day${if (p.restDays.size == 1) "" else "s"} off",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    p.program?.let {
+                    p.program?.takeIf { it.key != curProgram?.key }?.let {
                         Text(
                             "Next you pick ${it.name}'s lifts and starting weights; then everything goes in your plan.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (rebuild) {
+                        Text(
+                            (if (curProgram != null && p.program?.key == curProgram.key) "${curProgram.name} carries on as it is. " else "") +
+                                "Everything else in your plan is replaced by this week; warm-ups stay.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -308,7 +342,8 @@ internal fun BuildPlanContent(busy: Boolean, onDone: (PlanBuildRequest, BuildPla
             ProgramPill(
                 label = when {
                     step < 3 -> "Next"
-                    p?.program != null -> "Next: set up ${p.program.name}"
+                    p?.program != null && p.program.key != curProgram?.key -> "Next: set up ${p.program.name}"
+                    rebuild -> "Rebuild my plan"
                     else -> "Start"
                 },
                 filled = true,

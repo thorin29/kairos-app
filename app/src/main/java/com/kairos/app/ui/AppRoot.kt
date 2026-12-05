@@ -810,6 +810,22 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         },
                     )
                 }
+                composable<Route.ProgramsRebuild> {
+                    // Back on Your plan, which reloads with the new plan.
+                    val rebuilt: () -> Unit = {
+                        navController.previousBackStackEntry?.savedStateHandle?.let { h ->
+                            h["planChanged"] = (h.get<Int>("planChanged") ?: 0) + 1
+                        }
+                        navController.popBackStack()
+                    }
+                    ProgramsScreen(
+                        onBack = { navController.popBackStack() },
+                        onDone = rebuilt,
+                        onEditPlan = rebuilt,
+                        startBuilding = true,
+                        rebuild = true,
+                    )
+                }
                 composable<Route.ProgramsBuild> {
                     val back: () -> Unit = {
                         navController.previousBackStackEntry?.savedStateHandle?.let { h ->
@@ -921,6 +937,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onBack = { navController.popBackStack() },
                         onOpenRotation = { navController.navigate(Route.Rotation) },
                         onEditProgram = { id -> navController.navigate(Route.ProgramsEdit(programId = id)) },
+                        onRebuild = { navController.navigate(Route.ProgramsRebuild) },
                     )
                 }
                 composable<Route.AddGrocery> {
