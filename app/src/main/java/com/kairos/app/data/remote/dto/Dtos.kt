@@ -4259,7 +4259,19 @@ data class ImportPreviewDto(
     val summary: String = "",
     val name: String? = null,
     val workoutCount: Int = 0,
+    /** A file from an AI (server 0.848): parts it sets up ("Core: Tue, Fri"),
+     *  what its author says, and things to look at first. */
+    val parts: List<String> = emptyList(),
+    val notes: String? = null,
+    val checks: List<String> = emptyList(),
 )
+
+/** Export for AI (server 0.848). */
+@Serializable
+data class AiPackRequest(val request: String, val lifts: Boolean)
+
+@Serializable
+data class AiPackDto(val text: String = "")
 
 @Serializable
 data class ImportPreviewResponseDto(val preview: ImportPreviewDto? = null)

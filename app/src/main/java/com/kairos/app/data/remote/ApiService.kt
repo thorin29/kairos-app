@@ -308,6 +308,10 @@ interface ApiService {
     @POST("workouts/plan/import")
     suspend fun applyImport(@Body body: com.kairos.app.data.remote.dto.ImportFileRequest): Response<com.kairos.app.data.remote.dto.ImportResultDto>
 
+    /** Export for AI (server 0.848): the text to paste into an AI chat. */
+    @POST("workouts/plan/ai")
+    suspend fun aiPack(@Body body: com.kairos.app.data.remote.dto.AiPackRequest): Response<com.kairos.app.data.remote.dto.AiPackDto>
+
     @POST("workouts/plan/share")
     suspend fun sharePlan(@Body body: com.kairos.app.data.remote.dto.SharePlanRequest): Response<WorkoutAckDto>
 

@@ -1,4 +1,8 @@
 # Changelog
+## 0.616.0
+
+- Saved plans: Export for AI makes the text to copy or share into an AI app; Import from AI takes its pasted answer and shows the notes, plan, parts, new movements and anything to check before Replace or Add. Needs server 0.848.
+
 ## 0.615.0
 
 - Fixes 0.614.0's build: Build my plan's request is now `PlanBuildRequest` (the conditioning builder already had a `BuildRequest`), and it uses the shared `MONDAY_FIRST`.

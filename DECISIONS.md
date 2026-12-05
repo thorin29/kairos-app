@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Export for / import from AI (0.616.0)
+
+- Two more rows in PlanFileActions ("ai-out", "ai-in"). The pack comes from
+  POST workouts/plan/ai into `EditPlanUiState.aiPack`; Copy uses the
+  clipboard and Share an ACTION_SEND chooser, so it can go straight to an AI
+  app. The pasted reply goes through the existing preview/import calls;
+  `ImportPreviewDto` gains parts, notes and checks.
+
 ## 2026-12 — Cardio programs (0.615.0)
 
 - 0.614.0 didn't compile: a second `BuildRequest` DTO (the conditioning

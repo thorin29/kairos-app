@@ -847,6 +847,10 @@ class SessionRepository(
         runAuthed { requireService().previewImport(com.kairos.app.data.remote.dto.ImportFileRequest(file = fileText, preview = true)) }.preview
 
     /** Bring a workouts file in: mode replace or add. */
+    /** Export for AI (server 0.848). */
+    suspend fun aiPack(request: String, lifts: Boolean): String =
+        runAuthed { requireService().aiPack(com.kairos.app.data.remote.dto.AiPackRequest(request = request, lifts = lifts)) }.text
+
     suspend fun applyImport(fileText: String, mode: String): com.kairos.app.data.remote.dto.ImportAddedDto? =
         runAuthed { requireService().applyImport(com.kairos.app.data.remote.dto.ImportFileRequest(file = fileText, mode = mode)) }.added
 
@@ -1606,6 +1610,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 717
+        const val CLIENT_BUILD = 718
     }
 }

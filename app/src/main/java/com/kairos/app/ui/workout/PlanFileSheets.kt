@@ -89,6 +89,8 @@ internal fun PlanFileActions(vm: EditPlanViewModel, ui: EditPlanUiState) {
                 Triple("share", com.kairos.app.ui.nav.KairosIcons.Share, "Share with the household"),
                 Triple("export", com.kairos.app.ui.nav.KairosIcons.Download, "Export a file"),
                 Triple("import", com.kairos.app.ui.nav.KairosIcons.Upload, "Import a file"),
+                Triple("ai-out", com.kairos.app.ui.nav.KairosIcons.Download, "Export for AI"),
+                Triple("ai-in", com.kairos.app.ui.nav.KairosIcons.Upload, "Import from AI"),
             ).forEach { (key, icon, label) ->
                 val shape = RoundedCornerShape(12.dp)
                 Row(
@@ -154,6 +156,92 @@ internal fun PlanFileActions(vm: EditPlanViewModel, ui: EditPlanUiState) {
                         enabled = !ui.fileBusy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("Choose a file") }
+                }
+            }
+            if (p != null) FileStatus(ui = ui)
+        }
+        "ai-out" -> FileSheet(title = "Export for AI", onDismiss = close) {
+            var ask by remember { mutableStateOf("") }
+            var lifts by remember { mutableStateOf(true) }
+            val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+            var copied by remember { mutableStateOf(false) }
+            listOf(
+                "1. Say what you want, then make the text.",
+                "2. Copy or share it into an AI chat (ChatGPT, Claude, Gemini) and answer its questions.",
+                "3. Paste its answer into Import from AI. You see everything before it changes your plan.",
+            ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            OutlinedTextField(
+                value = ask,
+                onValueChange = { ask = it.take(2000) },
+                label = { Text("What you want") },
+                placeholder = { Text("Get stronger and add goalie stretching, 5 days a week, 45 minutes, keep Sunday off.") },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { lifts = !lifts }) {
+                Checkbox(checked = lifts, onCheckedChange = { lifts = it })
+                Text("Include my recent lifts", style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(
+                "It includes your plan, rest days, hockey days, equipment and the movement list. No names or contact details.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FileStatus(ui = ui)
+            val pack = ui.aiPack
+            if (pack == null) {
+                Button(
+                    onClick = { vm.makeAiPack(request = ask, lifts = lifts) },
+                    enabled = !ui.fileBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (ui.fileBusy) "Making it…" else "Make the text") }
+            } else {
+                Text(
+                    pack.take(600) + if (pack.length > 600) "…" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        clipboard.setText(androidx.compose.ui.text.AnnotatedString(pack))
+                        copied = true
+                    }, modifier = Modifier.weight(1f)) { Text(if (copied) "Copied" else "Copy") }
+                    AccentOutlinedButton(onClick = {
+                        val send = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(android.content.Intent.EXTRA_TEXT, pack)
+                        }
+                        context.startActivity(android.content.Intent.createChooser(send, "Send to an AI app"))
+                    }) { Text("Share") }
+                }
+            }
+        }
+        "ai-in" -> FileSheet(title = "Import from AI", onDismiss = close) {
+            var reply by remember { mutableStateOf("") }
+            val p = ui.preview
+            when {
+                ui.fileMessage != null -> FileStatus(ui = ui)
+                p != null -> ImportChoice(preview = p, busy = ui.fileBusy, onPick = { vm.applyPreview(it) })
+                else -> {
+                    Text(
+                        "Paste the AI's whole answer, or just its JSON block.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = reply,
+                        onValueChange = { reply = it },
+                        minLines = 6,
+                        maxLines = 14,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    FileStatus(ui = ui)
+                    Button(
+                        onClick = { vm.readPasted(text = reply) },
+                        enabled = !ui.fileBusy && reply.trim().length >= 20,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(if (ui.fileBusy) "Checking…" else "Check it") }
                 }
             }
             if (p != null) FileStatus(ui = ui)
@@ -266,10 +354,34 @@ private fun ImportChoice(preview: ImportPreviewDto, busy: Boolean, onPick: (Stri
         preview.newMovements.size.takeIf { it > 0 }?.let { "$it new ${if (it == 1) "movement" else "movements"}" },
         preview.newWorkouts.size.takeIf { it > 0 }?.let { "$it new ${if (it == 1) "workout" else "workouts"}" },
     )
+    preview.name?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+    preview.notes?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
     Text(
-        preview.summary.ifBlank { "No plan, workouts only." },
+        preview.summary.ifBlank { if (preview.parts.isNotEmpty()) "No workouts of its own, parts only." else "No plan, workouts only." },
         style = MaterialTheme.typography.bodyMedium,
     )
+    if (preview.parts.isNotEmpty()) {
+        Text("Sets up ${preview.parts.joinToString(" · ")}", style = MaterialTheme.typography.bodyMedium)
+    }
+    if (preview.newMovements.isNotEmpty()) {
+        Text(
+            "New: ${preview.newMovements.joinToString(", ") { it.name }}",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+    if (preview.checks.isNotEmpty()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .border(1.dp, androidx.compose.ui.graphics.Color(0xFFF59E0B), RoundedCornerShape(12.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            preview.checks.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    }
     if (adds.isNotEmpty()) {
         Text(
             "Adds ${adds.joinToString(" and ")} of your own.",
@@ -285,13 +397,13 @@ private fun ImportChoice(preview: ImportPreviewDto, busy: Boolean, onPick: (Stri
         )
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (preview.entries > 0) {
+        if (preview.entries > 0 || preview.parts.isNotEmpty()) {
             Button(onClick = { confirmReplace = true }, enabled = !busy, modifier = Modifier.weight(1f)) {
                 Text("Replace my plan")
             }
         }
         AccentOutlinedButton(onClick = { onPick("add") }, enabled = !busy) {
-            Text(if (preview.entries > 0) "Add to my plan" else "Add the workouts")
+            Text(if (preview.entries > 0 || preview.parts.isNotEmpty()) "Add to my plan" else "Add the workouts")
         }
     }
     if (confirmReplace) {

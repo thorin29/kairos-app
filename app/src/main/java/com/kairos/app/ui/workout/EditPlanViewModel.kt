@@ -40,6 +40,8 @@ data class EditPlanUiState(
     val fileMessage: String? = null,
     val fileError: String? = null,
     val fileBusy: Boolean = false,
+    /** Export for AI (0.616): the text made to paste into an AI chat. */
+    val aiPack: String? = null,
 )
 
 class EditPlanViewModel(private val session: SessionRepository) : ViewModel() {
@@ -171,7 +173,7 @@ class EditPlanViewModel(private val session: SessionRepository) : ViewModel() {
     /** Clear what the file sheets were showing. */
     fun clearFile() {
         _ui.update {
-            it.copy(preview = null, previewPlanId = null, importText = null, fileMessage = null, fileError = null, fileBusy = false)
+            it.copy(preview = null, previewPlanId = null, importText = null, fileMessage = null, fileError = null, fileBusy = false, aiPack = null)
         }
     }
 
@@ -200,6 +202,18 @@ class EditPlanViewModel(private val session: SessionRepository) : ViewModel() {
     /** Read the picked file and ask the server what it holds. */
     fun readImport(read: () -> String?) = fileAct {
         val text = withContext(Dispatchers.IO) { read() } ?: throw IllegalStateException("unreadable")
+        val p = session.previewImport(text)
+        _ui.update { it.copy(importText = text, preview = p, previewPlanId = null) }
+    }
+
+    /** Export for AI (0.616): make the text to paste into an AI chat. */
+    fun makeAiPack(request: String, lifts: Boolean) = fileAct {
+        val text = session.aiPack(request = request, lifts = lifts)
+        _ui.update { it.copy(aiPack = text) }
+    }
+
+    /** Import from AI (0.616): the AI's pasted answer, checked like a file. */
+    fun readPasted(text: String) = fileAct {
         val p = session.previewImport(text)
         _ui.update { it.copy(importText = text, preview = p, previewPlanId = null) }
     }
