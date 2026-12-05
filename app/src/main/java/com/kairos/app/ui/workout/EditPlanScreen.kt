@@ -83,6 +83,8 @@ fun EditPlanScreen(
     var editingCore by remember { mutableStateOf<com.kairos.app.data.remote.dto.PlanWorkoutDto?>(null) }
     // Goalie splits (0.611): tapping one of its days opens its setup.
     var splitsOpen by remember { mutableStateOf(0) }
+    // General stretching (0.612): the same, for its days.
+    var stretchOpen by remember { mutableStateOf(0) }
     val coreActions = remember(vm) {
         object : CoreActions {
             override fun save(
@@ -242,9 +244,9 @@ fun EditPlanScreen(
                             EveryDayOrder(order = orders.everyDay, onSave = { vm.saveOrder(day = null, order = it) })
                         }
                     }
-                    // Stretching (0.611): Goalie splits, set up for the whole week.
+                    // Stretching (0.611): Goalie splits and General stretching, set up for the whole week.
                     item(key = "splits") {
-                        SplitsCard(refreshKey = refreshKey, onChanged = { vm.reload() }, openKey = splitsOpen)
+                        SplitsCard(refreshKey = refreshKey, onChanged = { vm.reload() }, openKey = splitsOpen, openStretchKey = stretchOpen)
                     }
                     items(ui.days, key = { it.day }) { d ->
                         DayCard(
@@ -291,6 +293,12 @@ fun EditPlanScreen(
                 // A splits day is changed for the whole week.
                 androidx.compose.runtime.LaunchedEffect(ec.id) {
                     splitsOpen++
+                    editingCore = null
+                }
+            } else if (ec != null && ec.core?.kind == "stretch") {
+                // So is a General stretching day.
+                androidx.compose.runtime.LaunchedEffect(ec.id) {
+                    stretchOpen++
                     editingCore = null
                 }
             } else if (ec != null && opts != null) {

@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — General stretching setup (0.612.0)
+
+- The Stretching card shows two parts, Goalie splits and General
+  stretching, each with its own Set up / Change. One full-screen setup
+  (`PartSetupDialog`) serves both, driven by a `PartSpec` (roles, labels,
+  minutes, summary). General stretching uses GET/POST workouts/stretching
+  (server 0.844) with the splits DTOs (same shape, roles "on" / "off").
+- A plan entry of kind "stretch" opens that setup instead of the rotation
+  picker (`stretchOpen`, new last parameter `openStretchKey`).
+- Hockey moves need no app change: the day's plan from the server already
+  holds the practice or moved long session.
+
 ## 2026-12 — Goalie splits setup (0.611.0)
 
 - SplitsCard on Your plan (above the days) opens a full-screen setup: what

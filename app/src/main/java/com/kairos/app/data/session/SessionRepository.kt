@@ -905,6 +905,15 @@ class SessionRepository(
         runAuthed { requireService().saveSplits(com.kairos.app.data.remote.dto.SaveSplitsRequest(roles = roles)) }
     }
 
+    /** General stretching (server 0.844): Kairos's proposal, or the days in place. */
+    suspend fun stretchSetup(): com.kairos.app.data.remote.dto.SplitsSetupDto =
+        runAuthed { requireService().stretchSetup() }
+
+    /** Put General stretching in the plan (Sunday first, "on" / "off"); all "off" takes it out. */
+    suspend fun saveStretch(roles: List<String>) {
+        runAuthed { requireService().saveStretch(com.kairos.app.data.remote.dto.SaveSplitsRequest(roles = roles)) }
+    }
+
     /** Make a Core day on `day`, or change `plannedWorkoutId`'s rotation (server 0.637+). */
     suspend fun setCoreDay(plannedWorkoutId: String?, day: Int?, rotation: List<String>, test: Boolean, kind: String = "core"): String =
         runAuthed {
@@ -1570,6 +1579,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 713
+        const val CLIENT_BUILD = 714
     }
 }

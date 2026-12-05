@@ -1,4 +1,10 @@
 # Changelog
+## 0.612.0
+
+- General stretching: Your plan → Stretching now has a second row. Ten-minute routines that rotate through the body, on the days Kairos suggests (two beside Goalie splits, three on their own). On a splits day they leave the hips alone. Needs server 0.844.
+- Tapping a General stretching day in the plan opens its setup for the whole week, like Goalie splits.
+- Goalie splits' setup mentions that hockey on your calendar moves a long session; the move itself comes from the server.
+
 ## 0.611.0
 
 - Goalie splits: Your plan → Stretching → Set up. Kairos proposes a role for each day of your week (two long sessions, practice on most other days, rest days off) with the reason, and you can change any day. Its sessions log like Core or Isometric. Needs server 0.843.

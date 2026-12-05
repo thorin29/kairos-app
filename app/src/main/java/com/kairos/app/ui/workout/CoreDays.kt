@@ -66,6 +66,8 @@ internal fun rotationWord(kind: String?) = when (kind) {
     "carry" -> "Carries"
     // Goalie splits (v0.611).
     "splits" -> "Splits"
+    // General stretching (v0.612).
+    "stretch" -> "Stretching"
     else -> "Core"
 }
 

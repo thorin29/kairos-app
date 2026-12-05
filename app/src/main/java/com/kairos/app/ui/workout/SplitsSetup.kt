@@ -50,32 +50,80 @@ import com.kairos.app.ui.nav.KairosIcons
 import kotlinx.coroutines.launch
 
 /*
- * Stretching on the plan page (0.611): Goalie splits, set up like the web's
- * (server 0.843). What it is, then where it fits: Kairos reads the week
- * (lifting days, rest days, hockey) and proposes a role per day with the
- * reason; any day can be changed before saving.
+ * Stretching on the plan page (0.611): Goalie splits and, from 0.612,
+ * General stretching, set up like the web's (server 0.843 / 0.844). What
+ * it is, then where it fits: Kairos reads the week (lifting days, rest days,
+ * hockey) and proposes a role per day with the reason; any day can be changed
+ * before saving.
  */
 
 private val SplitsPurple = Color(0xFF7C3AED)
+private val StretchLilac = Color(0xFFA78BFA)
 private val SplitsGrey = Color(0xFF64748B)
-private val ROLES = listOf("long", "short", "middle", "off")
-private val ROLE_LABEL = mapOf("long" to "Long", "short" to "Practice", "middle" to "Middle only", "off" to "Off")
-private val ROLE_MIN = mapOf("long" to 30, "short" to 10, "middle" to 8, "off" to 0)
 private val DAY_FULL = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 
+/** One part's setup: its roles, labels and minutes, and how it's saved. */
+private data class PartSpec(
+    val title: String,
+    val intro: String,
+    val about: List<String>,
+    val roles: List<String>,
+    val label: Map<String, String>,
+    val minutes: Map<String, Int>,
+    val summary: (List<String>) -> String,
+)
+
+private val SPLITS_SPEC = PartSpec(
+    title = "Goalie splits",
+    intro = "Middle and front splits, with the stretches and strength that support them and your butterfly.",
+    about = listOf(
+        "Long sessions (30 min), twice a week: contract-relax at your deepest point, then Cossack squats, Copenhagen work, horse stance and active hip rotation.",
+        "Practice (8–10 min) on most other days, after that day's workout: just the split positions. Regular practice moves the needle more than long sessions.",
+        "Hockey on your calendar moves a long session: that day is practice, and the long one goes to a free day that week.",
+        "Holds and reps are ranges. Reach the top on every set, then go a little deeper or heavier, like lifting.",
+        "Go to a strong stretch, not pain. A pinch at the front of the hip means back off; rotation is never forced.",
+    ),
+    roles = listOf("long", "short", "middle", "off"),
+    label = mapOf("long" to "Long", "short" to "Practice", "middle" to "Middle only", "off" to "Off"),
+    minutes = mapOf("long" to 30, "short" to 10, "middle" to 8, "off" to 0),
+    summary = { r ->
+        "${r.count { it != "off" }} days of practice · ${r.count { it == "long" }} long · about ${r.sumOf { mapOf("long" to 30, "short" to 10, "middle" to 8).getOrDefault(it, 0) }} min a week"
+    },
+)
+
+private fun stretchSpec(splits: Boolean) = PartSpec(
+    title = "General stretching",
+    intro = "Ten-minute routines that rotate through the body, after that day's workout. Each hold is timed and logged.",
+    about = listOfNotNull(
+        "Upper back and shoulders, calves and quads, hamstrings and low back, hips, hockey legs, full body and a desk reset.",
+        "A few days a week is enough: about 10 minutes per area a week, and more in one session adds little.",
+        if (splits) "On a Goalie splits day it leaves the hips alone, since splits already works them." else null,
+        "Strong stretch, not pain. Breathe and let it settle.",
+    ),
+    roles = listOf("on", "off"),
+    label = mapOf("on" to "Stretch", "off" to "Off"),
+    minutes = mapOf("on" to 10, "off" to 0),
+    summary = { r -> "${r.count { it == "on" }} days · about ${r.count { it == "on" } * 10} min a week" },
+)
+
 @Composable
-internal fun SplitsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int = 0) {
+internal fun SplitsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int = 0, openStretchKey: Int = 0) {
     val container = rememberContainer()
     var setup by remember { mutableStateOf<SplitsSetupDto?>(null) }
-    var open by remember { mutableStateOf(false) }
+    var general by remember { mutableStateOf<SplitsSetupDto?>(null) }
+    var open by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
     LaunchedEffect(refreshKey, reloadKey) {
         setup = runCatching { container.sessionRepository.splitsSetup() }.getOrNull() ?: setup
+        general = runCatching { container.sessionRepository.stretchSetup() }.getOrNull() ?: general
     }
-    LaunchedEffect(openKey) { if (openKey > 0) open = true }
+    LaunchedEffect(openKey) { if (openKey > 0) open = "splits" }
+    LaunchedEffect(openStretchKey) { if (openStretchKey > 0) open = "general" }
     val s = setup
+    val g = general
     val longs = s?.days?.filter { it.role == "long" }?.map { DAY_FULL[it.dow].take(3) }.orEmpty()
     val practice = s?.days?.count { it.role == "short" || it.role == "middle" } ?: 0
+    val stretchDays = g?.days?.filter { it.role == "on" }?.map { DAY_FULL[it.dow].take(3) }.orEmpty()
     Column(
         Modifier
             .fillMaxWidth()
@@ -84,49 +132,83 @@ internal fun SplitsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int = 0
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "STRETCHING",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { open = true }, enabled = s != null) { Text(if (s?.active == true) "Change" else "Set up") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.padding(top = 7.dp).size(8.dp).clip(CircleShape).background(SplitsPurple))
-            Column {
-                Text("Goalie splits", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Text(
-                    if (s?.active == true) {
-                        "Long on ${longs.joinToString(" and ").ifEmpty { "no days" }} · practice $practice day${if (practice == 1) "" else "s"}"
-                    } else {
-                        "Middle and front splits with the hip work around them, a little most days."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-    if (open && s != null) {
-        SplitsSetupDialog(
-            setup = s,
-            onDismiss = { open = false },
-            onSaved = {
-                open = false
-                reloadKey++
-                onChanged()
-            },
+        Text(
+            "STRETCHING",
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        PartRow(
+            color = SplitsPurple,
+            name = "Goalie splits",
+            line = if (s?.active == true) {
+                "Long on ${longs.joinToString(" and ").ifEmpty { "no days" }} · practice $practice day${if (practice == 1) "" else "s"}"
+            } else {
+                "Middle and front splits with the hip work around them, a little most days."
+            },
+            action = if (s?.active == true) "Change" else "Set up",
+            enabled = s != null,
+            onAction = { open = "splits" },
+        )
+        PartRow(
+            color = StretchLilac,
+            name = "General stretching",
+            line = if (g?.active == true) {
+                "${stretchDays.joinToString(", ")} · 10 min after your workout"
+            } else {
+                "Ten-minute routines for the rest of the body: shoulders, back, hamstrings, calves."
+            },
+            action = if (g?.active == true) "Change" else "Set up",
+            enabled = g != null,
+            onAction = { open = "general" },
+        )
+    }
+    val saved = {
+        open = null
+        reloadKey++
+        onChanged()
+    }
+    if (open == "splits" && s != null) {
+        PartSetupDialog(
+            spec = SPLITS_SPEC,
+            setup = s,
+            onDismiss = { open = null },
+            onSave = { container.sessionRepository.saveSplits(it) },
+            onSaved = saved,
+        )
+    }
+    if (open == "general" && g != null) {
+        PartSetupDialog(
+            spec = stretchSpec(splits = s?.active == true),
+            setup = g,
+            onDismiss = { open = null },
+            onSave = { container.sessionRepository.saveStretch(it) },
+            onSaved = saved,
+        )
+    }
+}
+
+@Composable
+private fun PartRow(color: Color, name: String, line: String, action: String, enabled: Boolean, onAction: () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.padding(top = 7.dp).size(8.dp).clip(CircleShape).background(color))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = onAction, enabled = enabled) { Text(action) }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SplitsSetupDialog(setup: SplitsSetupDto, onDismiss: () -> Unit, onSaved: () -> Unit) {
-    val container = rememberContainer()
+private fun PartSetupDialog(
+    spec: PartSpec,
+    setup: SplitsSetupDto,
+    onDismiss: () -> Unit,
+    onSave: suspend (List<String>) -> Unit,
+    onSaved: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var step by remember { mutableStateOf(if (setup.active) "fit" else "about") }
     val roles = remember { mutableStateListOf<String>().apply { addAll(setup.days.sortedBy { it.dow }.map { it.role }) } }
@@ -136,7 +218,7 @@ private fun SplitsSetupDialog(setup: SplitsSetupDto, onDismiss: () -> Unit, onSa
         saving = true
         error = null
         scope.launch {
-            runCatching { container.sessionRepository.saveSplits(next) }
+            runCatching { onSave(next) }
                 .onSuccess { onSaved() }
                 .onFailure { error = it.message ?: "Couldn't save." }
             saving = false
@@ -150,7 +232,7 @@ private fun SplitsSetupDialog(setup: SplitsSetupDto, onDismiss: () -> Unit, onSa
                         Icon(KairosIcons.ChevronLeft, contentDescription = "Back")
                     }
                     Text(
-                        if (step == "about") "Goalie splits" else "Where it fits",
+                        if (step == "about") spec.title else "Where it fits",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -160,13 +242,8 @@ private fun SplitsSetupDialog(setup: SplitsSetupDto, onDismiss: () -> Unit, onSa
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (step == "about") {
-                        Text("Middle and front splits, with the stretches and strength that support them and your butterfly.")
-                        listOf(
-                            "Long sessions (30 min), twice a week: contract-relax at your deepest point, then Cossack squats, Copenhagen work, horse stance and active hip rotation.",
-                            "Practice (8–10 min) on most other days, after that day's workout: just the split positions. Regular practice moves the needle more than long sessions.",
-                            "Holds and reps are ranges. Reach the top on every set, then go a little deeper or heavier, like lifting.",
-                            "Go to a strong stretch, not pain. A pinch at the front of the hip means back off; rotation is never forced.",
-                        ).forEach { line ->
+                        Text(spec.intro)
+                        spec.about.forEach { line ->
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -188,9 +265,10 @@ private fun SplitsSetupDialog(setup: SplitsSetupDto, onDismiss: () -> Unit, onSa
                                     Text(d.holds, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    ROLES.forEach { r ->
+                                    spec.roles.forEach { r ->
                                         val sel = roles.getOrNull(i) == r
                                         val tint = if (r == "off") SplitsGrey else SplitsPurple
+                                        val mins = spec.minutes[r] ?: 0
                                         Box(
                                             Modifier
                                                 .clip(RoundedCornerShape(50))
@@ -200,7 +278,7 @@ private fun SplitsSetupDialog(setup: SplitsSetupDto, onDismiss: () -> Unit, onSa
                                                 .padding(horizontal = 12.dp, vertical = 6.dp),
                                         ) {
                                             Text(
-                                                ROLE_LABEL.getValue(r) + if (sel && r != "off") " · ${ROLE_MIN.getValue(r)} min" else "",
+                                                (spec.label[r] ?: r) + if (sel && mins > 0) " · $mins min" else "",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 color = if (sel) Color.White else MaterialTheme.colorScheme.onSurface,
@@ -213,9 +291,8 @@ private fun SplitsSetupDialog(setup: SplitsSetupDto, onDismiss: () -> Unit, onSa
                                 }
                             }
                         }
-                        val days = roles.count { it != "off" }
                         Text(
-                            "$days days of practice · ${roles.count { it == "long" }} long · about ${roles.sumOf { ROLE_MIN.getValue(it) }} min a week",
+                            spec.summary(roles.toList()),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                         )
