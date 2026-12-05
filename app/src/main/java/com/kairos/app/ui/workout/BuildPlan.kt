@@ -38,7 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kairos.app.data.remote.dto.BuildPlanDto
-import com.kairos.app.data.remote.dto.BuildRequest
+import com.kairos.app.data.remote.dto.PlanBuildRequest
 import com.kairos.app.data.remote.dto.BuildSetupDto
 import com.kairos.app.ui.common.rememberContainer
 
@@ -60,7 +60,6 @@ private val GOALS = listOf(
 )
 private val LETTER = listOf("S", "M", "T", "W", "T", "F", "S")
 private val SHORT = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-private val MONDAY_FIRST = listOf(1, 2, 3, 4, 5, 6, 0)
 private val ITEM_COLORS = mapOf(
     "program" to Color(0xFF1D4ED8),
     "core" to Color(0xFFEA580C),
@@ -77,7 +76,7 @@ private fun itemColor(kind: String) = ITEM_COLORS[kind] ?: Color(0xFF64748B)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun BuildPlanContent(busy: Boolean, onDone: (BuildRequest, BuildPlanDto) -> Unit) {
+internal fun BuildPlanContent(busy: Boolean, onDone: (PlanBuildRequest, BuildPlanDto) -> Unit) {
     val container = rememberContainer()
     var step by remember { mutableStateOf(0) }
     val goals = remember { mutableStateListOf<String>() }
@@ -93,10 +92,10 @@ internal fun BuildPlanContent(busy: Boolean, onDone: (BuildRequest, BuildPlanDto
     LaunchedEffect(Unit) {
         calendar = runCatching { container.sessionRepository.buildSetup() }.getOrNull() ?: BuildSetupDto(sports = List(7) { 0 })
     }
-    fun request(): BuildRequest {
+    fun request(): PlanBuildRequest {
         val cal = calendar
         val sports = if (cal?.sportLine != null) cal.sports else (0..6).map { if (it in sportDays) 1 else 0 }
-        return BuildRequest(
+        return PlanBuildRequest(
             goals = goals.toList(),
             goalie = goalie,
             days = days.sorted(),

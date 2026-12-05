@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — Cardio programs (0.615.0)
+
+- 0.614.0 didn't compile: a second `BuildRequest` DTO (the conditioning
+  builder's) and a private `MONDAY_FIRST` beside ProgramsScreen's internal
+  one. Renamed to `PlanBuildRequest`; the shared list is used. Before adding
+  a top-level name, grep the package for it.
+
+- `PartSpec.plans` (cardio only) shows the program choice on the first
+  step of `PartSetupDialog`; picking one on a new Cardio part asks the
+  server for that program's days (`partSetup(plan = …)`), and Save sends it
+  (`SavePartRequest`). Changing an existing Cardio part opens on the choice.
+  Session names come from the server; nothing else changes on the day.
+
 ## 2026-12 — Build my plan (0.614.0)
 
 - `BuildPlanContent` runs inside ProgramsScreen (`startBuilding`,

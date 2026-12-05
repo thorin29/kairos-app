@@ -360,10 +360,10 @@ interface ApiService {
     suspend fun buildSetup(): Response<com.kairos.app.data.remote.dto.BuildSetupDto>
 
     @POST("workouts/build/propose")
-    suspend fun proposeBuild(@Body body: com.kairos.app.data.remote.dto.BuildRequest): Response<com.kairos.app.data.remote.dto.BuildPlanDto>
+    suspend fun proposeBuild(@Body body: com.kairos.app.data.remote.dto.PlanBuildRequest): Response<com.kairos.app.data.remote.dto.BuildPlanDto>
 
     @POST("workouts/build/start")
-    suspend fun startBuild(@Body body: com.kairos.app.data.remote.dto.BuildRequest): Response<WorkoutAckDto>
+    suspend fun startBuild(@Body body: com.kairos.app.data.remote.dto.PlanBuildRequest): Response<WorkoutAckDto>
 
     /** Your plan's parts (server 0.845). */
     @GET("workouts/parts")
@@ -371,10 +371,10 @@ interface ApiService {
 
     /** A part's "where it fits" (server 0.845): same shape as splits. */
     @GET("workouts/parts/{kind}")
-    suspend fun partSetup(@Path("kind") kind: String): Response<com.kairos.app.data.remote.dto.SplitsSetupDto>
+    suspend fun partSetup(@Path("kind") kind: String, @Query("plan") plan: String? = null): Response<com.kairos.app.data.remote.dto.SplitsSetupDto>
 
     @POST("workouts/parts/{kind}")
-    suspend fun savePart(@Path("kind") kind: String, @Body body: com.kairos.app.data.remote.dto.SaveSplitsRequest): Response<WorkoutAckDto>
+    suspend fun savePart(@Path("kind") kind: String, @Body body: com.kairos.app.data.remote.dto.SavePartRequest): Response<WorkoutAckDto>
 
     @POST("workouts/plan/core")
     suspend fun setCoreDay(@Body body: com.kairos.app.data.remote.dto.SetCoreDayRequest): Response<com.kairos.app.data.remote.dto.SaveWarmupDto>

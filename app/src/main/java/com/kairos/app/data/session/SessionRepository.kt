@@ -919,11 +919,11 @@ class SessionRepository(
         runAuthed { requireService().buildSetup() }
 
     /** Build my plan: the proposal (writes nothing). */
-    suspend fun proposeBuild(body: com.kairos.app.data.remote.dto.BuildRequest): com.kairos.app.data.remote.dto.BuildPlanDto =
+    suspend fun proposeBuild(body: com.kairos.app.data.remote.dto.PlanBuildRequest): com.kairos.app.data.remote.dto.BuildPlanDto =
         runAuthed { requireService().proposeBuild(body = body) }
 
     /** Build my plan: rest days and the parts (after the program starts). */
-    suspend fun startBuild(body: com.kairos.app.data.remote.dto.BuildRequest) {
+    suspend fun startBuild(body: com.kairos.app.data.remote.dto.PlanBuildRequest) {
         runAuthed { requireService().startBuild(body = body) }
     }
 
@@ -932,12 +932,13 @@ class SessionRepository(
         runAuthed { requireService().planParts() }
 
     /** A part's "where it fits" (server 0.845): its days, or Kairos's proposal. */
-    suspend fun partSetup(kind: String): com.kairos.app.data.remote.dto.SplitsSetupDto =
-        runAuthed { requireService().partSetup(kind = kind) }
+    suspend fun partSetup(kind: String, plan: String? = null): com.kairos.app.data.remote.dto.SplitsSetupDto =
+        runAuthed { requireService().partSetup(kind = kind, plan = plan) }
 
-    /** Put a part in the plan (Sunday first); all "off" takes it out. */
-    suspend fun savePart(kind: String, roles: List<String>) {
-        runAuthed { requireService().savePart(kind = kind, body = com.kairos.app.data.remote.dto.SaveSplitsRequest(roles = roles)) }
+    /** Put a part in the plan (Sunday first); all "off" takes it out. Cardio's
+     *  plan (server 0.847): "c25k", "base" or "any"; null keeps the one it follows. */
+    suspend fun savePart(kind: String, roles: List<String>, plan: String? = null) {
+        runAuthed { requireService().savePart(kind = kind, body = com.kairos.app.data.remote.dto.SavePartRequest(roles = roles, plan = plan)) }
     }
 
     /** Make a Core day on `day`, or change `plannedWorkoutId`'s rotation (server 0.637+). */
@@ -1605,6 +1606,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 716
+        const val CLIENT_BUILD = 717
     }
 }

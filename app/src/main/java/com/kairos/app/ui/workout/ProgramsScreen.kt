@@ -155,7 +155,7 @@ fun ProgramsScreen(
     // Build my plan (0.614): its steps, then what it built while the program is set up.
     var building by remember { mutableStateOf(startBuilding) }
     var built by remember {
-        mutableStateOf<Pair<com.kairos.app.data.remote.dto.BuildRequest, com.kairos.app.data.remote.dto.BuildPlanDto>?>(null)
+        mutableStateOf<Pair<com.kairos.app.data.remote.dto.PlanBuildRequest, com.kairos.app.data.remote.dto.BuildPlanDto>?>(null)
     }
 
     fun reload() {

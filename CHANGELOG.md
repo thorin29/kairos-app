@@ -1,4 +1,9 @@
 # Changelog
+## 0.615.0
+
+- Fixes 0.614.0's build: Build my plan's request is now `PlanBuildRequest` (the conditioning builder already had a `BuildRequest`), and it uses the shared `MONDAY_FIRST`.
+- Cardio programs: Your plan → Parts → Cardio asks whether to follow Couch to 5K, Aerobic base or any cardio, then where it fits. The day's card names the session due. Needs server 0.847.
+
 ## 0.614.0
 
 - Build my plan: goals, your week, what goes in, where it fits. Kairos suggests a program and the parts that go with it, with the reason for each; change any count, then set up the program's lifts and starting weights, and the whole plan goes in. Needs server 0.846.

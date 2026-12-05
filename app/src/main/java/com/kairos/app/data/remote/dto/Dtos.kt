@@ -2250,6 +2250,8 @@ data class SplitsSetupDto(
     val days: List<SplitsDayDto> = emptyList(),
     val active: Boolean = false,
     val lookedAt: String = "",
+    /** Cardio (server 0.847): the program it follows, null for any cardio. */
+    val cardioPlan: String? = null,
 )
 
 @Serializable
@@ -2262,6 +2264,10 @@ data class SplitsDayDto(
 
 @Serializable
 data class SaveSplitsRequest(val roles: List<String>)
+
+/** A part's days (server 0.845) and, for cardio (0.847), its program. */
+@Serializable
+data class SavePartRequest(val roles: List<String>, val plan: String? = null)
 
 /** Your plan's parts (server 0.845): what the plan is made of, and what
  *  "+ Add a part" offers. */
@@ -2288,7 +2294,7 @@ data class BuildSetupDto(
 )
 
 @Serializable
-data class BuildRequest(
+data class PlanBuildRequest(
     val goals: List<String>,
     val goalie: Boolean,
     val days: List<Int>,

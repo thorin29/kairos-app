@@ -71,6 +71,19 @@ private data class PartSpec(
     val label: Map<String, String>,
     val minutes: Map<String, Int>,
     val summary: (List<String>) -> String,
+    /** Cardio (0.615): offers a program to follow on its first step. */
+    val plans: Boolean = false,
+)
+
+/** Cardio programs (server 0.847): key, name, what it is. */
+private val CARDIO_PLANS = listOf(
+    Triple("any", "Any cardio", "A row, run, ruck, bike or walk counts. No set sessions."),
+    Triple("c25k", "Couch to 5K", "The NHS plan: 9 weeks, 3 runs a week, from 1-minute runs to 30 minutes running. Every run starts and ends with a 5-minute walk."),
+    Triple(
+        "base",
+        "Aerobic base",
+        "8 weeks, 3 days, any cardio. Two easy days (you can talk) and, from week 3, one day of 4 × 4 minutes hard with 3 minutes easy between, after 10 easy minutes.",
+    ),
 )
 
 private val SPLITS_SPEC = PartSpec(
@@ -147,7 +160,7 @@ private fun specFor(kind: String, splits: Boolean): PartSpec = when (kind) {
         intro = "A cardio day: a row, run, ruck, bike or walk all count.",
         about = listOf("Twice a week, not on a leg day or the day before one, and not on hockey days: hockey is cardio too."),
         minutes = 30,
-    )
+    ).copy(plans = true)
     else -> onOffSpec(
         kind = kind,
         label = "Conditioning",
@@ -252,7 +265,8 @@ internal fun PlanPartsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int 
             spec = specFor(kind = o.first, splits = p?.parts?.any { it.key == "splits" } == true),
             setup = o.second,
             onDismiss = { open = null },
-            onSave = { container.sessionRepository.savePart(kind = o.first, roles = it) },
+            onSave = { roles, plan -> container.sessionRepository.savePart(kind = o.first, roles = roles, plan = plan) },
+            onPlan = { plan -> container.sessionRepository.partSetup(kind = o.first, plan = plan) },
             onSaved = {
                 open = null
                 reloadKey++
@@ -280,11 +294,15 @@ private fun PartSetupDialog(
     spec: PartSpec,
     setup: SplitsSetupDto,
     onDismiss: () -> Unit,
-    onSave: suspend (List<String>) -> Unit,
+    onSave: suspend (List<String>, String?) -> Unit,
     onSaved: () -> Unit,
+    /** Cardio (0.615): the proposal for a program picked on the first step. */
+    onPlan: suspend (String) -> SplitsSetupDto = { setup },
 ) {
     val scope = rememberCoroutineScope()
-    var step by remember { mutableStateOf(if (setup.active) "fit" else "about") }
+    var step by remember { mutableStateOf(if (setup.active && !spec.plans) "fit" else "about") }
+    var current by remember { mutableStateOf(setup) }
+    var plan by remember { mutableStateOf(setup.cardioPlan ?: "any") }
     val roles = remember { mutableStateListOf<String>().apply { addAll(setup.days.sortedBy { it.dow }.map { it.role }) } }
     var saving by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -292,7 +310,7 @@ private fun PartSetupDialog(
         saving = true
         error = null
         scope.launch {
-            runCatching { onSave(next) }
+            runCatching { onSave(next, if (spec.plans) plan else null) }
                 .onSuccess { onSaved() }
                 .onFailure { error = it.message ?: "Couldn't save." }
             saving = false
@@ -302,7 +320,7 @@ private fun PartSetupDialog(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { if (step == "fit" && !setup.active) step = "about" else onDismiss() }) {
+                    IconButton(onClick = { if (step == "fit" && (!setup.active || spec.plans)) step = "about" else onDismiss() }) {
                         Icon(KairosIcons.ChevronLeft, contentDescription = "Back")
                     }
                     Text(
@@ -323,15 +341,51 @@ private fun PartSetupDialog(
                                 Text(line, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
+                        if (spec.plans) {
+                            Text("Follow a program?", fontWeight = FontWeight.SemiBold)
+                            CARDIO_PLANS.forEach { (key, name, about) ->
+                                val on = plan == key
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (on) SplitsPurple.copy(alpha = 0.08f) else Color.Transparent)
+                                        .border(2.dp, if (on) SplitsPurple else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            plan = key
+                                            if (!setup.active) {
+                                                scope.launch {
+                                                    runCatching { onPlan(key) }.onSuccess { s ->
+                                                        current = s
+                                                        roles.clear()
+                                                        roles.addAll(s.days.sortedBy { it.dow }.map { it.role })
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                ) {
+                                    Text(name, fontWeight = FontWeight.SemiBold, color = if (on) SplitsPurple else MaterialTheme.colorScheme.onSurface)
+                                    Text(about, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            if (plan != "any") {
+                                Text(
+                                    "Each cardio day you log moves you to the next session; a missed day repeats it. The day's card names the session.",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     } else {
                         if (!setup.active) {
                             Text(
-                                "Kairos looked at ${setup.lookedAt.replaceFirstChar { it.lowercase() }}",
+                                "Kairos looked at ${current.lookedAt.replaceFirstChar { it.lowercase() }}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        setup.days.sortedBy { it.dow }.forEachIndexed { i, d ->
+                        current.days.sortedBy { it.dow }.forEachIndexed { i, d ->
                             if (i > 0) HorizontalDivider()
                             Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
