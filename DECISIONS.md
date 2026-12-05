@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Build my plan (0.614.0)
+
+- `BuildPlanContent` runs inside ProgramsScreen (`startBuilding`,
+  `Route.ProgramsBuild`). With a program, `built` holds the request and plan
+  while ProgramSetup runs with `presetDays` (Days, Other days, Cardio and
+  Finishers skipped); Start calls programs/start then build/start. Without
+  one, build/start straight away. Back from that setup returns to the builder.
+- ProgramSetup gains `partDays` (server 0.846): a new program's other days
+  start from it, keeping the rest of the plan. New parameters go last.
+
 ## 2026-12 — Your plan's parts (0.613.0)
 
 - `PlanPartsCard` replaces the Stretching card (GET workouts/parts, server

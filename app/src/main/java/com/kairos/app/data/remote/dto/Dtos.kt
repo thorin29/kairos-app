@@ -1162,6 +1162,8 @@ data class ProgramsDto(
     val plan: PlanSummaryDto? = null,
     /** What each weekday holds now, Sunday first (server 0.748+). */
     val otherDays: List<String> = emptyList(),
+    /** Each weekday without any program's entries (server 0.846+). */
+    val partDays: List<String>? = null,
     /** Programs running beside the first, each with its setup (server 0.749+). */
     val also: List<ProgramInfoDto> = emptyList(),
     /** No new best in 2+ main groups for 4 weeks (server 0.752+), or null. */
@@ -2277,6 +2279,58 @@ data class PlanPartDto(
     val line: String = "",
     val editable: Boolean = false,
 )
+
+/** Build my plan (server 0.846): hockey on the calendar to start from. */
+@Serializable
+data class BuildSetupDto(
+    val sports: List<Int> = emptyList(),
+    val sportLine: String? = null,
+)
+
+@Serializable
+data class BuildRequest(
+    val goals: List<String>,
+    val goalie: Boolean,
+    val days: List<Int>,
+    val minutes: Int,
+    val sports: List<Int>,
+    val counts: Map<String, Int> = emptyMap(),
+    val program: String? = null,
+)
+
+@Serializable
+data class BuildPlanDto(
+    val program: BuildProgramDto? = null,
+    val programChoices: List<BuildChoiceDto> = emptyList(),
+    val parts: List<BuildPartDto> = emptyList(),
+    val leftOut: List<BuildLeftOutDto> = emptyList(),
+    val week: List<BuildDayDto> = emptyList(),
+    val restDays: List<Int> = emptyList(),
+)
+
+@Serializable
+data class BuildProgramDto(val key: String = "", val name: String = "", val days: List<Int> = emptyList(), val why: String = "")
+
+@Serializable
+data class BuildChoiceDto(val key: String = "", val name: String = "", val days: Int = 0)
+
+@Serializable
+data class BuildPartDto(val kind: String = "", val label: String = "", val count: Int = 0, val why: String = "", val roles: List<String> = emptyList())
+
+@Serializable
+data class BuildLeftOutDto(val kind: String = "", val label: String = "", val why: String = "")
+
+@Serializable
+data class BuildDayDto(
+    val dow: Int = 0,
+    val rest: Boolean = false,
+    val items: List<BuildItemDto> = emptyList(),
+    val why: String = "",
+    val minutes: Int = 0,
+)
+
+@Serializable
+data class BuildItemDto(val kind: String = "", val label: String = "", val minutes: Int = 0)
 
 @Serializable
 data class AddablePartDto(

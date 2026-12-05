@@ -355,6 +355,16 @@ interface ApiService {
     @POST("workouts/stretching")
     suspend fun saveStretch(@Body body: com.kairos.app.data.remote.dto.SaveSplitsRequest): Response<WorkoutAckDto>
 
+    /** Build my plan (server 0.846). */
+    @GET("workouts/build")
+    suspend fun buildSetup(): Response<com.kairos.app.data.remote.dto.BuildSetupDto>
+
+    @POST("workouts/build/propose")
+    suspend fun proposeBuild(@Body body: com.kairos.app.data.remote.dto.BuildRequest): Response<com.kairos.app.data.remote.dto.BuildPlanDto>
+
+    @POST("workouts/build/start")
+    suspend fun startBuild(@Body body: com.kairos.app.data.remote.dto.BuildRequest): Response<WorkoutAckDto>
+
     /** Your plan's parts (server 0.845). */
     @GET("workouts/parts")
     suspend fun planParts(): Response<com.kairos.app.data.remote.dto.PlanPartsDto>

@@ -634,7 +634,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onOpenSchoolWork = { navController.navigate(Route.HomeSchoolWork) },
                         onOpenBibleToday = { navController.navigate(Route.BibleToday) },
                         onOpenCoop = { navController.navigate(Route.Coop) },
-                        onOpenPrograms = { navController.navigate(Route.Programs) },
+                        onOpenPrograms = { navController.navigate(Route.ProgramsBuild) },
                         refreshKey = homeRefresh,
                         onOpenGroceries = { go(Route.Section("groceries"), "groceries") },
                         onOpenTasks = { navController.navigate(Route.HomeTasks) },
@@ -658,6 +658,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                             onOpenEditPlan = { navController.navigate(Route.EditPlan) },
                             onOpenPrograms = { navController.navigate(Route.Programs) },
                             onChangeProgram = { navController.navigate(Route.ProgramsChange) },
+                            onBuildPlan = { navController.navigate(Route.ProgramsBuild) },
                             onOpenSavedPlans = { navController.navigate(Route.SavedPlans) },
                             onAddProgram = { navController.navigate(Route.ProgramsAdd) },
                             onTryProgram = { key -> navController.navigate(Route.ProgramsStart(key = key)) },
@@ -807,6 +808,23 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                             back()
                             navController.navigate(Route.EditPlan)
                         },
+                    )
+                }
+                composable<Route.ProgramsBuild> {
+                    val back: () -> Unit = {
+                        navController.previousBackStackEntry?.savedStateHandle?.let { h ->
+                            h["programsChanged"] = (h.get<Int>("programsChanged") ?: 0) + 1
+                        }
+                        navController.popBackStack()
+                    }
+                    ProgramsScreen(
+                        onBack = back,
+                        onDone = back,
+                        onEditPlan = {
+                            back()
+                            navController.navigate(Route.EditPlan)
+                        },
+                        startBuilding = true,
                     )
                 }
                 composable<Route.ProgramsAdd> {

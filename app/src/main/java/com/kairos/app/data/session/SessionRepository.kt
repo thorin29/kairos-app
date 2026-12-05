@@ -914,6 +914,19 @@ class SessionRepository(
         runAuthed { requireService().saveStretch(com.kairos.app.data.remote.dto.SaveSplitsRequest(roles = roles)) }
     }
 
+    /** Build my plan (server 0.846): hockey on the calendar. */
+    suspend fun buildSetup(): com.kairos.app.data.remote.dto.BuildSetupDto =
+        runAuthed { requireService().buildSetup() }
+
+    /** Build my plan: the proposal (writes nothing). */
+    suspend fun proposeBuild(body: com.kairos.app.data.remote.dto.BuildRequest): com.kairos.app.data.remote.dto.BuildPlanDto =
+        runAuthed { requireService().proposeBuild(body = body) }
+
+    /** Build my plan: rest days and the parts (after the program starts). */
+    suspend fun startBuild(body: com.kairos.app.data.remote.dto.BuildRequest) {
+        runAuthed { requireService().startBuild(body = body) }
+    }
+
     /** Your plan's parts (server 0.845). */
     suspend fun planParts(): com.kairos.app.data.remote.dto.PlanPartsDto =
         runAuthed { requireService().planParts() }
@@ -1592,6 +1605,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 715
+        const val CLIENT_BUILD = 716
     }
 }

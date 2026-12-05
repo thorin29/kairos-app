@@ -103,6 +103,8 @@ fun WorkoutsScreen(
     /** The trip tile's Map and Trip (v0.563). */
     onOpenMap: () -> Unit = {},
     onOpenTripEvent: (eventId: String, dayISO: String) -> Unit = { _, _ -> },
+    /** Build my plan (0.614): the plan card's first button without a plan. */
+    onBuildPlan: () -> Unit = onOpenPrograms,
 ) {
     val container = rememberContainer()
     val vm: WorkoutLogViewModel = viewModel(
@@ -274,6 +276,7 @@ fun WorkoutsScreen(
                             onSaved = onOpenSavedPlans,
                             onEdit = onOpenEditPlan,
                             onChange = onChangeProgram,
+                            onBuild = onBuildPlan,
                             onEndProgram = { restore ->
                                 scope.launch {
                                     runCatching { container.sessionRepository.endProgram(restore) }
@@ -703,6 +706,8 @@ private fun PlanCard(
     onAdd: () -> Unit = {},
     /** Saved plans (v0.557; was a tile of its own). */
     onSaved: () -> Unit = {},
+    /** Build my plan (0.614). */
+    onBuild: () -> Unit = onOpen,
 ) {
     val a = data.active
     val plan = data.plan
@@ -827,9 +832,20 @@ private fun PlanCard(
         }
         data.invite -> OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Start a workout program?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("Start a workout plan?", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Pick your goals and days; Kairos puts together a program and what goes with it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ProgramPill(label = "Build my plan", filled = true, modifier = Modifier.fillMaxWidth(), onClick = onBuild)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ProgramPill("See programs", filled = true, onClick = onOpen)
+                    Text(
+                        "Pick a program",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { onOpen() }.padding(8.dp),
+                    )
                     Text(
                         "Not now",
                         style = MaterialTheme.typography.labelLarge,
@@ -854,7 +870,13 @@ private fun PlanCard(
         else -> OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("No plan yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                ProgramPill(label = "New plan", filled = true, modifier = Modifier.fillMaxWidth(), onClick = onChange)
+                Text(
+                    "Pick your goals and days; Kairos puts together a program and what goes with it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ProgramPill(label = "Build my plan", filled = true, modifier = Modifier.fillMaxWidth(), onClick = onBuild)
+                ProgramPill(label = "Pick a program", modifier = Modifier.fillMaxWidth(), onClick = onChange)
                 ProgramPill(label = "Saved plans", modifier = Modifier.fillMaxWidth(), onClick = onSaved)
             }
         }

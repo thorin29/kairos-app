@@ -1,4 +1,10 @@
 # Changelog
+## 0.614.0
+
+- Build my plan: goals, your week, what goes in, where it fits. Kairos suggests a program and the parts that go with it, with the reason for each; change any count, then set up the program's lifts and starting weights, and the whole plan goes in. Needs server 0.846.
+- Workouts' No plan yet card, the invite and the home invite open Build my plan; Pick a program is beside it.
+- Changing to a new program keeps the rest of your plan: its Other days start from what each day holds without the old program.
+
 ## 0.613.0
 
 - Your plan: the Stretching card is now Parts, listing what your plan is made of with each part's days. Change opens a part's "where it fits"; nothing else in the plan moves.

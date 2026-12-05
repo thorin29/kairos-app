@@ -404,12 +404,12 @@ private fun DashboardContent(
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                "Start a workout program?",
+                                "Start a workout plan?",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                                com.kairos.app.ui.workout.ProgramPill("See programs", filled = true, onClick = onOpenPrograms)
+                                com.kairos.app.ui.workout.ProgramPill("Build my plan", filled = true, onClick = onOpenPrograms)
                                 Text(
                                     "Not now",
                                     style = MaterialTheme.typography.labelLarge,

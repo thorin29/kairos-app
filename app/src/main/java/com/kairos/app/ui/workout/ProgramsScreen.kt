@@ -123,6 +123,8 @@ fun ProgramsScreen(
     startAdding: Boolean = false,
     /** Straight into this program's setup (v0.546: the plateau card's Try). */
     startKey: String? = null,
+    /** Build my plan (0.614): goals and days, then the program's setup, then the parts. */
+    startBuilding: Boolean = false,
 ) {
     val container = rememberContainer()
     val session = container.sessionRepository
@@ -150,6 +152,11 @@ fun ProgramsScreen(
     // "Next cycle, with changes": the next cycle's training maxes, with the
     // setup opened on the plan as it is (v0.434).
     var changing by remember { mutableStateOf<Map<String, Double>?>(null) }
+    // Build my plan (0.614): its steps, then what it built while the program is set up.
+    var building by remember { mutableStateOf(startBuilding) }
+    var built by remember {
+        mutableStateOf<Pair<com.kairos.app.data.remote.dto.BuildRequest, com.kairos.app.data.remote.dto.BuildPlanDto>?>(null)
+    }
 
     fun reload() {
         scope.launch {
@@ -221,15 +228,24 @@ fun ProgramsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Text(editProgram?.name ?: nextProgram?.name ?: setup?.name ?: if (picking) "New plan" else "Programs")
+                    Text(
+                        if (building) "Build my plan" else editProgram?.name ?: nextProgram?.name ?: setup?.name ?: if (picking) "New plan" else "Programs",
+                    )
                 },
                 navigationIcon = {
                     IconButton(
                         onClick = {
                             when {
+                                building -> onBack()
                                 editProgram != null -> if (startEditing) onBack() else editing = false
                                 nextProgram != null -> changing = null
-                                setup != null -> setupKey = null
+                                setup != null -> {
+                                    setupKey = null
+                                    if (built != null) {
+                                        built = null
+                                        building = true
+                                    }
+                                }
                                 picking && data?.active != null && !startPicking -> picking = false
                                 else -> onBack()
                             }
@@ -251,6 +267,20 @@ fun ProgramsScreen(
                     error ?: "",
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                )
+                building -> BuildPlanContent(
+                    busy = busy,
+                    onDone = { req, plan ->
+                        val prog = plan.program
+                        if (prog != null) {
+                            built = req to plan
+                            building = false
+                            useVersion = false
+                            setupKey = prog.key
+                        } else {
+                            act(block = { session.startBuild(body = req) }) { onEditPlan() }
+                        }
+                    },
                 )
                 editProgram != null && editSetup != null && !editProgram.builder -> ProgramSetup(
                     program = editProgram,
@@ -350,15 +380,29 @@ fun ProgramsScreen(
                         nextMaxes = version?.setup?.maxes,
                         fromVersion = version != null,
                         alongside = adding,
+                        partDays = d.partDays,
+                        presetDays = built?.second?.program?.takeIf { it.key == setup.key }?.days,
                         onStart = { req ->
-                            act(block = { session.startProgram(if (adding) req.copy(add = true) else req) }) {
-                                setupKey = null
-                                picking = false
-                                if (adding) {
-                                    adding = false
-                                    if (startAdding) onDone() else reload()
-                                } else {
+                            val b = built
+                            if (b != null) {
+                                act(block = {
+                                    session.startProgram(req)
+                                    session.startBuild(body = b.first)
+                                }) {
+                                    setupKey = null
+                                    built = null
                                     onEditPlan()
+                                }
+                            } else {
+                                act(block = { session.startProgram(if (adding) req.copy(add = true) else req) }) {
+                                    setupKey = null
+                                    picking = false
+                                    if (adding) {
+                                        adding = false
+                                        if (startAdding) onDone() else reload()
+                                    } else {
+                                        onEditPlan()
+                                    }
                                 }
                             }
                         },
@@ -1421,13 +1465,23 @@ private fun ProgramSetup(
     /** Beside the running program (v0.543): its own days, lifts and maxes only. */
     alongside: Boolean = false,
     onStart: (StartProgramRequest) -> Unit,
+    /** Each weekday without any program's entries (0.614, server 0.846): a
+     *  new program's other days start from these, so the rest of the plan stays. */
+    partDays: List<String>? = null,
+    /** Build my plan (0.614): the program's weekdays, already placed. Days,
+     *  Other days, Cardio and Finishers are skipped; the parts go in after. */
+    presetDays: List<Int>? = null,
 ) {
     var step by remember(program.key) { mutableStateOf(0) }
-    val steps = if (alongside) SETUP_STEPS.filter { it !in PLAN_WIDE } else SETUP_STEPS
+    val steps = when {
+        presetDays != null -> SETUP_STEPS.filter { it !in setOf("Days", "Other days", "Cardio", "Finishers") }
+        alongside -> SETUP_STEPS.filter { it !in PLAN_WIDE }
+        else -> SETUP_STEPS
+    }
     val cur = steps.getOrElse(step) { "" }
     val days = remember(program.key) {
         mutableStateListOf<Int>().apply {
-            addAll(initial?.days?.takeIf { it.size == program.days.size } ?: program.defaultDays)
+            addAll(presetDays?.takeIf { it.size == program.days.size } ?: initial?.days?.takeIf { it.size == program.days.size } ?: program.defaultDays)
         }
     }
     val picks = remember(program.key) {
@@ -1449,7 +1503,16 @@ private fun ProgramSetup(
     var warmup by remember(program.key) { mutableStateOf(if (current.warmup) current.warmupRoutine ?: "" else "") }
     var cardio by remember(program.key) { mutableStateOf<List<Int>?>(null) }
     var conditioning by remember(program.key) { mutableStateOf(current.conditioningDays) }
-    var other by remember(program.key) { mutableStateOf(startOther(otherDays, editMode)) }
+    var other by remember(program.key) {
+        mutableStateOf(
+            when {
+                presetDays != null -> emptyMap()
+                editMode -> startOther(had = otherDays, same = true)
+                partDays != null -> startOther(had = partDays, same = true)
+                else -> startOther(had = otherDays, same = false)
+            },
+        )
+    }
     // Finishers after the lifts (v0.548), by weekday; the running program's own when changing it.
     var finishers by remember(program.key) {
         mutableStateOf(initial?.finishers.orEmpty().mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap())
