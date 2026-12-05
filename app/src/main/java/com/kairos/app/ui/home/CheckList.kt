@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -58,26 +61,54 @@ internal fun CheckTodayLine(allDone: Boolean) {
     }
 }
 
+/** Up for grabs (amber, a hand) or Your turn (red, "!"), 0.610: the same
+ *  colors as the boxes on the Chores tile. */
+internal enum class CheckTone { PLAIN, GRABS, TURN }
+
+private val TurnRed = Color(0xFFDC2626)
+private val GrabsAmber = Color(0xFFF59E0B)
+private val GrabsText = Color(0xFFB45309)
+
 @Composable
-internal fun CheckCard(label: String, color: Color, content: @Composable ColumnScope.() -> Unit) {
-    Column(
+internal fun CheckCard(label: String, color: Color, tone: CheckTone = CheckTone.PLAIN, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    val edge = when (tone) {
+        CheckTone.TURN -> TurnRed
+        CheckTone.GRABS -> GrabsAmber
+        CheckTone.PLAIN -> null
+    }
+    Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+            .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .then(if (edge != null) Modifier.background(edge.copy(alpha = if (tone == CheckTone.TURN) 0.06f else 0.10f)) else Modifier)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-            Text(
-                label.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        if (edge != null) Box(Modifier.width(4.dp).fillMaxHeight().background(edge))
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (tone) {
+                    CheckTone.TURN -> Box(Modifier.size(16.dp).clip(CircleShape).background(TurnRed), contentAlignment = Alignment.Center) {
+                        Text("!", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelSmall)
+                    }
+                    CheckTone.GRABS -> Icon(KairosIcons.Hand, contentDescription = null, tint = GrabsText, modifier = Modifier.size(14.dp))
+                    CheckTone.PLAIN -> Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+                }
+                Text(
+                    label.uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = when (tone) {
+                        CheckTone.TURN -> TurnRed
+                        CheckTone.GRABS -> GrabsText
+                        CheckTone.PLAIN -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+            content()
         }
-        content()
     }
 }
 
@@ -92,6 +123,9 @@ internal fun CheckRow(
     big: Boolean = false,
     late: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
+    /** Always open (0.610): times done today, in the circle, in [countColor]. */
+    count: Int = 0,
+    countColor: Color = Color.Unspecified,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -106,6 +140,13 @@ internal fun CheckRow(
             if (done) {
                 Box(Modifier.size(28.dp).clip(CircleShape).background(CheckGreen), contentAlignment = Alignment.Center) {
                     Icon(KairosIcons.Check, contentDescription = "Done", tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            } else if (count > 0) {
+                Box(
+                    Modifier.size(28.dp).clip(CircleShape).background(countColor.copy(alpha = 0.08f)).border(2.dp, countColor, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("$count", color = countColor, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelLarge)
                 }
             } else {
                 Box(Modifier.size(28.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.outline, CircleShape))

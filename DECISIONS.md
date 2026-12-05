@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Chores page round checks, Your turn card (0.610.0)
+
+- CheckRow gained `count`/`countColor` (always open, badge color from
+  CHORE_BADGE_ICONS); CheckCard gained `tone` (GRABS amber with a hand, TURN
+  red with "!"). GrabRow replaces UpForGrabsRow; AlwaysOpenRow and
+  FurthestBehindBadge are gone. The tile's "Your turn" line became a red
+  TileBox, the same shape as the amber Up for grabs box.
+
 ## 2026-12 — Up for grabs box, paused Workouts tile (0.609.0)
 
 - Chores tile: the grey "Up for grabs" line became the owner's option E, an

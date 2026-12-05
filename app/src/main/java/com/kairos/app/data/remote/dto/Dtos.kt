@@ -299,6 +299,8 @@ data class AlwaysOpenDashDto(
     val title: String = "",
     val readyAtMs: Long? = null,
     val myCount: Int = 0,
+    /** Its badge key (server 0.842), for the count circle's color. */
+    val icon: String? = null,
 )
 
 @Serializable

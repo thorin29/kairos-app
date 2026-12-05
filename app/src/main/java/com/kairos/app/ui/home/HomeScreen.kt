@@ -610,59 +610,54 @@ private fun WorkSummaryCard(
                     )
                     ChoreBadgesRow(badges)
                 }
+                // Your turn (red) and Up for grabs (amber), 0.610: the same
+                // colors as the Chores page's cards.
                 if (myTurn.isNotEmpty()) {
-                    Row(
-                        Modifier.padding(top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        FurthestBehindBadge()
-                        Column {
-                            Text(
-                                "Your turn: ${myTurn.joinToString { it.title }}",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                            Text(
-                                "You did it longest ago",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    TileBox(edge = TileRed, text = MaterialTheme.colorScheme.error, label = "YOUR TURN", titles = myTurn.map { it.title }) {
+                        Box(Modifier.size(12.dp).clip(CircleShape).background(TileRed), contentAlignment = Alignment.Center) {
+                            Text("!", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 8.sp)
                         }
                     }
                 }
-                // Up for grabs (0.609.0): an amber bar ties the label to the chore.
                 if (others.isNotEmpty()) {
-                    Row(
-                        Modifier
-                            .padding(top = 4.dp)
-                            .fillMaxWidth()
-                            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
-                            .clip(RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
-                            .background(UfgAmber.copy(alpha = 0.10f)),
-                    ) {
-                        Box(Modifier.width(3.dp).fillMaxHeight().background(UfgAmber))
-                        Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Icon(KairosIcons.Hand, contentDescription = null, tint = UfgAmberText, modifier = Modifier.size(12.dp))
-                                Text(
-                                    "UP FOR GRABS",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
-                                    fontWeight = FontWeight.Bold,
-                                    color = UfgAmberText,
-                                )
-                            }
-                            Text(
-                                others.first().title + if (others.size > 1) " +${others.size - 1} more" else "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                    TileBox(edge = UfgAmber, text = UfgAmberText, label = "UP FOR GRABS", titles = others.map { it.title }) {
+                        Icon(KairosIcons.Hand, contentDescription = null, tint = UfgAmberText, modifier = Modifier.size(12.dp))
                     }
                 }
+    }
+}
+
+/** A labeled box on the Chores tile: a colored bar, a label, the first chore
+ *  and "+N more". */
+@Composable
+private fun TileBox(edge: Color, text: Color, label: String, titles: List<String>, leading: @Composable () -> Unit) {
+    Row(
+        Modifier
+            .padding(top = 4.dp)
+            .fillMaxWidth()
+            .height(androidx.compose.foundation.layout.IntrinsicSize.Min)
+            .clip(RoundedCornerShape(topEnd = 10.dp, bottomEnd = 10.dp))
+            .background(edge.copy(alpha = 0.10f)),
+    ) {
+        Box(Modifier.width(3.dp).fillMaxHeight().background(edge))
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                leading()
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = text,
+                )
+            }
+            Text(
+                titles.first() + if (titles.size > 1) " +${titles.size - 1} more" else "",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -1089,12 +1084,33 @@ fun ChoresDetailScreen(parentEntry: NavBackStackEntry?, onBack: () -> Unit, onOp
             }
             if (d.alwaysOpen.isNotEmpty()) {
                 CheckCard("Always open", color) {
-                    d.alwaysOpen.forEach { c -> AlwaysOpenRow(c, ui.busyIds.contains("always-${c.id}"), vm) }
+                    d.alwaysOpen.forEach { c ->
+                        val wait = c.readyAtMs != null && c.readyAtMs > System.currentTimeMillis()
+                        CheckRow(
+                            title = c.title,
+                            sub = if (wait) "Not back yet" else null,
+                            done = false,
+                            enabled = !ui.busyIds.contains("always-${c.id}") && !wait,
+                            onTap = { vm.completeAlwaysOpen(c.id) },
+                            big = true,
+                            count = c.myCount,
+                            countColor = c.icon?.let { CHORE_BADGE_ICONS[it]?.color } ?: color,
+                        )
+                    }
                 }
             }
-            if (d.upForGrabs.isNotEmpty()) {
-                CheckCard("Up for grabs", color) {
-                    d.upForGrabs.forEach { g -> UpForGrabsRow(g, ui.busyIds.contains("claim-${g.id}"), vm) }
+            // Your turn (red) and Up for grabs (amber), 0.610; one tap claims
+            // and completes, as the Done button did.
+            val turn = d.upForGrabs.filter { it.isShared && it.furthestBehind }
+            val grabs = d.upForGrabs.filterNot { it.isShared && it.furthestBehind }
+            if (turn.isNotEmpty()) {
+                CheckCard("Your turn", color, tone = CheckTone.TURN) {
+                    turn.forEach { g -> GrabRow(g, mine = true, busy = ui.busyIds.contains("claim-${g.id}"), vm = vm) }
+                }
+            }
+            if (grabs.isNotEmpty()) {
+                CheckCard("Up for grabs", color, tone = CheckTone.GRABS) {
+                    grabs.forEach { g -> GrabRow(g, mine = false, busy = ui.busyIds.contains("claim-${g.id}"), vm = vm) }
                 }
             }
             if (d.getAhead.isNotEmpty()) {
@@ -1150,62 +1166,27 @@ private fun ChoreAheadRow(chore: GetAheadChoreDto, busy: Boolean, vm: HomeViewMo
     }
 }
 
-/** Small red "!" — marks the person who's furthest behind on a shared chore. */
 @Composable
-private fun FurthestBehindBadge() {
-    Box(
-        Modifier.size(18.dp).background(Color(0xFFDC2626), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("!", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White)
+private fun GrabRow(item: UpForGrabsDto, mine: Boolean, busy: Boolean, vm: HomeViewModel) {
+    val days = item.lastDoneISO?.let { iso ->
+        runCatching { java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.parse(iso), java.time.LocalDate.now()) }.getOrNull()
     }
-}
-
-@Composable
-private fun UpForGrabsRow(item: UpForGrabsDto, busy: Boolean, vm: HomeViewModel) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(item.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (item.furthestBehind) FurthestBehindBadge()
-            }
-            val sub = buildString {
-                append(if (item.isShared) "shared chore" else "from ${item.releasedByName}")
-                if (item.isOverdue && item.dueDate.isNotBlank()) {
-                    append(" \u00b7 due ${homeShortDate(item.dueDate)}")
-                }
-            }
-            if (sub.isNotBlank()) {
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = if (item.isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (item.isShared) {
-                val last = item.lastDoneISO
-                val since = last?.let { homeDaysSince(it) }
-                val label = when {
-                    last == null -> "You've never done this"
-                    since == null -> "You last did this ${homeShortDate(last)}"
-                    since <= 0L -> "You last did this today"
-                    since == 1L -> "You last did this 1d ago"
-                    else -> "You last did this ${since}d ago"
-                }
-                // Amber once you've never done it, or you're past twice the cadence.
-                val stale = last == null || (item.intervalDays > 0 && since != null && since > 2L * item.intervalDays)
-                val staleColor = if (KairosThemeState.dark) Color(0xFFF59E0B) else Color(0xFFB45309)
-                Text(label, style = MaterialTheme.typography.bodySmall, color = if (stale) staleColor else MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        Button(
-            onClick = { vm.claimChore(item.id) },
-            enabled = !busy,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        ) {
-            Text(if (busy) "Doing\u2026" else "Done")
-        }
+    val ago = days?.let { if (it <= 0L) "today" else if (it == 1L) "1 day ago" else "$it days ago" }
+    var sub = when {
+        mine -> if (ago != null) "You last did it $ago, longer than anyone else" else "You've never done it"
+        item.isShared -> if (ago != null) "Shared \u00b7 you last did it $ago" else "Shared \u00b7 you've never done it"
+        else -> "Released by ${item.releasedByName}"
     }
+    if (item.isOverdue) sub += " \u00b7 due ${homeShortDate(item.dueDate)}"
+    CheckRow(
+        title = item.title,
+        sub = sub,
+        done = false,
+        enabled = !busy,
+        onTap = { vm.claimChore(item.id) },
+        big = true,
+        late = item.isOverdue,
+    )
 }
 
 /** Full-screen interactive School work detail (Overdue / Today) for the person's
@@ -2379,22 +2360,6 @@ private fun TaskRow(task: TaskDto, busy: Boolean, vm: HomeViewModel, onLogWorkou
             }
         }
     }
-}
-
-@Composable
-private fun AlwaysOpenRow(c: com.kairos.app.data.remote.dto.AlwaysOpenDashDto, busy: Boolean, vm: HomeViewModel) {
-    val onCooldown = c.readyAtMs != null && c.readyAtMs > System.currentTimeMillis()
-    CheckActionRow(
-        title = c.title,
-        sub = when {
-            onCooldown -> "Not back yet"
-            c.myCount > 0 -> "Done ${c.myCount} time${if (c.myCount == 1) "" else "s"} today"
-            else -> null
-        },
-        button = if (busy) "\u2026" else "Done",
-        enabled = !busy && !onCooldown,
-        onClick = { vm.completeAlwaysOpen(c.id) },
-    )
 }
 
 @Composable
