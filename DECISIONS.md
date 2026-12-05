@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12 — All books by testament (0.618.0)
+
+- BooksPage shows one testament at a time behind a two-chip switch with
+  each testament's %; it opens on NT when OT is done and NT isn't, else OT.
+
 ## 2026-12 — Your best on HIIT cards (0.617.0)
 
 - `myBest` on the conditioning and picker DTOs (server 0.849) replaces the

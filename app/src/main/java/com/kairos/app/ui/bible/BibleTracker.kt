@@ -159,7 +159,9 @@ fun TrackerSection(tracker: TrackerDto, onOpenBooks: () -> Unit, onStartOver: ((
     }
 }
 
-/** Every book on one page: a card per section, three small tiles a row. */
+/** Every book, a card per section, three small tiles a row; one testament at
+ *  a time (0.618.0) so it isn't one long scroll. Opens on the testament still
+ *  being read: New when the Old is done and the New isn't, else Old. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BooksPage(tracker: TrackerDto, onBack: () -> Unit) {
@@ -172,11 +174,37 @@ fun BooksPage(tracker: TrackerDto, onBack: () -> Unit) {
                 }
                 Text("All books", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             }
+            var testament by remember {
+                mutableStateOf(if (tracker.ot.progress >= 100 && tracker.nt.progress < 100) "NT" else "OT")
+            }
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("OT" to tracker.ot, "NT" to tracker.nt).forEach { (key, lvl) ->
+                    val on = testament == key
+                    val tint = if (key == "OT") Color(0xFF7C3AED) else Color(0xFF2563EB)
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) tint else Color.Transparent)
+                            .border(1.dp, if (on) tint else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+                            .clickable { testament = key }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            "${if (key == "OT") "Old" else "New"} Testament \u00b7 ${lvl.progress}%",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                }
+            }
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                tracker.sections.forEach { s ->
+                tracker.sections.filter { it.testament == testament }.forEach { s ->
                     val books = tracker.books.filter { b -> BIBLE_BOOKS.firstOrNull { it.name == b.key }?.group == s.key }
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

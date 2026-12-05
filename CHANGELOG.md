@@ -1,4 +1,8 @@
 # Changelog
+## 0.618.0
+
+- Bible → All books: an Old Testament / New Testament switch, one testament at a time, opening on the one you're still reading. The section bars come from the server (0.850 keeps a section full when only one of its books was read again).
+
 ## 0.617.0
 
 - HIIT and CrossFit cards and the workout picker show Your best next to Your last (the household best stays on the web). Needs server 0.849.
