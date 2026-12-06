@@ -621,7 +621,15 @@ private fun WorkSummaryCard(
                         }
                     }
                 }
-                if (others.isNotEmpty()) {
+                if (myTurn.isNotEmpty() && others.isNotEmpty()) {
+                    // Only one box fits the tile (0.621): the rest as a count.
+                    Text(
+                        "${others.size} up for grabs",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = UfgAmberText,
+                    )
+                } else if (others.isNotEmpty()) {
                     TileBox(edge = UfgAmber, text = UfgAmberText, label = "UP FOR GRABS", titles = others.map { it.title }) {
                         Icon(KairosIcons.Hand, contentDescription = null, tint = UfgAmberText, modifier = Modifier.size(12.dp))
                     }
@@ -750,12 +758,13 @@ private fun WorkoutSummaryCard(
                     } else if (card != null && card.items.size >= 2) {
                         blocksLine()
                         // Each workout on its own line (v0.574), a ring before it
-                        // (a check once done). Three fit; past that, two and "+N more".
-                        val shown = if (card.items.size > 3) card.items.take(2) else card.items
-                        shown.forEach { item -> WorkoutNameLine(name = item.name, done = item.done, detail = item.detail, inProgress = remaining.isNotEmpty(), skipped = item.skipped) }
-                        if (card.items.size > 3) {
+                        // (a check once done). 0.621, for the fixed tile size: two fit,
+                        // only the first with its detail line; past that, one and "+N more".
+                        val shown = if (card.items.size > 2) card.items.take(1) else card.items
+                        shown.forEachIndexed { i, item -> WorkoutNameLine(name = item.name, done = item.done, detail = if (i == 0) item.detail else null, inProgress = remaining.isNotEmpty(), skipped = item.skipped) }
+                        if (card.items.size > 2) {
                             Text(
-                                "+${card.items.size - 2} more",
+                                "+${card.items.size - 1} more",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -925,7 +934,9 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
     ) {
                 // Each book: the full title, then its bar and how far to the goal
                 // (0.592.3) — red, with what's left, once a goal date is missed.
-                reading.forEach { r ->
+                // Two books fit the tile (0.621); past that, one and "+N more".
+                val shownBooks = if (reading.size > 2) reading.take(1) else reading
+                shownBooks.forEach { r ->
                     val p = r.pace
                     // Red only once a goal's date passed short of it (0.592.2).
                     val late = p?.missedDue != null
@@ -961,6 +972,14 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
                             )
                         }
                     }
+                }
+                if (reading.size > 2) {
+                    Text(
+                        "+${reading.size - 1} more",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
     }
 }
@@ -1806,13 +1825,14 @@ private fun HomeTile(
     }
 }
 
-/** Every home tile is at least this tall (v0.568). */
-private val TILE_MIN = 124.dp
+/** Every home tile is exactly this tall (0.621): no smaller, no bigger. Each
+ *  tile caps what it lists so its content fits; anything past the edge is
+ *  clipped by the tile's shape. */
+private val TILE_HEIGHT = 156.dp
 
 /**
- * Tiles two across, the same width each (0.621: and all the same height, the
- * tallest tile's, so every row matches). An odd one at the end keeps the
- * tile size, not the full width.
+ * Tiles two across, all one size (0.621): half the width, TILE_HEIGHT tall.
+ * An odd one at the end keeps the tile size, not the full width.
  */
 @Composable
 private fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>) {
@@ -1821,7 +1841,7 @@ private fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>) {
     ) { measurables, constraints ->
         val gap = 10.dp.roundToPx()
         val w = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
-        val h = maxOf(TILE_MIN.roundToPx(), measurables.maxOfOrNull { it.maxIntrinsicHeight(w) } ?: 0)
+        val h = TILE_HEIGHT.roundToPx()
         val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, h)) }
         val rows = (placeables.size + 1) / 2
         layout(constraints.maxWidth, rows * h + (rows - 1).coerceAtLeast(0) * gap) {
@@ -1978,7 +1998,9 @@ private fun TaskTile(
             }
         } else {
             val color = sectionFor(sectionKeyForCategory(category)).color
-            lines.forEach { l ->
+            // Three fit the tile (0.621); past that, two and "+N more".
+            val shownLines = if (lines.size > 3) lines.take(2) else lines
+            shownLines.forEach { l ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -2002,10 +2024,18 @@ private fun TaskTile(
                             l.late -> MaterialTheme.colorScheme.error
                             else -> MaterialTheme.colorScheme.onSurface
                         },
-                        maxLines = 2,
+                        maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
                 }
+            }
+            if (lines.size > 3) {
+                Text(
+                    "+${lines.size - 2} more",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

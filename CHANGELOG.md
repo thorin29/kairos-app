@@ -1,4 +1,9 @@
 # Changelog
+## 0.622.0
+
+- Home: every tile is one standard size, never smaller or bigger. To fit, tiles list less: Workouts shows two (or one and "+N more"), Reading two books (or one and "+N more"), other task tiles three (or two and "+N more"), and Chores shows one box (Your turn first) with the rest as a count.
+- No server change.
+
 ## 0.621.0
 
 - Home: every tile is the same height (the tallest one's), so the rows line up. Action items moved to the last tile. No server change.

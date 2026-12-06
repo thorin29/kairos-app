@@ -1,11 +1,22 @@
 # Decisions
 
+## 2026-12 — Home tiles one fixed size (0.622.0)
+
+- Owner: every Home tile is one fixed size, "no smaller, no bigger"
+  (`TILE_HEIGHT` 156dp, half the width; TileGrid is a custom Layout that
+  measures each tile at exactly that). This replaces `TILE_MIN` (a floor
+  only, so rows grew with content; the 0.568 note "every tile is the same
+  height" overstated it). Each tile caps what it lists to fit: Workouts 2
+  (detail line on the first only) or 1 + "+N more"; Reading 2 books or 1 +
+  "+N more"; TaskTile 3 lines (one line each) or 2 + "+N more"; Chores one
+  box (Your turn wins) and "N up for grabs" as text; Tasks 2 + "+N more";
+  Action items 3 + "+N more". Overflow past the edge is clipped by the tile
+  shape. Tune `TILE_HEIGHT` if a tile looks cut off or roomy on the phone.
+
 ## 2026-12 — Home tiles one height; Action items last (0.621.0)
 
-- Owner: all Home tiles share one height, the tallest tile's (TileGrid is
-  a custom Layout: max intrinsic height at half width, then every tile
-  measured at that fixed size). Before, each row matched only its pair.
-  Tiles cap their lists (3 rows + "+N more"), so the height stays bounded.
+- Owner: all Home tiles share one height, the tallest tile's (replaced in
+  0.622 by one fixed size).
 - Owner: Action items is the last tile instead of the first.
 
 ## 2026-12 — Reward trophy, rewards done, Everyone (0.620.0)
