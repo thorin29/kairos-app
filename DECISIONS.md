@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Home tiles one height; Action items last (0.621.0)
+
+- Owner: all Home tiles share one height, the tallest tile's (TileGrid is
+  a custom Layout: max intrinsic height at half width, then every tile
+  measured at that fixed size). Before, each row matched only its pair.
+  Tiles cap their lists (3 rows + "+N more"), so the height stays bounded.
+- Owner: Action items is the last tile instead of the first.
+
 ## 2026-12 — Reward trophy, rewards done, Everyone (0.620.0)
 
 - `ScheduleItemDto` and `CalEventDto` add `reward` and `everyone` (server

@@ -279,20 +279,6 @@ private fun DashboardContent(
                     listOf("BIBLE", "READING", "CHORE", "SCHOOL", "EXERCISE", "WORK", "APPOINTMENT", "OTHER")
                 // The areas as tiles (v0.566), two across, in the same order.
                 val tiles = mutableListOf<@Composable (Modifier) -> Unit>()
-                if (actionAsks(d).isNotEmpty() || d.shoppingTrips.isNotEmpty() || d.rollover != null || d.familyReward != null ||
-                    (d.money?.let { it.pendingApprovals > 0 || it.rewardMonths > 0 } == true)
-                ) {
-                    tiles.add { m ->
-                        ActionItemsTile(
-                            d = d,
-                            onAsk = { asking = it },
-                            onOpenMoney = onOpenMoney,
-                            onOpenGroceries = onOpenGroceries,
-                            modifier = m,
-                            onOpenCoop = onOpenCoop,
-                        )
-                    }
-                }
                 catOrder
                     .sortedBy { c ->
                         homeOrder.indexOf(c).let { if (it < 0) Int.MAX_VALUE else it }
@@ -383,6 +369,21 @@ private fun DashboardContent(
                             }
                         }
                     }
+                // Action items go last (0.621).
+                if (actionAsks(d).isNotEmpty() || d.shoppingTrips.isNotEmpty() || d.rollover != null || d.familyReward != null ||
+                    (d.money?.let { it.pendingApprovals > 0 || it.rewardMonths > 0 } == true)
+                ) {
+                    tiles.add { m ->
+                        ActionItemsTile(
+                            d = d,
+                            onAsk = { asking = it },
+                            onOpenMoney = onOpenMoney,
+                            onOpenGroceries = onOpenGroceries,
+                            modifier = m,
+                            onOpenCoop = onOpenCoop,
+                        )
+                    }
+                }
                 if (tiles.isNotEmpty()) {
                     item(key = "tiles") { TileGrid(tiles) }
                 }
@@ -1805,29 +1806,26 @@ private fun HomeTile(
     }
 }
 
-/** Every home tile is at least this tall (v0.568), so the rows match. */
+/** Every home tile is at least this tall (v0.568). */
 private val TILE_MIN = 124.dp
 
-/** Tiles two across, the same width each; an odd one at the end spans the row. */
+/**
+ * Tiles two across, the same width each (0.621: and all the same height, the
+ * tallest tile's, so every row matches). An odd one at the end keeps the
+ * tile size, not the full width.
+ */
 @Composable
 private fun TileGrid(tiles: List<@Composable (Modifier) -> Unit>) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        tiles.chunked(2).forEach { pair ->
-            if (pair.size == 2) {
-                Row(
-                    Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    pair[0](Modifier.weight(1f).heightIn(min = TILE_MIN).fillMaxHeight())
-                    pair[1](Modifier.weight(1f).heightIn(min = TILE_MIN).fillMaxHeight())
-                }
-            } else {
-                // An odd last tile keeps its size (0.608), not the full width.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair[0](Modifier.weight(1f).heightIn(min = TILE_MIN))
-                    Spacer(Modifier.weight(1f))
-                }
-            }
+    androidx.compose.ui.layout.Layout(
+        content = { tiles.forEach { tile -> tile(Modifier) } },
+    ) { measurables, constraints ->
+        val gap = 10.dp.roundToPx()
+        val w = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
+        val h = maxOf(TILE_MIN.roundToPx(), measurables.maxOfOrNull { it.maxIntrinsicHeight(w) } ?: 0)
+        val placeables = measurables.map { it.measure(androidx.compose.ui.unit.Constraints.fixed(w, h)) }
+        val rows = (placeables.size + 1) / 2
+        layout(constraints.maxWidth, rows * h + (rows - 1).coerceAtLeast(0) * gap) {
+            placeables.forEachIndexed { i, p -> p.place((i % 2) * (w + gap), (i / 2) * (h + gap)) }
         }
     }
 }

@@ -1,4 +1,8 @@
 # Changelog
+## 0.621.0
+
+- Home: every tile is the same height (the tallest one's), so the rows line up. Action items moved to the last tile. No server change.
+
 ## 0.620.0
 
 - Family reward events show a gold trophy in the calendar, agenda, Home schedule and event details.
