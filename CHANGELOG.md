@@ -1,4 +1,8 @@
 # Changelog
+## 0.628.1
+
+- Home tiles keep the light border in their own color, and the face gets a hue again when done (light green), overdue (light red) or paused (light grey).
+
 ## 0.628.0
 
 - Home tiles are white with a light border in each area's color, whatever their state (done is the green check, overdue the red count). Action items is royal blue. No server change needed.

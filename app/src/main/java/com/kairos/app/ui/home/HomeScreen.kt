@@ -1734,9 +1734,10 @@ private val TileRoyal = Color(0xFF1D4ED8)
 
 /**
  * One area of the day as a tile: its icon in the section's color, its name,
- * then what's left. 0.628: white, with a light border in the section's color
- * whatever the state (owner's pick over a tinted fill); done shows as the
- * green check, overdue as the red count, paused as the grey pause.
+ * then what's left. 0.628: a normal tile is white with a light border in the
+ * section's color. 0.628.1 (owner): the border always stays the section's
+ * color; only the face takes a hue: light green when done, light red when
+ * overdue, light grey when paused. Action items has no hue.
  */
 @Composable
 private fun HomeTile(
@@ -1755,11 +1756,18 @@ private fun HomeTile(
         sectionFor(sectionKey)
     }
     val shape = RoundedCornerShape(18.dp)
+    val tint = when (state) {
+        TileState.DONE -> TileGreen.copy(alpha = 0.10f)
+        TileState.OVERDUE -> TileRed.copy(alpha = 0.06f)
+        TileState.PAUSED -> TilePausedGrey.copy(alpha = 0.10f)
+        TileState.ACTION, TileState.NORMAL -> Color.Transparent
+    }
     val edge = section.color.copy(alpha = 0.40f)
     Column(
         modifier
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
+            .background(tint)
             .border(1.dp, edge, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(12.dp),

@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — State hues back on Home tiles (0.628.1)
+
+- Owner: the border always stays 40% of the section's color; only the
+  face takes a tint: DONE green, OVERDUE red, PAUSED grey. ACTION (Action
+  items) gets no tint.
+
 ## 2026-12 — Home tiles: light category border; Action items royal blue (0.628.0)
 
 - HomeTile: surface fill, 1dp border at `section.color` 40% in every state
