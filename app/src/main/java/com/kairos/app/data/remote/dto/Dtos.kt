@@ -177,7 +177,17 @@ data class DashboardDto(
     val actionCount: Int = 0,
     // ---- Family reward in Action items (0.619, server 0.851), appended ----
     val familyReward: FamilyRewardItemDto? = null,
+    // ---- Store list sizes for Action items (0.627, server 0.856), appended ----
+    val shoppingStores: List<ShoppingStoreCountDto> = emptyList(),
 )
+
+/** A store with no trip under way and how many lines are on its list. */
+@Serializable
+data class ShoppingStoreCountDto(val storeId: String = "", val storeName: String = "", val count: Int = 0)
+
+/** Fix a reward's name (server 0.856+). */
+@Serializable
+data class CoopRenameRequest(val proposalId: String, val title: String)
 
 /** A family reward waiting on a parent: pick a tie, plan it, or say it happened. */
 @Serializable
@@ -1793,6 +1803,9 @@ data class CardioActivityDto(
     val last: CardioRecentDto? = null,
     val sinceBestWeeks: Int? = null,
     val recent: List<CardioRecentDto> = emptyList(),
+    /** Rows: best time at each set distance, most meters in each timed piece (server 0.856+). */
+    val distanceBests: List<CardioDistanceBestDto> = emptyList(),
+    val timeBests: List<CardioTimeBestDto> = emptyList(),
 )
 
 @Serializable
@@ -1811,7 +1824,21 @@ data class CardioPaceDto(
 )
 
 @Serializable
-data class CardioPacePointDto(val date: String = "", val sec: Double = 0.0, val effort: String? = null)
+data class CardioPacePointDto(
+    val date: String = "",
+    val sec: Double = 0.0,
+    val effort: String? = null,
+    /** Under the best's floor (1,000 m / 1 mi): drawn hollow (server 0.856+). */
+    val short: Boolean = false,
+)
+
+/** A set-distance row's best time (server 0.856+). */
+@Serializable
+data class CardioDistanceBestDto(val meters: Int = 0, val sec: Int = 0, val date: String = "")
+
+/** A timed row's most meters (server 0.856+). */
+@Serializable
+data class CardioTimeBestDto(val minutes: Int = 0, val meters: Int = 0, val date: String = "")
 
 @Serializable
 data class CardioPaceBestDto(val date: String = "", val sec: Double = 0.0)

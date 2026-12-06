@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Row bests, store lists, reward names (0.627.0)
+
+- EnduranceCharts: `points[].short` draws hollow; Best tile sub "1,000 m+ ·
+  date"; `distanceBests` / `timeBests` as Best by distance / Best by time
+  (`BestRow`). Server 0.856 decides what counts (see the web's DECISIONS).
+- ActionItemsScreen: subs are just the day; Change day is a Calendar icon;
+  `DashboardDto.shoppingStores` rows with List (opens Shopping).
+- CoopScreen `RewardTitle`: a pencil for admins on proposal and to-do cards
+  opens a name dialog → `CoopViewModel.rename` → /coop/rename.
+
 ## 2026-12 — Action items in the check-off style (0.626.0)
 
 - ActionItemsScreen is built from CheckList.kt (CheckTodayLine, CheckCard,

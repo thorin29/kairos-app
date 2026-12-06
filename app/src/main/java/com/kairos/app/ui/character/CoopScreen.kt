@@ -116,7 +116,7 @@ private fun CoopContent(data: CoopDto, ui: CoopUiState, vm: CoopViewModel) {
         if (data.todo.isNotEmpty()) {
             SectionLabel("Still to do")
             data.todo.forEach { g ->
-                TodoCard(g, data.isAdmin, ui.busy, onPlan = { planning = g }, onDone = { vm.grant(g.id) })
+                TodoCard(g, data.isAdmin, ui.busy, onPlan = { planning = g }, onDone = { vm.grant(g.id) }, onRename = { t -> vm.rename(g.id, t) })
             }
         }
 
@@ -234,14 +234,54 @@ private fun TieCard(t: CoopTieDto, isAdmin: Boolean, busy: Boolean, onPick: (Str
 }
 
 /** An earned reward not done yet: plan it, then mark it done. */
+/** A reward's name with a pencil for parents (0.627): fix it before or after
+ *  it's picked; its calendar event is renamed too. */
 @Composable
-private fun TodoCard(g: CoopGoalDto, isAdmin: Boolean, busy: Boolean, onPlan: () -> Unit, onDone: () -> Unit) {
+private fun RewardTitle(title: String, canEdit: Boolean, busy: Boolean, onRename: (String) -> Unit) {
+    var editing by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+        if (canEdit) {
+            androidx.compose.material3.IconButton(onClick = { editing = true }, enabled = !busy, modifier = Modifier.size(32.dp)) {
+                Icon(KairosIcons.Pencil, contentDescription = "Edit name", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+    if (editing) {
+        var draft by remember(title) { mutableStateOf(title) }
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Reward name") },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it.take(80) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        onRename(draft.trim())
+                        editing = false
+                    },
+                    enabled = draft.isNotBlank(),
+                ) { Text("Save") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { editing = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+@Composable
+private fun TodoCard(g: CoopGoalDto, isAdmin: Boolean, busy: Boolean, onPlan: () -> Unit, onDone: () -> Unit, onRename: (String) -> Unit = {}) {
     OutlinedCard(Modifier.fillMaxWidth().border(1.5.dp, GOLD.copy(alpha = 0.45f), RoundedCornerShape(12.dp))) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(KairosIcons.Trophy, contentDescription = null, tint = GOLD, modifier = Modifier.size(20.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(g.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    RewardTitle(title = g.title, canEdit = isAdmin, busy = busy, onRename = onRename)
                     Text("Earned \u00b7 ${g.seasonLabel}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -425,7 +465,9 @@ private fun ProposalCard(p: CoopProposalDto, data: CoopDto, busy: Boolean, vm: C
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(p.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Box(Modifier.weight(1f)) {
+                    RewardTitle(title = p.title, canEdit = data.isAdmin, busy = busy, onRename = { t -> vm.rename(p.id, t) })
+                }
                 if (granted) StatusPill("Done", Color(0xFF10B981))
                 else if (selected) StatusPill("Winner", GOLD)
             }

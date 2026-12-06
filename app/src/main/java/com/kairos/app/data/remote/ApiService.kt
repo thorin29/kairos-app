@@ -894,6 +894,10 @@ interface ApiService {
     @POST("coop/remove")
     suspend fun removeCoop(@Body body: com.kairos.app.data.remote.dto.CoopProposalIdRequest): Response<com.kairos.app.data.remote.dto.OkStatusDto>
 
+    /** Fix a reward's name (server 0.856+). */
+    @POST("coop/rename")
+    suspend fun renameCoop(@Body body: com.kairos.app.data.remote.dto.CoopRenameRequest): Response<com.kairos.app.data.remote.dto.OkStatusDto>
+
     @GET("school")
     suspend fun school(@Query("term") term: String?): Response<com.kairos.app.data.remote.dto.SchoolDto>
 

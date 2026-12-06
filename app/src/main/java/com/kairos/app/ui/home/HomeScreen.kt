@@ -2836,7 +2836,7 @@ fun ActionItemsScreen(
                             val rowBusy = ui.busyIds.contains("sport-${a.s.eventId}-${a.s.dateISO}")
                             CheckRow(
                                 title = a.s.title,
-                                sub = askWhen(a, d.date) + " \u00b7 tap if you went",
+                                sub = askWhen(a, d.date),
                                 done = false,
                                 enabled = !rowBusy,
                                 onTap = { vm.answerSport(a.s.eventId, a.s.dateISO, true) },
@@ -2848,7 +2848,7 @@ fun ActionItemsScreen(
                             val rowBusy = ui.busyIds.contains("class-${a.c.classId}-${a.c.dateISO}")
                             CheckRow(
                                 title = "After ${a.c.className}",
-                                sub = askWhen(a, d.date) + " \u00b7 tap if you attended",
+                                sub = askWhen(a, d.date),
                                 done = open,
                                 enabled = !rowBusy,
                                 onTap = { classOpen = if (open) null else a.key },
@@ -2880,21 +2880,21 @@ fun ActionItemsScreen(
 
         if (r != null) {
             val goalTitle = "\uD83C\uDFC6 " + (r.goal?.title ?: r.title)
-            CheckCard(if (r.state == "tie") "Family goal \u00b7 pick the winner" else "Family goal", Color(0xFFD4A017)) {
+            CheckCard("Family goal", Color(0xFFD4A017)) {
                 when (r.state) {
                     "tie" -> r.candidates.forEach { c ->
                         CheckRow(title = c.title, sub = null, done = false, enabled = !busy, onTap = { act { container.sessionRepository.selectCoop(c.id) } })
                     }
                     "earned" -> CheckActionRow(
                         title = goalTitle,
-                        sub = "Earned: plan it",
+                        sub = "Earned",
                         button = "Plan it",
                         enabled = !busy && r.goal != null,
                         onClick = { planning = true },
                     )
                     "planned" -> CheckRow(
                         title = goalTitle,
-                        sub = if (r.passed) listOfNotNull(r.goal?.plannedLabel, "did you do it?").joinToString(" \u00b7 ") else "${r.sub} \u00b7 check it off after",
+                        sub = r.goal?.plannedLabel ?: r.sub,
                         done = false,
                         enabled = r.passed && !busy && r.proposalId != null,
                         onTap = { r.proposalId?.let { id -> act { container.sessionRepository.grantCoop(id) } } },
@@ -2903,7 +2903,9 @@ fun ActionItemsScreen(
                                 if (r.passed) {
                                     NoPill(label = "Not yet", enabled = !busy) { planning = true }
                                 } else {
-                                    androidx.compose.material3.TextButton(onClick = { planning = true }) { Text("Change day") }
+                                    androidx.compose.material3.IconButton(onClick = { planning = true }) {
+                                        Icon(KairosIcons.Calendar, contentDescription = "Change day", tint = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
                             } else {
                                 androidx.compose.material3.TextButton(onClick = onOpenCoop) { Text("Open") }
@@ -2940,6 +2942,21 @@ fun ActionItemsScreen(
                         Text("${t.got} of ${t.total} in the cart", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     OutlinedButton(onClick = onOpenGroceries) { Text("Open list") }
+                }
+            }
+            // Each store's list size when no one's shopping it (0.627), to keep
+            // an eye on the lists and jump in to add things.
+            d.shoppingStores.forEach { st ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(st.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (st.count == 0) "Nothing on the list" else "${st.count} ${if (st.count == 1) "item" else "items"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    OutlinedButton(onClick = onOpenGroceries) { Text("List") }
                 }
             }
             Button(

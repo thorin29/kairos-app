@@ -69,6 +69,8 @@ class CoopViewModel(private val session: SessionRepository, private val cache: P
     fun select(id: String) = act { session.selectCoop(id) }
     fun grant(id: String) = act { session.grantCoop(id) }
     fun remove(id: String) = act { session.removeCoop(id) }
+    /** 0.627: fix a reward's name. */
+    fun rename(id: String, title: String) = act { session.renameCoop(proposalId = id, title = title) }
     fun plan(id: String, date: String, time: String?, addToCalendar: Boolean) =
         act { session.planCoop(proposalId = id, date = date, time = time, addToCalendar = addToCalendar) }
 

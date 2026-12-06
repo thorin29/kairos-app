@@ -319,6 +319,24 @@ internal fun CardioChartCard(data: CardioChartsDto, onOpen: () -> Unit) {
     }
 }
 
+/** The best's floor in words (0.627): "1,000 m", "1 mi", "1.6 km". */
+private fun floorWord(measure: String): String = when (measure) {
+    "m" -> "1,000 m"
+    "km" -> "1.6 km"
+    else -> "1 mi"
+}
+
+/** One best (0.627): the piece, its result, then split and day. */
+@Composable
+private fun BestRow(left: String, main: String, rest: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(left, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.weight(1f))
+        Text(main, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        Text(rest, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
 /** Pace per session: faster is higher, shaded by how it felt, the best ringed. */
 @Composable
 private fun PaceChart(a: CardioActivityDto) {
@@ -357,8 +375,13 @@ private fun PaceChart(a: CardioActivityDto) {
             fun x(i: Int) = if (pts.size == 1) w / 2 else 8f + i * ((w - 16f) / (pts.size - 1))
             ticks.forEach { t -> drawLine(grid, Offset(0f, y(t)), Offset(w, y(t)), 1.5f) }
             pts.forEachIndexed { i, pt ->
-                drawCircle(surface, radius = 11f, center = Offset(x(i), y(pt.sec)))
-                drawCircle(effortShade(pt.effort), radius = 9f, center = Offset(x(i), y(pt.sec)))
+                if (pt.short) {
+                    // Short pieces hollow (0.627): they never count as the best.
+                    drawCircle(effortShade(pt.effort), radius = 7.5f, center = Offset(x(i), y(pt.sec)), style = Stroke(width = 3.5f))
+                } else {
+                    drawCircle(surface, radius = 11f, center = Offset(x(i), y(pt.sec)))
+                    drawCircle(effortShade(pt.effort), radius = 9f, center = Offset(x(i), y(pt.sec)))
+                }
             }
             if (bi >= 0) drawCircle(ink, radius = 17f, center = Offset(x(bi), y(pts[bi].sec)), style = Stroke(width = 3f))
         }
@@ -405,7 +428,13 @@ internal fun CardioPageDialog(data: CardioChartsDto, onDismiss: () -> Unit) {
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Box(Modifier.size(10.dp).border(1.5.dp, MaterialTheme.colorScheme.onSurface, CircleShape))
-                            Text("Best", style = MaterialTheme.typography.labelSmall, color = muted)
+                            Text("Best (${floorWord(a.measure)}+)", style = MaterialTheme.typography.labelSmall, color = muted)
+                        }
+                        if (a.pace?.points?.any { it.short } == true) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.size(10.dp).border(1.5.dp, CARDIO_COLOR, CircleShape))
+                                Text("Under ${floorWord(a.measure)}", style = MaterialTheme.typography.labelSmall, color = muted)
+                            }
                         }
                     }
                 } else {
@@ -432,7 +461,7 @@ internal fun CardioPageDialog(data: CardioChartsDto, onDismiss: () -> Unit) {
                 ChartTile(
                     key = if (a.measure == "m") "Best split" else "Best pace",
                     value = pace.best?.let { if (a.measure == "m") split(it.sec) else clock(it.sec) } ?: "—",
-                    sub = pace.best?.let { md(it.date) } ?: if (a.measure == "m") "rows of 1,000 m+" else "a mile or more",
+                    sub = pace.best?.let { "${floorWord(a.measure)}+ \u00b7 ${md(it.date)}" } ?: "${floorWord(a.measure)}+",
                     modifier = Modifier.weight(1f),
                 )
                 val ch = pace.change
@@ -484,6 +513,27 @@ internal fun CardioPageDialog(data: CardioChartsDto, onDismiss: () -> Unit) {
                         tip = { v -> "${num(v)} ${unitWord(a.measure)}" },
                     )
                 }
+            }
+        }
+        // Bests by piece (0.627, rows): set distances, then timed pieces.
+        if (a.distanceBests.isNotEmpty()) {
+            SmallCaps("Best by distance")
+            a.distanceBests.forEach { b ->
+                BestRow(
+                    left = "${num(b.meters.toDouble())} m",
+                    main = clock(b.sec.toDouble()),
+                    rest = "${split(b.sec / (b.meters / 500.0))} /500 m \u00b7 ${md(b.date)}",
+                )
+            }
+        }
+        if (a.timeBests.isNotEmpty()) {
+            SmallCaps("Best by time")
+            a.timeBests.forEach { b ->
+                BestRow(
+                    left = "${b.minutes} min",
+                    main = "${num(b.meters.toDouble())} m",
+                    rest = "${split(b.minutes * 60.0 / (b.meters / 500.0))} /500 m \u00b7 ${md(b.date)}",
+                )
             }
         }
         SmallCaps("Recent sessions")
