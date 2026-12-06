@@ -1,4 +1,8 @@
 # Changelog
+## 0.623.0
+
+- Add cardio: each kind gets its own way in. Jump rope, Bike and Other have a timer (Steady, Intervals or Stopwatch) that saves the time when it ends; Bike fills in the time and asks for the distance. Run, Walk, Hike and Ruck have Start (GPS tracking). Typing it in is under "Or enter it". The last kind and each kind's timer are kept on the phone. Row is unchanged. No server change.
+
 ## 0.622.0
 
 - Home: every tile is one standard size, never smaller or bigger. To fit, tiles list less: Workouts shows two (or one and "+N more"), Reading two books (or one and "+N more"), other task tiles three (or two and "+N more"), and Chores shows one box (Your turn first) with the rest as a count.

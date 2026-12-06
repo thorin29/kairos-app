@@ -774,6 +774,7 @@ fun WorkoutLogScreen(
                                     onSkip = ui.simple.firstOrNull { it.category == "CARDIO" }?.let { p ->
                                         { skipped: Boolean -> vm.setSimpleSkipped(plannedWorkoutId = p.plannedWorkoutId, skipped = skipped) }
                                     },
+                                    onTrack = onStartTrack,
                                 )
                             }
                             }
@@ -857,6 +858,7 @@ fun WorkoutLogScreen(
                 vm.logCardio(activity = a, meters = m, distance = dist, seconds = sec, carried = load, onDone = done)
             },
             onBack = { addingCardio = false },
+            onTrack = { kind -> addingCardio = false; onStartTrack(kind) },
         )
     }
     // Strength, Sport or Something else: the log flow, a full page (v0.491).

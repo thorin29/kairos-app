@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Add cardio by kind (0.623.0)
+
+- Owner: switching the cardio to something other than a row needs more than
+  a time box. Mocked (Jump rope / Run / Bike) and approved:
+  - Jump rope, Bike, Other: Steady (countdown, default 5 min rope / 10 min
+    others), Intervals (30s/30s × 6 rope; 1:00/1:00 × 5 others) or
+    Stopwatch, on the shared ConditioningTimer (`freeTimerPlan`). Its new
+    `onFinished(seconds)` fires on the end, End or Done; rope and Other save
+    the time at once, Bike puts it in the form for the distance.
+  - Run, Walk, Hike, Ruck: Start opens the existing GPS tracker
+    (`onStartTrack`; resumes a running one).
+  - Row: the form as before (Concept2 fills it).
+  - Bike stays indoor-only: the tracker doesn't record bikes (owner chose
+    not to add it now).
+- Kept per phone (`kairos_cardio`): the last kind and each kind's timer.
+
 ## 2026-12 — Home tiles one fixed size (0.622.0)
 
 - Owner: every Home tile is one fixed size, "no smaller, no bigger"

@@ -127,6 +127,9 @@ internal fun ConditioningTimer(
     custom: TimerPlan? = null,
     logging: Boolean = true,
     autoStart: Boolean = false,
+    /** 0.623: called with the seconds run when the timer ends (or End/Done),
+     *  for the cardio timer that saves the time itself. */
+    onFinished: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val pal = timerPalette()
@@ -159,6 +162,7 @@ internal fun ConditioningTimer(
 
     fun finish(at: Int) {
         phase = "done"
+        onFinished?.invoke(at)
         val r = resultFromTimer(plan, at, rounds)
         result = when {
             r == null -> ""
