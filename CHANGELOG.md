@@ -1,4 +1,8 @@
 # Changelog
+## 0.624.0
+
+- Home: the Action items tile has no count badge (it cut off the name). Each item is on two lines like the Tasks tile: what, then when or what's wanted. Two fit; past that, one and "+N more". The family reward shows as Family goal (needs server 0.853).
+
 ## 0.623.0
 
 - Add cardio: each kind gets its own way in. Jump rope, Bike and Other have a timer (Steady, Intervals or Stopwatch) that saves the time when it ends; Bike fills in the time and asks for the distance. Run, Walk, Hike and Ruck have Start (GPS tracking). Typing it in is under "Or enter it". The last kind and each kind's timer are kept on the phone. Row is unchanged. No server change.

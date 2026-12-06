@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Action items tile: no badge, two-line rows (0.624.0)
+
+- Owner: the count badge cut off "Action items"; dropped (the list and
+  "+N more" show the count). Rows are two lines (title SemiBold, then the
+  sub muted), like the Tasks tile; two fit the fixed tile, else one and
+  "+N more". The reward row's wording comes from the server (0.853:
+  "Family goal" + what's wanted).
+
 ## 2026-12 — Add cardio by kind (0.623.0)
 
 - Owner: switching the cardio to something other than a row needs more than

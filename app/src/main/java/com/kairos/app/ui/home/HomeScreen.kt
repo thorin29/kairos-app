@@ -2704,8 +2704,6 @@ private fun ActionItemsTile(
 ) {
     val asks = actionAsks(d)
     val money = d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }
-    val total = asks.size + d.shoppingTrips.size + (if (money != null) 1 else 0) + (if (d.rollover != null) 1 else 0) +
-        (if (d.familyReward != null) 1 else 0)
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val rows = mutableListOf<Triple<String, String, (() -> Unit)?>>()
     d.shoppingTrips.forEach { t -> rows += Triple("Shopping ${t.storeName}", "${t.got}/${t.total}", onOpenGroceries) }
@@ -2732,30 +2730,34 @@ private fun ActionItemsTile(
         state = TileState.ACTION,
         onClick = null,
         modifier = modifier,
-        badge = total.toString(),
+        // 0.624: no count badge: it cut off the name, and the list shows it.
     ) {
-        rows.take(3).forEach { (title, sub, onTap) ->
-            Row(
+        // Two lines each, like the Tasks tile (0.624): what, then when or what's
+        // wanted. Two fit the tile; past that, one and "+N more".
+        val shownRows = if (rows.size > 2) rows.take(1) else rows
+        shownRows.forEach { (title, sub, onTap) ->
+            Column(
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(6.dp))
                     .then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier)
                     .padding(vertical = 2.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     title,
                     style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
                 )
-                Text(sub, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
+                if (sub.isNotBlank()) {
+                    Text(sub, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
             }
         }
-        if (rows.size > 3) {
+        if (rows.size > 2) {
             Text(
-                "+${rows.size - 3} more",
+                "+${rows.size - 1} more",
                 style = MaterialTheme.typography.labelSmall,
                 color = muted,
                 modifier = Modifier.clickable { asks.firstOrNull()?.let { onAsk(it.key) } },
