@@ -1728,13 +1728,15 @@ private enum class TileState { NORMAL, DONE, OVERDUE, ACTION, PAUSED }
 
 private val TileGreen = Color(0xFF16A34A)
 private val TileRed = Color(0xFFDC2626)
-private val TileAmber = Color(0xFFD97706)
 private val TilePausedGrey = Color(0xFF64748B)
+/** Action items' own color (0.628): royal blue, used by no other Home tile. */
+private val TileRoyal = Color(0xFF1D4ED8)
 
 /**
  * One area of the day as a tile: its icon in the section's color, its name,
- * then what's left. Light green with a check when the day's part is done;
- * light red with a count when something's overdue.
+ * then what's left. 0.628: white, with a light border in the section's color
+ * whatever the state (owner's pick over a tinted fill); done shows as the
+ * green check, overdue as the red count, paused as the grey pause.
  */
 @Composable
 private fun HomeTile(
@@ -1747,24 +1749,17 @@ private fun HomeTile(
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val section = if (sectionKey == "actions") {
-        // Action items (0.606): amber, a bell.
-        com.kairos.app.ui.nav.AppSection("actions", label, TileAmber, KairosIcons.Bell)
+        // Action items (0.606): a bell; royal blue since 0.628 (was amber).
+        com.kairos.app.ui.nav.AppSection("actions", label, TileRoyal, KairosIcons.Bell)
     } else {
         sectionFor(sectionKey)
     }
     val shape = RoundedCornerShape(18.dp)
-    val (tint, edge) = when (state) {
-        TileState.DONE -> TileGreen.copy(alpha = 0.10f) to TileGreen.copy(alpha = 0.45f)
-        TileState.OVERDUE -> TileRed.copy(alpha = 0.06f) to TileRed.copy(alpha = 0.40f)
-        TileState.ACTION -> TileAmber.copy(alpha = 0.06f) to TileAmber.copy(alpha = 0.45f)
-        TileState.PAUSED -> TilePausedGrey.copy(alpha = 0.10f) to TilePausedGrey.copy(alpha = 0.35f)
-        TileState.NORMAL -> Color.Transparent to MaterialTheme.colorScheme.outlineVariant
-    }
+    val edge = section.color.copy(alpha = 0.40f)
     Column(
         modifier
             .clip(shape)
             .background(MaterialTheme.colorScheme.surface)
-            .background(tint)
             .border(1.dp, edge, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(12.dp),
@@ -1808,7 +1803,7 @@ private fun HomeTile(
                     color = Color.White,
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (state == TileState.ACTION) TileAmber else TileRed)
+                        .background(if (state == TileState.ACTION) TileRoyal else TileRed)
                         .padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
@@ -2763,7 +2758,7 @@ fun ActionItemsScreen(
     onOpenCoop: () -> Unit,
 ) {
     val container = rememberContainer()
-    val amber = TileAmber
+    val amber = TileRoyal
     val owner = parentEntry ?: LocalViewModelStoreOwner.current
     if (owner == null) {
         WorkDetailScaffold("Action items", KairosIcons.Bell, amber, onBack) {

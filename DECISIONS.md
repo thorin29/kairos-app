@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Home tiles: light category border; Action items royal blue (0.628.0)
+
+- HomeTile: surface fill, 1dp border at `section.color` 40% in every state
+  (no green/red/amber/grey tints). State shows in the badge only.
+  `TileRoyal` (#1D4ED8) replaces `TileAmber` for Action items (tile, badge,
+  page header).
+
 ## 2026-12 — Row bests, store lists, reward names (0.627.0)
 
 - EnduranceCharts: `points[].short` draws hollow; Best tile sub "1,000 m+ ·

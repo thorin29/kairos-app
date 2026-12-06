@@ -1,4 +1,8 @@
 # Changelog
+## 0.628.0
+
+- Home tiles are white with a light border in each area's color, whatever their state (done is the green check, overdue the red count). Action items is royal blue. No server change needed.
+
 ## 0.627.0
 
 - Cardio: Best split says "1,000 m+", shorter rows are hollow dots, and rows add Best by distance and Best by time.
