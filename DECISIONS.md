@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — 0.625.0 build fix (0.625.1)
+
+- `pendingShopPick` is read in GroceriesContent (its own `rememberContainer()`),
+  and `onOpenActions` is passed through DashboardContent, where the tiles are
+  built. Lesson: check which composable a block lives in before using a name
+  from the outer screen.
+
 ## 2026-12 — Action items page (0.625.0)
 
 - `Route.HomeActions` → `ActionItemsScreen` (HomeScreen.kt, shares the

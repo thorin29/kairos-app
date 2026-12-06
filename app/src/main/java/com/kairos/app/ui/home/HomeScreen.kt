@@ -190,6 +190,7 @@ fun HomeScreen(
                     onOpenBibleToday = onOpenBibleToday,
                     onOpenGroceries = onOpenGroceries,
                     onOpenTasks = onOpenTasks,
+                    onOpenActions = onOpenActions,
                     onAnswerInvite = { answer ->
                         invite = false
                         inviteScope.launch {
@@ -225,6 +226,7 @@ private fun DashboardContent(
     onOpenBibleToday: () -> Unit = {},
     onOpenGroceries: () -> Unit = {},
     onOpenTasks: () -> Unit = {},
+    onOpenActions: () -> Unit = {},
 ) {
     val d = ui.dashboard!!
     var scheduleDetail by remember { mutableStateOf<com.kairos.app.data.remote.dto.ScheduleItemDto?>(null) }

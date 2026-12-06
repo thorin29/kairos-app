@@ -126,6 +126,7 @@ fun GroceriesScreen(onOpenDrawer: () -> Unit, onAddItem: () -> Unit, meId: Strin
 @Composable
 private fun GroceriesContent(vm: GroceriesViewModel, ui: GroceriesUiState, data: GroceriesDto, onAddItem: () -> Unit, editMode: Boolean, meId: String, canDeleteAny: Boolean) {
     var showShopPicker by remember { mutableStateOf(false) }
+    val container = rememberContainer()
     // Go shopping from Action items (0.625): the store picker comes up at once.
     val shopPick by container.pendingShopPick.collectAsState()
     androidx.compose.runtime.LaunchedEffect(shopPick) {

@@ -1,4 +1,8 @@
 # Changelog
+## 0.625.1
+
+- Fix: 0.625.0 didn't build (Go shopping's flag and the Action items link were wired in the wrong function).
+
 ## 0.625.0
 
 - Action items has its own page, like Chores and Tasks: a card per kind. Family goal: pick a tie, Plan it, Open, or once its day is over We did it or Not yet (pick a new day). Questions: Answer. Shopping is always there, with Go shopping (opens Shopping with the store picker up). Money: Review.
