@@ -185,7 +185,18 @@ data class FamilyRewardItemDto(
     val state: String = "",
     val title: String = "",
     val sub: String = "",
+    /** Server 0.854+: the reward to plan, re-plan or check off (null on a tie). */
+    val proposalId: String? = null,
+    /** Server 0.854+: the reward with its plan split, for Plan it. */
+    val goal: CoopGoalDto? = null,
+    /** Server 0.854+: planned and its day is over (We did it / Not yet). */
+    val passed: Boolean = false,
+    /** Server 0.854+: a tie's ideas to pick from. */
+    val candidates: List<RewardCandidateDto> = emptyList(),
 )
+
+@Serializable
+data class RewardCandidateDto(val id: String = "", val title: String = "")
 
 /** "After class": did you attend, and was work assigned. */
 @Serializable

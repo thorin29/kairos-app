@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Action items page (0.625.0)
+
+- `Route.HomeActions` → `ActionItemsScreen` (HomeScreen.kt, shares the
+  home's ViewModel like Chores and Tasks, so it can reuse `ActionAskDialog`).
+  Coop calls go through SessionRepository (selectCoop, grantCoop, planCoop)
+  then `vm.load()`. Not yet / Plan it use CoopScreen's `PlanDialog` (now
+  internal) with `FamilyRewardItemDto.goal` (server 0.854).
+- The tile is always shown, opens the page, rows aren't separate taps; two
+  rows (title + sub) then "+N more" (`actionLines` feeds both).
+- Go shopping sets `AppContainer.pendingShopPick`; GroceriesScreen opens
+  its store picker when it sees it.
+
 ## 2026-12 — Action items tile: no badge, two-line rows (0.624.0)
 
 - Owner: the count badge cut off "Action items"; dropped (the list and

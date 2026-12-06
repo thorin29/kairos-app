@@ -275,7 +275,7 @@ private fun TodoCard(g: CoopGoalDto, isAdmin: Boolean, busy: Boolean, onPlan: ()
 /** Plan it: a day, an optional time, and whether it goes on the family calendar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PlanDialog(goal: CoopGoalDto, onSave: (String, String?, Boolean) -> Unit, onDismiss: () -> Unit) {
+internal fun PlanDialog(goal: CoopGoalDto, onSave: (String, String?, Boolean) -> Unit, onDismiss: () -> Unit) {
     val today = remember { java.time.LocalDate.now() }
     var date by remember { mutableStateOf(goal.plannedDate ?: "") }
     var timeMin by remember {

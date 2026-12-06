@@ -54,6 +54,8 @@ class AppContainer(context: Context) {
     /** From the home-screen widget: open New event, or one event's details, on
      *  the Calendar screen (which consumes and clears it). */
     val pendingCalendarOpen = MutableStateFlow<CalendarOpen?>(null)
+    /** 0.625: Go shopping (Action items) opens Shopping with the store picker up. */
+    val pendingShopPick = MutableStateFlow(false)
 
     /** From the home-screen widget: a task to point out on the Tasks page. */
     val highlightTaskId = MutableStateFlow<String?>(null)

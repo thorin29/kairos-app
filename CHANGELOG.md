@@ -1,4 +1,9 @@
 # Changelog
+## 0.625.0
+
+- Action items has its own page, like Chores and Tasks: a card per kind. Family goal: pick a tie, Plan it, Open, or once its day is over We did it or Not yet (pick a new day). Questions: Answer. Shopping is always there, with Go shopping (opens Shopping with the store picker up). Money: Review.
+- The Action items tile is always on Home (Nothing waiting when empty), opens the page, and shows two items like the Tasks tile, then "+N more". Needs server 0.854.
+
 ## 0.624.0
 
 - Home: the Action items tile has no count badge (it cut off the name). Each item is on two lines like the Tasks tile: what, then when or what's wanted. Two fit; past that, one and "+N more". The family reward shows as Family goal (needs server 0.853).

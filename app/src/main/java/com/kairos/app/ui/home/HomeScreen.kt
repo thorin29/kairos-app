@@ -111,6 +111,8 @@ fun HomeScreen(
     refreshKey: Int = 0,
     onOpenGroceries: () -> Unit = {},
     onOpenTasks: () -> Unit = {},
+    /** 0.625: the Action items page. */
+    onOpenActions: () -> Unit = {},
 ) {
     val container = rememberContainer()
     // "Start a workout program?" for someone with no plan and nothing logged
@@ -369,21 +371,9 @@ private fun DashboardContent(
                             }
                         }
                     }
-                // Action items go last (0.621).
-                if (actionAsks(d).isNotEmpty() || d.shoppingTrips.isNotEmpty() || d.rollover != null || d.familyReward != null ||
-                    (d.money?.let { it.pendingApprovals > 0 || it.rewardMonths > 0 } == true)
-                ) {
-                    tiles.add { m ->
-                        ActionItemsTile(
-                            d = d,
-                            onAsk = { asking = it },
-                            onOpenMoney = onOpenMoney,
-                            onOpenGroceries = onOpenGroceries,
-                            modifier = m,
-                            onOpenCoop = onOpenCoop,
-                        )
-                    }
-                }
+                // Action items go last (0.621), and are always there (0.625):
+                // the page they open also holds Go shopping.
+                tiles.add { m -> ActionItemsTile(d = d, onOpen = onOpenActions, modifier = m) }
                 if (tiles.isNotEmpty()) {
                     item(key = "tiles") { TileGrid(tiles) }
                 }
@@ -2687,83 +2677,327 @@ private fun askWhen(a: Ask, today: String): String = when (a) {
     is Ask.Sport -> if (a.s.dateISO == today || a.s.dateISO.isBlank()) "Today" else sportDayLabel(a.s.dateISO)
 }
 
-/**
- * Everything waiting on this person (0.606), as a tile like the others: a
- * shopping run in progress, questions after a class or a sport (a pop-up, one
- * at a time), money to approve, a new school term. Same as the web's.
- */
-@Composable
-private fun ActionItemsTile(
-    d: com.kairos.app.data.remote.dto.DashboardDto,
-    onAsk: (String) -> Unit,
-    onOpenMoney: () -> Unit,
-    onOpenGroceries: () -> Unit,
-    modifier: Modifier = Modifier,
-    /** The family reward (0.619): pick, plan or "We did it" on the goal page. */
-    onOpenCoop: () -> Unit = {},
-) {
-    val asks = actionAsks(d)
-    val money = d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val rows = mutableListOf<Triple<String, String, (() -> Unit)?>>()
-    d.shoppingTrips.forEach { t -> rows += Triple("Shopping ${t.storeName}", "${t.got}/${t.total}", onOpenGroceries) }
-    asks.forEach { a ->
-        val title = when (a) {
-            is Ask.Class -> "After ${a.c.className}"
-            is Ask.Sport -> a.s.title
-        }
-        rows += Triple(title, askWhen(a, d.date)) { onAsk(a.key) }
+/** One line each for what's waiting (0.625: shared by the tile and its page):
+ *  what, when or what's wanted, and the kind it belongs to. */
+private data class ActionLine(val kind: String, val title: String, val sub: String)
+
+private fun actionLines(d: com.kairos.app.data.remote.dto.DashboardDto): List<ActionLine> = buildList {
+    d.shoppingTrips.forEach { t -> add(ActionLine(kind = "shop", title = "Shopping ${t.storeName}", sub = "${t.got} of ${t.total} in the cart")) }
+    actionAsks(d).forEach { a ->
+        add(
+            ActionLine(
+                kind = "ask",
+                title = when (a) {
+                    is Ask.Class -> "After ${a.c.className}"
+                    is Ask.Sport -> a.s.title
+                },
+                sub = askWhen(a, d.date),
+            ),
+        )
     }
-    d.familyReward?.let { r -> rows += Triple(r.title, r.sub, onOpenCoop) }
-    money?.let { m ->
+    d.familyReward?.let { r -> add(ActionLine(kind = "reward", title = r.title, sub = r.sub)) }
+    d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }?.let { m ->
         val parts = listOfNotNull(
             if (m.pendingApprovals > 0) "${m.pendingApprovals} to approve" else null,
             if (m.rewardMonths > 0) "Bible ${if (m.rewardMonths == 1) "reward" else "rewards"}" else null,
         )
-        rows += Triple("Money", parts.joinToString(" · "), onOpenMoney)
+        add(ActionLine(kind = "money", title = "Money", sub = parts.joinToString(" \u00b7 ")))
     }
-    d.rollover?.let { rows += Triple("Start the new school term", "On the website", null) }
+    d.rollover?.let { add(ActionLine(kind = "school", title = "Start the new school term", sub = "On the website")) }
+}
 
+/**
+ * Everything waiting on this person (0.606), as a tile like the others. 0.625:
+ * a preview that opens the Action items page, always shown (the page holds Go
+ * shopping). Two lines each like the Tasks tile: two fit, then "+N more".
+ */
+@Composable
+private fun ActionItemsTile(
+    d: com.kairos.app.data.remote.dto.DashboardDto,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val rows = actionLines(d)
     HomeTile(
         sectionKey = "actions",
         label = "Action items",
-        state = TileState.ACTION,
-        onClick = null,
+        state = if (rows.isEmpty()) TileState.NORMAL else TileState.ACTION,
+        onClick = onOpen,
         modifier = modifier,
-        // 0.624: no count badge: it cut off the name, and the list shows it.
     ) {
-        // Two lines each, like the Tasks tile (0.624): what, then when or what's
-        // wanted. Two fit the tile; past that, one and "+N more".
-        val shownRows = if (rows.size > 2) rows.take(1) else rows
-        shownRows.forEach { (title, sub, onTap) ->
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier)
-                    .padding(vertical = 2.dp),
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                )
-                if (sub.isNotBlank()) {
-                    Text(sub, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        if (rows.isEmpty()) {
+            Text("Nothing waiting", style = MaterialTheme.typography.bodyMedium, color = muted)
+        }
+        rows.take(2).forEach { r ->
+            Column(Modifier.fillMaxWidth()) {
+                Text(r.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (r.sub.isNotBlank()) {
+                    Text(r.sub, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         if (rows.size > 2) {
-            Text(
-                "+${rows.size - 1} more",
-                style = MaterialTheme.typography.labelSmall,
-                color = muted,
-                modifier = Modifier.clickable { asks.firstOrNull()?.let { onAsk(it.key) } },
-            )
+            Text("+${rows.size - 2} more", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = muted)
         }
     }
+}
+
+/**
+ * The Action items page (0.625), from the Home tile, like Chores and Tasks: a
+ * card per kind. Family goal: pick a tie, Plan it, Open, or once its day is
+ * over We did it / Not yet (a new day). Questions: Answer opens the one-at-a-
+ * time pop-up. Shopping is always here: trips in progress and Go shopping.
+ * Money opens Money; a new school term is done on the website. Shares the
+ * home's ViewModel via [parentEntry].
+ */
+@Composable
+fun ActionItemsScreen(
+    parentEntry: NavBackStackEntry?,
+    onBack: () -> Unit,
+    onOpenGroceries: () -> Unit,
+    onOpenMoney: () -> Unit,
+    onOpenCoop: () -> Unit,
+) {
+    val container = rememberContainer()
+    val amber = TileAmber
+    val owner = parentEntry ?: LocalViewModelStoreOwner.current
+    if (owner == null) {
+        WorkDetailScaffold("Action items", KairosIcons.Bell, amber, onBack) {
+            Text("Couldn't open this screen. Go back and try again.", style = MaterialTheme.typography.bodyMedium)
+        }
+        return
+    }
+    val vm: HomeViewModel = viewModel(
+        viewModelStoreOwner = owner,
+        factory = viewModelFactory { initializer { HomeViewModel(container.sessionRepository, container.payloadCache) } },
+    )
+    val ui by vm.ui.collectAsState()
+    val d = ui.dashboard
+    val scope = rememberCoroutineScope()
+    var asking by remember { mutableStateOf<String?>(null) }
+    var planning by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    fun act(block: suspend () -> Unit) {
+        scope.launch {
+            busy = true
+            error = null
+            try {
+                block()
+                vm.load()
+            } catch (e: com.kairos.app.data.remote.ApiException) {
+                error = e.error.message
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    WorkDetailScaffold("Action items", KairosIcons.Bell, amber, onBack) {
+        if (d == null) {
+            Text("Loading\u2026", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@WorkDetailScaffold
+        }
+        val asks = actionAsks(d)
+        val money = d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }
+        val r = d.familyReward
+        if (asks.isEmpty() && r == null && money == null && d.rollover == null && d.shoppingTrips.isEmpty()) {
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(KairosIcons.Check, contentDescription = null, tint = TileGreen, modifier = Modifier.size(28.dp))
+                    Text("Nothing waiting on you", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Questions, money, shopping and the family goal show up here.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+
+        if (r != null) {
+            ActionSection(label = "Family goal", count = 1) {
+                ActionRow(
+                    title = r.goal?.title ?: r.title,
+                    sub = r.sub,
+                    lead = { Text("\uD83C\uDFC6", style = MaterialTheme.typography.titleMedium) },
+                ) {
+                    when {
+                        r.state == "earned" && r.goal != null ->
+                            Button(onClick = { planning = true }, enabled = !busy) { Text("Plan it") }
+                        r.state == "planned" && r.passed && r.proposalId != null -> {
+                            Button(onClick = { act { container.sessionRepository.grantCoop(r.proposalId) } }, enabled = !busy) { Text("We did it") }
+                            if (r.goal != null) {
+                                OutlinedButton(onClick = { planning = true }, enabled = !busy) { Text("Not yet") }
+                            }
+                        }
+                        r.state == "planned" -> OutlinedButton(onClick = onOpenCoop) { Text("Open") }
+                        r.state != "tie" -> OutlinedButton(onClick = onOpenCoop) { Text("Open") }
+                    }
+                }
+                if (r.state == "tie") {
+                    Text("A tie: pick the winner.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRowActions {
+                        r.candidates.forEach { c ->
+                            OutlinedButton(onClick = { act { container.sessionRepository.selectCoop(c.id) } }, enabled = !busy) { Text(c.title, maxLines = 1) }
+                        }
+                    }
+                }
+                if (r.state == "planned" && r.passed) {
+                    Text("Not yet picks a new day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
+            }
+        }
+
+        if (asks.isNotEmpty()) {
+            ActionSection(label = "Questions", count = asks.size) {
+                asks.forEachIndexed { i, a ->
+                    if (i > 0) HorizontalDivider()
+                    ActionRow(
+                        title = when (a) {
+                            is Ask.Class -> "After ${a.c.className}"
+                            is Ask.Sport -> a.s.title
+                        },
+                        sub = askWhen(a, d.date) + when (a) {
+                            is Ask.Class -> " \u00b7 Did you attend?"
+                            is Ask.Sport -> " \u00b7 Did you go?"
+                        },
+                    ) {
+                        Button(onClick = { asking = a.key }) { Text("Answer") }
+                    }
+                }
+            }
+        }
+
+        // Always here (0.625): the quick way to go shopping.
+        ActionSection(label = "Shopping", count = d.shoppingTrips.size) {
+            d.shoppingTrips.forEach { t ->
+                ActionRow(title = "Shopping ${t.storeName}", sub = "${t.got} of ${t.total} in the cart") {
+                    OutlinedButton(onClick = onOpenGroceries) { Text("Open list") }
+                }
+                HorizontalDivider()
+            }
+            ActionRow(title = "Go shopping", sub = "Pick a store and start a trip") {
+                Button(onClick = {
+                    container.pendingShopPick.value = true
+                    onOpenGroceries()
+                }) { Text("Go") }
+            }
+        }
+
+        money?.let { m ->
+            ActionSection(label = "Money", count = 1) {
+                ActionRow(
+                    title = if (m.pendingApprovals > 0) "${m.pendingApprovals} to approve" else "Bible rewards",
+                    sub = when {
+                        m.pendingApprovals > 0 && m.rewardMonths > 0 -> "And Bible rewards to grant"
+                        m.pendingApprovals > 0 -> "Transactions"
+                        else -> "To grant"
+                    },
+                ) {
+                    OutlinedButton(onClick = onOpenMoney) { Text("Review") }
+                }
+            }
+        }
+
+        d.rollover?.let { ro ->
+            ActionSection(label = "School", count = 1) {
+                ActionRow(title = "Start the new school term", sub = "Done on the website" + (ro.fromTermName?.let { " \u00b7 after $it" } ?: "")) {}
+            }
+        }
+    }
+
+    asking?.let { key ->
+        ActionAskDialog(
+            d = d ?: return@let,
+            key = key,
+            ui = ui,
+            vm = vm,
+            onGo = { asking = it },
+        )
+    }
+    val goal = d?.familyReward?.goal
+    if (planning && goal != null) {
+        com.kairos.app.ui.character.PlanDialog(
+            goal = goal,
+            onSave = { date, time, cal ->
+                planning = false
+                act { container.sessionRepository.planCoop(proposalId = goal.id, date = date, time = time, addToCalendar = cal) }
+            },
+            onDismiss = { planning = false },
+        )
+    }
+}
+
+/** A labeled card on the Action items page (0.625), with a count. */
+@Composable
+private fun ActionSection(label: String, count: Int, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                label.uppercase(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (count > 0) {
+                Text(
+                    "$count",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFB45309),
+                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFDF0DC)).padding(horizontal = 7.dp, vertical = 1.dp),
+                )
+            }
+        }
+        OutlinedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                content()
+            }
+        }
+    }
+}
+
+/** One item: its name and what's wanted, then its buttons (0.625). */
+@Composable
+private fun ActionRow(
+    title: String,
+    sub: String,
+    lead: (@Composable () -> Unit)? = null,
+    buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        lead?.invoke()
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (sub.isNotBlank()) {
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = buttons)
+    }
+}
+
+/** A tie's ideas, wrapping (0.625). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowActions(content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(bottom = 6.dp),
+    ) { content() }
 }
 
 /**

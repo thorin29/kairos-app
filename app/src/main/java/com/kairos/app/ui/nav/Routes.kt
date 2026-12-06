@@ -199,6 +199,10 @@ sealed interface Route {
     @Serializable
     data object HomeTasks : Route
 
+    /** 0.625: the Action items page, from the Home tile. */
+    @Serializable
+    data object HomeActions : Route
+
     /** Today's reading (0.604), from the Bible home tile. */
     @Serializable
     data object BibleToday : Route
