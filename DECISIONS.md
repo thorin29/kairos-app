@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Action items in the check-off style (0.626.0)
+
+- ActionItemsScreen is built from CheckList.kt (CheckTodayLine, CheckCard,
+  CheckRow, CheckActionRow) plus a red `NoPill`. A sport checked Yes moves
+  into `ui.sportFeel` and shows `EffortChooser` under its checked row until
+  a feel or Skip (`closeSportFeel`). A class checked Yes opens `ClassAsk`
+  with `attendedPreset = true` (work fields only); Missed answers
+  attended = false. Replaces 0.625's ActionSection / ActionRow.
+
 ## 2026-12 — 0.625.0 build fix (0.625.1)
 
 - `pendingShopPick` is read in GroceriesContent (its own `rememberContainer()`),

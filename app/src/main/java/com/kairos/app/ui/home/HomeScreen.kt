@@ -2746,11 +2746,12 @@ private fun ActionItemsTile(
 }
 
 /**
- * The Action items page (0.625), from the Home tile, like Chores and Tasks: a
- * card per kind. Family goal: pick a tie, Plan it, Open, or once its day is
- * over We did it / Not yet (a new day). Questions: Answer opens the one-at-a-
- * time pop-up. Shopping is always here: trips in progress and Go shopping.
- * Money opens Money; a new school term is done on the website. Shares the
+ * The Action items page (0.625; 0.626 in the check-off style of Bible, Chores
+ * and Tasks): a card per group, rows with the big round check. Questions: the
+ * check is Yes (a sport then asks how hard right under its row, the same
+ * slider as everywhere; a class asks about work), the red pill is No. Family
+ * goal: the check is We did it once its day is over; Not yet picks a new day.
+ * Money: Review. Shopping is always here: trips and Go shopping. Shares the
  * home's ViewModel via [parentEntry].
  */
 @Composable
@@ -2777,8 +2778,8 @@ fun ActionItemsScreen(
     val ui by vm.ui.collectAsState()
     val d = ui.dashboard
     val scope = rememberCoroutineScope()
-    var asking by remember { mutableStateOf<String?>(null) }
     var planning by remember { mutableStateOf(false) }
+    var classOpen by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     fun act(block: suspend () -> Unit) {
@@ -2802,129 +2803,168 @@ fun ActionItemsScreen(
             return@WorkDetailScaffold
         }
         val asks = actionAsks(d)
+        // Sports checked Yes, waiting on "how hard?" (they stay, checked).
+        val feels = ui.sportFeel.filter { f -> asks.none { it.key == "s|${f.eventId}|${f.dateISO}" } }
         val money = d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }
         val r = d.familyReward
-        if (asks.isEmpty() && r == null && money == null && d.rollover == null && d.shoppingTrips.isEmpty()) {
-            OutlinedCard(Modifier.fillMaxWidth()) {
-                Column(
-                    Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Icon(KairosIcons.Check, contentDescription = null, tint = TileGreen, modifier = Modifier.size(28.dp))
-                    Text("Nothing waiting on you", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        "Questions, money, shopping and the family goal show up here.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
+        val nothing = asks.isEmpty() && feels.isEmpty() && r == null && money == null && d.rollover == null && d.shoppingTrips.isEmpty()
+        CheckTodayLine(allDone = false)
+        if (nothing) {
+            Text("All caught up", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TileGreen)
+        }
+
+        if (asks.isNotEmpty() || feels.isNotEmpty()) {
+            CheckCard("Questions", Color(0xFF2563EB)) {
+                feels.forEach { f ->
+                    CheckRow(title = f.title, sub = (if (f.dateISO == d.date) "Today" else sportDayLabel(f.dateISO)), done = true, enabled = false, onTap = {})
+                    Column(Modifier.padding(start = 40.dp, bottom = 6.dp)) {
+                        com.kairos.app.ui.workout.EffortChooser(
+                            question = "How hard was it?",
+                            effort = f.effort,
+                            hurt = f.hurt,
+                            onChange = { e, h ->
+                                vm.sportFeedback(eventId = f.eventId, effort = e, hurt = h)
+                                if (e != null && e != f.effort) vm.closeSportFeel(f.eventId)
+                            },
+                        )
+                        androidx.compose.material3.TextButton(onClick = { vm.closeSportFeel(f.eventId) }) { Text("Skip") }
+                    }
+                }
+                asks.forEach { a ->
+                    when (a) {
+                        is Ask.Sport -> {
+                            val rowBusy = ui.busyIds.contains("sport-${a.s.eventId}-${a.s.dateISO}")
+                            CheckRow(
+                                title = a.s.title,
+                                sub = askWhen(a, d.date) + " \u00b7 tap if you went",
+                                done = false,
+                                enabled = !rowBusy,
+                                onTap = { vm.answerSport(a.s.eventId, a.s.dateISO, true) },
+                                trailing = { NoPill(label = "Didn't go", enabled = !rowBusy) { vm.answerSport(a.s.eventId, a.s.dateISO, false) } },
+                            )
+                        }
+                        is Ask.Class -> {
+                            val open = classOpen == a.key
+                            val rowBusy = ui.busyIds.contains("class-${a.c.classId}-${a.c.dateISO}")
+                            CheckRow(
+                                title = "After ${a.c.className}",
+                                sub = askWhen(a, d.date) + " \u00b7 tap if you attended",
+                                done = open,
+                                enabled = !rowBusy,
+                                onTap = { classOpen = if (open) null else a.key },
+                                trailing = {
+                                    if (!open) {
+                                        NoPill(label = "Missed", enabled = !rowBusy) {
+                                            vm.answerClass(
+                                                com.kairos.app.data.remote.dto.ClassPromptAnswer(
+                                                    classId = a.c.classId,
+                                                    dateISO = a.c.dateISO,
+                                                    attended = false,
+                                                    work = null,
+                                                ),
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                            if (open) {
+                                Column(Modifier.padding(start = 40.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    ClassAsk(a.c, d.date, ui, vm, onDone = { classOpen = null }, attendedPreset = true)
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
 
         if (r != null) {
-            ActionSection(label = "Family goal", count = 1) {
-                ActionRow(
-                    title = r.goal?.title ?: r.title,
-                    sub = r.sub,
-                    lead = { Text("\uD83C\uDFC6", style = MaterialTheme.typography.titleMedium) },
-                ) {
-                    when {
-                        r.state == "earned" && r.goal != null ->
-                            Button(onClick = { planning = true }, enabled = !busy) { Text("Plan it") }
-                        r.state == "planned" && r.passed && r.proposalId != null -> {
-                            Button(onClick = { act { container.sessionRepository.grantCoop(r.proposalId) } }, enabled = !busy) { Text("We did it") }
+            val goalTitle = "\uD83C\uDFC6 " + (r.goal?.title ?: r.title)
+            CheckCard(if (r.state == "tie") "Family goal \u00b7 pick the winner" else "Family goal", Color(0xFFD4A017)) {
+                when (r.state) {
+                    "tie" -> r.candidates.forEach { c ->
+                        CheckRow(title = c.title, sub = null, done = false, enabled = !busy, onTap = { act { container.sessionRepository.selectCoop(c.id) } })
+                    }
+                    "earned" -> CheckActionRow(
+                        title = goalTitle,
+                        sub = "Earned: plan it",
+                        button = "Plan it",
+                        enabled = !busy && r.goal != null,
+                        onClick = { planning = true },
+                    )
+                    "planned" -> CheckRow(
+                        title = goalTitle,
+                        sub = if (r.passed) listOfNotNull(r.goal?.plannedLabel, "did you do it?").joinToString(" \u00b7 ") else "${r.sub} \u00b7 check it off after",
+                        done = false,
+                        enabled = r.passed && !busy && r.proposalId != null,
+                        onTap = { r.proposalId?.let { id -> act { container.sessionRepository.grantCoop(id) } } },
+                        trailing = {
                             if (r.goal != null) {
-                                OutlinedButton(onClick = { planning = true }, enabled = !busy) { Text("Not yet") }
+                                if (r.passed) {
+                                    NoPill(label = "Not yet", enabled = !busy) { planning = true }
+                                } else {
+                                    androidx.compose.material3.TextButton(onClick = { planning = true }) { Text("Change day") }
+                                }
+                            } else {
+                                androidx.compose.material3.TextButton(onClick = onOpenCoop) { Text("Open") }
                             }
-                        }
-                        r.state == "planned" -> OutlinedButton(onClick = onOpenCoop) { Text("Open") }
-                        r.state != "tie" -> OutlinedButton(onClick = onOpenCoop) { Text("Open") }
-                    }
-                }
-                if (r.state == "tie") {
-                    Text("A tie: pick the winner.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FlowRowActions {
-                        r.candidates.forEach { c ->
-                            OutlinedButton(onClick = { act { container.sessionRepository.selectCoop(c.id) } }, enabled = !busy) { Text(c.title, maxLines = 1) }
-                        }
-                    }
-                }
-                if (r.state == "planned" && r.passed) {
-                    Text("Not yet picks a new day.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        },
+                    )
                 }
                 error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
         }
 
-        if (asks.isNotEmpty()) {
-            ActionSection(label = "Questions", count = asks.size) {
-                asks.forEachIndexed { i, a ->
-                    if (i > 0) HorizontalDivider()
-                    ActionRow(
-                        title = when (a) {
-                            is Ask.Class -> "After ${a.c.className}"
-                            is Ask.Sport -> a.s.title
-                        },
-                        sub = askWhen(a, d.date) + when (a) {
-                            is Ask.Class -> " \u00b7 Did you attend?"
-                            is Ask.Sport -> " \u00b7 Did you go?"
-                        },
-                    ) {
-                        Button(onClick = { asking = a.key }) { Text("Answer") }
-                    }
-                }
-            }
-        }
-
-        // Always here (0.625): the quick way to go shopping.
-        ActionSection(label = "Shopping", count = d.shoppingTrips.size) {
-            d.shoppingTrips.forEach { t ->
-                ActionRow(title = "Shopping ${t.storeName}", sub = "${t.got} of ${t.total} in the cart") {
-                    OutlinedButton(onClick = onOpenGroceries) { Text("Open list") }
-                }
-                HorizontalDivider()
-            }
-            ActionRow(title = "Go shopping", sub = "Pick a store and start a trip") {
-                Button(onClick = {
-                    container.pendingShopPick.value = true
-                    onOpenGroceries()
-                }) { Text("Go") }
-            }
-        }
-
         money?.let { m ->
-            ActionSection(label = "Money", count = 1) {
-                ActionRow(
+            CheckCard("Money", TileGreen) {
+                CheckActionRow(
                     title = if (m.pendingApprovals > 0) "${m.pendingApprovals} to approve" else "Bible rewards",
                     sub = when {
                         m.pendingApprovals > 0 && m.rewardMonths > 0 -> "And Bible rewards to grant"
                         m.pendingApprovals > 0 -> "Transactions"
                         else -> "To grant"
                     },
-                ) {
-                    OutlinedButton(onClick = onOpenMoney) { Text("Review") }
+                    button = "Review",
+                    enabled = true,
+                    onClick = onOpenMoney,
+                )
+            }
+        }
+
+        // Always here (0.625): the quick way to go shopping.
+        CheckCard("Shopping", Color(0xFFF59E0B)) {
+            d.shoppingTrips.forEach { t ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(t.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        Text("${t.got} of ${t.total} in the cart", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    OutlinedButton(onClick = onOpenGroceries) { Text("Open list") }
                 }
             }
+            Button(
+                onClick = {
+                    container.pendingShopPick.value = true
+                    onOpenGroceries()
+                },
+                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(min = 48.dp),
+            ) { Text("Go shopping") }
         }
 
         d.rollover?.let { ro ->
-            ActionSection(label = "School", count = 1) {
-                ActionRow(title = "Start the new school term", sub = "Done on the website" + (ro.fromTermName?.let { " \u00b7 after $it" } ?: "")) {}
+            CheckCard("School", Color(0xFF7C3AED)) {
+                Column(Modifier.padding(vertical = 8.dp)) {
+                    Text("Start the new school term", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "On the website" + (ro.fromTermName?.let { " \u00b7 after $it" } ?: ""),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }
 
-    asking?.let { key ->
-        ActionAskDialog(
-            d = d ?: return@let,
-            key = key,
-            ui = ui,
-            vm = vm,
-            onGo = { asking = it },
-        )
-    }
     val goal = d?.familyReward?.goal
     if (planning && goal != null) {
         com.kairos.app.ui.character.PlanDialog(
@@ -2938,68 +2978,21 @@ fun ActionItemsScreen(
     }
 }
 
-/** A labeled card on the Action items page (0.625), with a count. */
+/** "Didn't go", "Missed", "Not yet" (0.626): the small red pill beside a check. */
 @Composable
-private fun ActionSection(label: String, count: Int, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                label.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (count > 0) {
-                Text(
-                    "$count",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFFB45309),
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(Color(0xFFFDF0DC)).padding(horizontal = 7.dp, vertical = 1.dp),
-                )
-            }
-        }
-        OutlinedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                content()
-            }
-        }
-    }
-}
-
-/** One item: its name and what's wanted, then its buttons (0.625). */
-@Composable
-private fun ActionRow(
-    title: String,
-    sub: String,
-    lead: (@Composable () -> Unit)? = null,
-    buttons: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        lead?.invoke()
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub.isNotBlank()) {
-                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, content = buttons)
-    }
-}
-
-/** A tie's ideas, wrapping (0.625). */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun FlowRowActions(content: @Composable () -> Unit) {
-    androidx.compose.foundation.layout.FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(bottom = 6.dp),
-    ) { content() }
+private fun NoPill(label: String, enabled: Boolean, onClick: () -> Unit) {
+    val red = MaterialTheme.colorScheme.error
+    Text(
+        label,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = if (enabled) red else red.copy(alpha = 0.4f),
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .border(1.dp, red.copy(alpha = 0.3f), RoundedCornerShape(999.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
 }
 
 /**
@@ -3093,8 +3086,11 @@ private fun ClassAsk(
     ui: HomeUiState,
     vm: HomeViewModel,
     onDone: () -> Unit,
+    /** 0.626: already answered (the check on the Action items page): no
+     *  heading or "Did you attend?", just the work. */
+    attendedPreset: Boolean? = null,
 ) {
-    var attended by remember(c.classId, c.dateISO) { mutableStateOf<Boolean?>(null) }
+    var attended by remember(c.classId, c.dateISO) { mutableStateOf(attendedPreset) }
     var hasWork by remember(c.classId, c.dateISO) { mutableStateOf(false) }
     var title by remember(c.classId, c.dateISO) { mutableStateOf("") }
     var type by remember(c.classId, c.dateISO) { mutableStateOf("HOMEWORK") }
@@ -3103,15 +3099,17 @@ private fun ClassAsk(
     val busy = ui.busyIds.contains("class-${c.classId}-${c.dateISO}")
     val ready = attended != null && (!hasWork || (title.trim().length >= 2 && due.isNotBlank())) && !busy
 
-    Text("After ${c.className}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-    Text(c.whenLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Text("Did you attend?", style = MaterialTheme.typography.bodyMedium)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(true to "Yes", false to "No").forEach { (v, label) ->
-            if (attended == v) {
-                Button(onClick = { attended = v }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(label) }
-            } else {
-                OutlinedButton(onClick = { attended = v }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(label) }
+    if (attendedPreset == null) {
+        Text("After ${c.className}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(c.whenLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Did you attend?", style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(true to "Yes", false to "No").forEach { (v, label) ->
+                if (attended == v) {
+                    Button(onClick = { attended = v }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(label) }
+                } else {
+                    OutlinedButton(onClick = { attended = v }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(label) }
+                }
             }
         }
     }

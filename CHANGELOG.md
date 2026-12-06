@@ -1,4 +1,8 @@
 # Changelog
+## 0.626.0
+
+- Action items page in the check-off style of Bible, Chores and Tasks. Questions: tap the check for Yes (a sport then shows the how-hard slider under it; a class shows its work fields), or the red pill for No (Didn't go / Missed). Family goal: checks off once its day is over; Not yet picks a new day; a tie lists the ideas to tap. Money: Review. Shopping: Open list and Go shopping. "All caught up" when empty. Needs server 0.855 for subscribed events' given names.
+
 ## 0.625.1
 
 - Fix: 0.625.0 didn't build (Go shopping's flag and the Action items link were wired in the wrong function).
