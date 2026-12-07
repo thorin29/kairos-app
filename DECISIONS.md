@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Finished drives; the person's picture on notifications (0.631.0)
+
+- `NotifyPrefsDto.drives` (all / people) under Family map in Notifications:
+  "Finished drives · everyone", else a switch per person.
+- `PushMessageDto.about` (PersonDto, server 0.859): InboxWorker draws it
+  with `NotifyFace` (photo with the web's crop, companion whole, or emoji /
+  initials on the person's color, 192 px round) and passes it to
+  `Push.show(largeIcon = …)`. A failed picture just leaves it off.
+
 ## 2026-12 — Hold the spot while stopped (0.630.0)
 
 - Owner, from a week of the family's app points: no fake trips and no

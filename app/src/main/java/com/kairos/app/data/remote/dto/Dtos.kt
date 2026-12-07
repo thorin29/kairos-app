@@ -4680,6 +4680,8 @@ data class PushMessageDto(
     val body: String = "",
     val link: String? = null,
     val createdAt: String = "",
+    /** Whom it's about, for their picture (server 0.859+). */
+    val about: PersonDto? = null,
 )
 
 @Serializable
@@ -4723,7 +4725,12 @@ data class NotifyPrefsDto(
     /** Default reminder per event kind ("APPOINTMENT", …), minutes; -1 = none. */
     val reminderDefaults: Map<String, Int> = emptyMap(),
     val quiet: QuietHoursDto? = null,
+    /** "<name> completed a 5.2 mile drive": from everyone, or picked people (server 0.859+). */
+    val drives: DriveChoicesDto = DriveChoicesDto(),
 )
+
+@Serializable
+data class DriveChoicesDto(val all: Boolean = false, val people: List<String> = emptyList())
 
 @Serializable
 data class NotifyPersonDto(val id: String = "", val name: String = "", val color: String = "")

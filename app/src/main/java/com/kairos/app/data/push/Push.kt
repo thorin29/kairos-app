@@ -178,7 +178,16 @@ object Push {
 
     internal const val SOS_CHANNEL_ID = "sos_alerts"
 
-    internal fun show(context: Context, id: String, title: String, body: String, link: String?, kind: String = "places") {
+    internal fun show(
+        context: Context,
+        id: String,
+        title: String,
+        body: String,
+        link: String?,
+        kind: String = "places",
+        /** The person it's about, round (0.631). */
+        largeIcon: android.graphics.Bitmap? = null,
+    ) {
         ensureChannel(context)
         if (!Notifications.hasPermission(context)) return
         val open = when {
@@ -209,6 +218,7 @@ object Push {
         )
         val n = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_notification)
+            .setLargeIcon(largeIcon)
             .setContentTitle(title)
             .setContentText(body.ifBlank { null })
             .setAutoCancel(true)
@@ -231,7 +241,10 @@ class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     override suspend fun doWork(): Result {
         val repo = (applicationContext as? com.kairos.app.KairosApp)?.container?.sessionRepository ?: return Result.retry()
         val messages = repo.takePushInboxFromBackground() ?: return Result.retry()
-        for (m in messages) Push.show(applicationContext, id = m.id, title = m.title, body = m.body, link = m.link, kind = m.kind)
+        for (m in messages) {
+            val face = m.about?.let { runCatching { NotifyFace.of(applicationContext, it) }.getOrNull() }
+            Push.show(applicationContext, id = m.id, title = m.title, body = m.body, link = m.link, kind = m.kind, largeIcon = face)
+        }
         return Result.success()
     }
 

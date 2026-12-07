@@ -1,4 +1,8 @@
 # Changelog
+## 0.631.0
+
+- Notifications → Family map: Finished drives, from everyone or picked people. Each shows the person's name and picture with "Completed a 5.2 mile drive · Top speed 48 mph". Arrive/leave notifications show the person's picture too. Needs server 0.859.
+
 ## 0.630.0
 
 - Share my location: stopped somewhere that isn't a zone, the phone holds its spot (indoor drift of 30-80 m no longer moves the dot or starts a "move") and sends one point every 5 minutes instead of about one a minute. Leaving still shows at once: steps, walking speed or driving, or a jump of more than 100 m. No server change.

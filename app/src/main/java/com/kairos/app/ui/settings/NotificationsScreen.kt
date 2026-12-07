@@ -253,6 +253,34 @@ fun NotificationsScreen(onBack: () -> Unit) {
                             ) { Text("+ Tell me when…") }
                         }
                     }
+                    // Finished drives (0.631): from everyone, or picked people.
+                    item {
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            SwitchRow(
+                                title = "Finished drives · everyone",
+                                subtitle = "Distance and top speed, with their picture",
+                                checked = p.drives.all,
+                                onChange = { on ->
+                                    if (on) askPermission()
+                                    update(p.copy(drives = p.drives.copy(all = on)))
+                                },
+                            )
+                            if (!p.drives.all) {
+                                options.people.forEach { person ->
+                                    HorizontalDivider()
+                                    SwitchRow(
+                                        title = person.name,
+                                        checked = person.id in p.drives.people,
+                                        onChange = { on ->
+                                            if (on) askPermission()
+                                            val next = if (on) p.drives.people + person.id else p.drives.people - person.id
+                                            update(p.copy(drives = p.drives.copy(people = next.distinct())))
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 if (options.isParent) {
