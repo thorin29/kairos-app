@@ -1,4 +1,8 @@
 # Changelog
+## 0.629.0
+
+- Action items tile: a Shopping lists row, Costco (8) · H-E-B (3), under what needs you; a parent's tile always keeps it in view. Needs server 0.858.
+
 ## 0.628.1
 
 - Home tiles keep the light border in their own color, and the face gets a hue again when done (light green), overdue (light red) or paused (light grey).

@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Shopping lists on the Action items tile (0.629.0)
+
+- ActionItemsTile adds a "lists" ActionLine from `shoppingStores` (count >
+  0, fullest first, "Store (N)"). Kids: rows first, lists last (two fit).
+  Parents (`DashboardDto.shoppingPinned`): one row + lists + "+N more".
+  Not part of the tile's ACTION state.
+
 ## 2026-12 — State hues back on Home tiles (0.628.1)
 
 - Owner: the border always stays 40% of the section's color; only the

@@ -2724,6 +2724,21 @@ private fun ActionItemsTile(
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val rows = actionLines(d)
+    // The lists' line (0.629): every store with something on its list, the
+    // fullest first. Last, under what needs the person; a parent's tile always
+    // keeps it in view. Shown, not counted.
+    val lists = d.shoppingStores.filter { it.count > 0 }.sortedByDescending { it.count }
+    val listsLine = if (lists.isEmpty()) {
+        null
+    } else {
+        ActionLine(kind = "lists", title = "Shopping lists", sub = lists.joinToString(" \u00b7 ") { "${it.storeName} (${it.count})" })
+    }
+    val all = rows.size + (if (listsLine != null) 1 else 0)
+    val visible = when {
+        listsLine == null -> rows.take(2)
+        d.shoppingPinned || rows.size <= 1 -> rows.take(1) + listsLine
+        else -> rows.take(2)
+    }
     HomeTile(
         sectionKey = "actions",
         label = "Action items",
@@ -2731,10 +2746,10 @@ private fun ActionItemsTile(
         onClick = onOpen,
         modifier = modifier,
     ) {
-        if (rows.isEmpty()) {
+        if (all == 0) {
             Text("Nothing waiting", style = MaterialTheme.typography.bodyMedium, color = muted)
         }
-        rows.take(2).forEach { r ->
+        visible.forEach { r ->
             Column(Modifier.fillMaxWidth()) {
                 Text(r.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (r.sub.isNotBlank()) {
@@ -2742,8 +2757,8 @@ private fun ActionItemsTile(
                 }
             }
         }
-        if (rows.size > 2) {
-            Text("+${rows.size - 2} more", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = muted)
+        if (all > visible.size) {
+            Text("+${all - visible.size} more", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = muted)
         }
     }
 }

@@ -179,6 +179,8 @@ data class DashboardDto(
     val familyReward: FamilyRewardItemDto? = null,
     // ---- Store list sizes for Action items (0.627, server 0.856), appended ----
     val shoppingStores: List<ShoppingStoreCountDto> = emptyList(),
+    /** A parent: the Action items tile always shows its Shopping lists row (server 0.858). */
+    val shoppingPinned: Boolean = false,
 )
 
 /** A store with no trip under way and how many lines are on its list. */
