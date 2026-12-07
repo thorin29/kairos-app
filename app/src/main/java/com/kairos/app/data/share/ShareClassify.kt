@@ -66,6 +66,9 @@ internal object ShareClassify {
 
     /** Farther than this from where it settled is really going somewhere. */
     const val MOVED_M = 40.0
+    /** Out of a stop with no steps or speed, a jump must pass this (0.630):
+     *  the test phones' indoor drift ran 30-80 m. */
+    const val HOLD_M = 100.0
     /** Still this long while moving: stopped. */
     const val STOP_AFTER_MS = 3 * 60_000L
     /** A check gives up after this. */

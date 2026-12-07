@@ -1,4 +1,8 @@
 # Changelog
+## 0.630.0
+
+- Share my location: stopped somewhere that isn't a zone, the phone holds its spot (indoor drift of 30-80 m no longer moves the dot or starts a "move") and sends one point every 5 minutes instead of about one a minute. Leaving still shows at once: steps, walking speed or driving, or a jump of more than 100 m. No server change.
+
 ## 0.629.0
 
 - Action items tile: a Shopping lists row, Costco (8) · H-E-B (3), under what needs you; a parent's tile always keeps it in view. Needs server 0.858.

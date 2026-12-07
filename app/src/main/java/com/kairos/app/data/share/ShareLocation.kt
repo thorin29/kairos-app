@@ -635,7 +635,7 @@ class ShareService : Service() {
                     }
                 } else if (inZone != null) {
                     rest(inZone, now)
-                } else if (moved && (acc ?: 999.0) <= 50.0 && a != null) {
+                } else if (moved && (acc ?: 999.0) <= 50.0 && a != null && isRealMove(loc, a, perMin)) {
                     anchor = loc
                     lastMoveAt = t
                     setMode(ShareClassify.movingMode(act), now)
@@ -645,7 +645,7 @@ class ShareService : Service() {
                     if (a == null && (acc ?: 999.0) <= 50.0) anchor = loc
                     // Three sharp fixes and nowhere new: it was pacing about.
                     if (checkFixes >= 3 && (acc ?: 999.0) <= 30.0) {
-                        record(loc, t, speed, act, wifi)
+                        record(heldAt(loc, anchor), t, 0.0, ShareActivity.STILL, wifi)
                         setMode(ShareMode.STOPPED, now)
                     }
                 }
@@ -668,20 +668,47 @@ class ShareService : Service() {
                 }
             }
             ShareMode.STOPPED -> {
-                record(loc, t, speed, act, wifi)
                 if (inZone != null) {
+                    record(loc, t, speed, act, wifi)
                     rest(inZone, now)
-                } else if (moved && (acc ?: 999.0) <= 50.0 && a != null) {
+                } else if (moved && (acc ?: 999.0) <= 50.0 && a != null && isRealMove(loc, a, perMin)) {
+                    record(loc, t, speed, act, wifi)
                     anchor = loc
                     lastMoveAt = t
                     setMode(ShareClassify.movingMode(act), now)
-                } else if (a == null && (acc ?: 999.0) <= 50.0) {
-                    anchor = loc
+                } else {
+                    if (a == null && (acc ?: 999.0) <= 50.0) anchor = loc
+                    // Hold the spot (0.630): the stop's own point, one every 5
+                    // minutes (every fix while someone has the map open), not
+                    // each fix: other apps' fixes arrive about every minute and
+                    // indoor drift wandered 30-80 m.
+                    val due = liveUntil > now || now - lastPointAt >= ShareMode.STOPPED.everyMs - 15_000L
+                    if (due) record(heldAt(loc, anchor), t, 0.0, ShareActivity.STILL, wifi)
                 }
             }
             ShareMode.QUIET, null -> Unit
         }
     }
+
+    /**
+     * Real movement out of a stop (0.630), not indoor drift: steps (20+ a
+     * minute), the phone's own measured speed (walking pace or more), or a
+     * jump past [ShareClassify.HOLD_M]. Drift of 30-80 m with none of these
+     * stays put.
+     */
+    private fun isRealMove(loc: Location, from: Location, perMin: Int): Boolean =
+        perMin >= 20 ||
+            (loc.hasSpeed() && loc.speed >= 1.2f) ||
+            loc.distanceTo(from) > ShareClassify.HOLD_M
+
+    /** This fix moved to the stop's spot (0.630), keeping its time and fuzz. */
+    private fun heldAt(loc: Location, spot: Location?): Location =
+        if (spot == null) loc else Location(loc).apply {
+            latitude = spot.latitude
+            longitude = spot.longitude
+            removeSpeed()
+            removeBearing()
+        }
 
     private fun record(loc: Location, t: Long, speed: Double?, act: ShareActivity, wifi: String?) {
         val counted = synchronized(stepTimes) { stepsSincePoint.also { stepsSincePoint = 0 } }

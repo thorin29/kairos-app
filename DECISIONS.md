@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — Hold the spot while stopped (0.630.0)
+
+- Owner, from a week of the family's app points: no fake trips and no
+  2-minute GPS chasing indoors (so no satellite-signal indoor detection),
+  but stopped phones outside zones sent ~30-70 points an hour and drifted
+  30-80 m. Causes: STOPPED recorded every fix, including other apps' passive
+  fixes (~1 a minute), and a 40 m drift jump counted as moving (10 s fixes
+  for 3 minutes, then STOPPED again).
+- STOPPED now records the stop's own spot (`heldAt`, the anchor) once per
+  5 minutes (every fix only while someone has the map open). Leaving needs
+  `isRealMove`: 20+ steps a minute, a measured speed of 1.2 m/s or more, or
+  a jump past `HOLD_M` (100 m). CHECK out of a stop uses the same test.
+
 ## 2026-12 — Shopping lists on the Action items tile (0.629.0)
 
 - ActionItemsTile adds a "lists" ActionLine from `shoppingStores` (count >
