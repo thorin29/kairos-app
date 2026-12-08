@@ -1,4 +1,8 @@
 # Changelog
+## 0.631.1
+
+- The "% over your recent top" note shows once, on the first set over it, and goes away when that set is ticked. No server change needed.
+
 ## 0.631.0
 
 - Notifications → Family map: Finished drives, from everyone or picked people. Each shows the person's name and picture with "Completed a 5.2 mile drive · Top speed 48 mph". Arrive/leave notifications show the person's picture too. Needs server 0.859.

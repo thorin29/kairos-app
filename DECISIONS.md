@@ -1,5 +1,10 @@
 # Decisions
 
+## 2026-12 — Big-jump note once (0.631.1)
+
+- `MovementSetsViewModel.jumpFor`: only the first row over 10% (`rawJump`)
+  gets the note, and not once it's saved (ticked).
+
 ## 2026-12 — Finished drives; the person's picture on notifications (0.631.0)
 
 - `NotifyPrefsDto.drives` (all / people) under Family map in Notifications:

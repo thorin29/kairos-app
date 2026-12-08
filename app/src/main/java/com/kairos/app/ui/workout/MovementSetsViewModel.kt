@@ -270,7 +270,16 @@ class MovementSetsViewModel(
 
     /** Percent over the recent top when a set is more than 10% heavier
      *  (suggest.ts bigJump); null otherwise. Flagged, never blocked. */
+    /**
+     * The "N% over your recent top" note (0.631.1): once, on the first set over
+     * it, and gone when that set is ticked (owner: not on every set).
+     */
     fun jumpFor(r: SetRow): Int? {
+        val first = _ui.value.rows.firstOrNull { rawJump(it) != null } ?: return null
+        return if (first.key == r.key && !r.saved) rawJump(r) else null
+    }
+
+    private fun rawJump(r: SetRow): Int? {
         if (metric != "WEIGHT" || (!r.saved && !typed(r))) return null
         val top = _ui.value.recentTop ?: return null
         val w = valueOf(r).weight ?: return null
