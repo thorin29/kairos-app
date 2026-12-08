@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — How last time felt (0.632)
+
+- Owner: the top bar's "Last: Dec 1" adds the effort answered that day
+  (Easy, Solid, Hard, Too hard) from `last.effort`, labelled by `EFFORTS`.
+  Nothing when it wasn't answered.
+
 ## 2026-12 — Big-jump note once (0.631.1)
 
 - `MovementSetsViewModel.jumpFor`: only the first row over 10% (`rawJump`)

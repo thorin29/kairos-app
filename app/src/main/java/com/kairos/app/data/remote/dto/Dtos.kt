@@ -1037,6 +1037,8 @@ data class MovementSetDto(
 data class MovementLastDto(
     val date: String = "",
     val sets: List<MovementSetDto> = emptyList(),
+    /** How that day felt (server 0.862+). */
+    val effort: String? = null,
 )
 
 /** GET workouts/sets: one planned movement's sets for a day, and last time's. */

@@ -175,7 +175,9 @@ fun MovementSetsScreen(
                         val status = when {
                             preview -> "Preview \u00b7 ${dayName(date)}"
                             ui.status.isNotBlank() -> ui.status
-                            ui.lastDate != null -> "Last: ${shortDate(ui.lastDate!!)}"
+                            // How it felt after the date (v0.632): "Last: Dec 1 · Solid".
+                            ui.lastDate != null -> "Last: ${shortDate(ui.lastDate!!)}" +
+                                (EFFORTS.firstOrNull { it.first == ui.lastEffort }?.let { " · ${it.second}" } ?: "")
                             else -> ""
                         }
                         val sub = listOfNotNull(

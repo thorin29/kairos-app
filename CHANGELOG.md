@@ -1,4 +1,8 @@
 # Changelog
+## 0.632.0
+
+- A movement's page shows how last time felt after the date: "Last: Dec 1 · Solid". Needs server 0.862.
+
 ## 0.631.1
 
 - The "% over your recent top" note shows once, on the first set over it, and goes away when that set is ticked. No server change needed.

@@ -86,6 +86,8 @@ data class MovementSetsUi(
     val sides: Boolean = false,
     /** Loaded on a bar (server 0.791+): "barbell" or "ez" (v0.569). */
     val bar: String? = null,
+    /** How last time felt (server 0.862+): EASY, SOLID, HARD, TOO_HARD. */
+    val lastEffort: String? = null,
 )
 
 /**
@@ -149,6 +151,7 @@ class MovementSetsViewModel(
                     targetUp = log.target?.up.orEmpty(),
                     lastSets = last,
                     lastDate = log.last?.date,
+                    lastEffort = log.last?.effort,
                     skipped = log.skipped,
                     doingId = log.loggedAs?.poolExerciseId,
                     doingName = log.loggedAs?.name,
@@ -648,6 +651,7 @@ class MovementSetsViewModel(
                 u.copy(
                     lastSets = last,
                     lastDate = log.last?.date,
+                    lastEffort = log.last?.effort,
                     records = log.records,
                     about = log.about,
                     bar = log.bar,
