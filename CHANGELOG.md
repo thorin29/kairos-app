@@ -1,4 +1,9 @@
 # Changelog
+## 0.633.0
+
+- Action items → Shopping: each store row taps through (chevron on the right) and opens Shopping at that store's list. "List" and "Open list" buttons are gone; Go shopping stays.
+- Back goes where you came from: a link from one page to another section (Action items → Shopping or Money, "See all" on Chores and Tasks, Bible plans, Workouts → Calendar or Family map, Hockey → Calendar) now stacks on top, so Back or a swipe returns to that page instead of Home. The menu still starts over from Home. The menu's highlight follows the page you're on after Back. No server change needed.
+
 ## 0.632.0
 
 - A movement's page shows how last time felt after the date: "Last: Dec 1 · Solid". Needs server 0.862.

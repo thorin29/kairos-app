@@ -1,5 +1,7 @@
 package com.kairos.app.ui.groceries
 
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import com.kairos.app.ui.tour.tourTarget
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.focus.onFocusChanged
@@ -152,8 +154,27 @@ private fun GroceriesContent(vm: GroceriesViewModel, ui: GroceriesUiState, data:
     // Stores you can start a run for (no run under way).
     val shoppableStores = data.stores.filter { it.id !in tripStoreIds }
 
+    // A store row on Action items (0.633): open at that store's card. A store
+    // with nothing on its list has no card, so the page just opens at the top.
+    val scroll = rememberScrollState()
+    val cardY = remember { androidx.compose.runtime.mutableStateMapOf<String, Int>() }
+    val jumpTo by container.pendingGroceryStore.collectAsState()
+    val jumpY = jumpTo?.let { cardY[it] }
+    androidx.compose.runtime.LaunchedEffect(jumpTo, jumpY) {
+        val id = jumpTo ?: return@LaunchedEffect
+        if (jumpY != null) {
+            scroll.animateScrollTo(jumpY)
+            container.pendingGroceryStore.value = null
+        } else if (id !in tripStoreIds && savedStores.none { it.id == id }) {
+            container.pendingGroceryStore.value = null
+        }
+    }
+    val cardSpot = { id: String ->
+        Modifier.onGloballyPositioned { cardY[id] = it.positionInParent().y.toInt() }
+    }
+
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(Modifier.tourTarget("shopping.actions"), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -189,7 +210,7 @@ private fun GroceriesContent(vm: GroceriesViewModel, ui: GroceriesUiState, data:
         // Active shopping runs first.
         data.trips.forEach { trip ->
             val store = storeById[trip.storeId]
-            if (store != null) {
+            if (store != null) Box(cardSpot(store.id)) {
                 TripCard(
                     trip, store, ui.busy, vm, editMode,
                     canDelete = canDelete,
@@ -200,13 +221,15 @@ private fun GroceriesContent(vm: GroceriesViewModel, ui: GroceriesUiState, data:
 
         // The saved list, grouped by store.
         savedStores.forEach { store ->
-            SavedStoreCard(
-                store, savedByStore[store.id].orEmpty(), ui.busy, editMode,
-                canDelete = canDelete,
-                onChangeStore = { movingItem = it },
-                onQuantity = { item, q -> vm.setQuantity(item.id, q) },
-                onDelete = { deletingItem = it },
-            )
+            Box(cardSpot(store.id)) {
+                SavedStoreCard(
+                    store, savedByStore[store.id].orEmpty(), ui.busy, editMode,
+                    canDelete = canDelete,
+                    onChangeStore = { movingItem = it },
+                    onQuantity = { item, q -> vm.setQuantity(item.id, q) },
+                    onDelete = { deletingItem = it },
+                )
+            }
         }
 
         if (data.trips.isEmpty() && savedStores.isEmpty()) {

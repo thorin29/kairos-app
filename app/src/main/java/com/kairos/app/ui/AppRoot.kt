@@ -323,12 +323,15 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
     // while you sat on Home.
     val sectionRouteName = remember { Route.Section::class.qualifiedName }
     LaunchedEffect(currentEntry) {
-        when {
-            currentEntry?.destination?.route == homeRouteName -> selectedKey = "home"
-            sectionRouteName != null &&
-                currentEntry?.destination?.route?.startsWith(sectionRouteName) == true ->
-                currentEntry?.arguments?.getString("key")?.let { selectedKey = it }
-        }
+        // A page opened from a section (Action items, a workout) belongs to the
+        // nearest section below it in the stack (0.633): back from Shopping to
+        // Action items lights Home again, not Shopping.
+        val owner = navController.currentBackStack.value.lastOrNull { e ->
+            val r = e.destination.route
+            r == homeRouteName || (sectionRouteName != null && r?.startsWith(sectionRouteName) == true)
+        } ?: return@LaunchedEffect
+        if (owner.destination.route == homeRouteName) selectedKey = "home"
+        else owner.arguments?.getString("key")?.let { selectedKey = it }
     }
 
     // Swiping anywhere opens the menu — except on the calendar, where every view
@@ -441,6 +444,18 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
             popUpTo(Route.Home)
             launchSingleTop = true
         }
+    }
+
+    /**
+     * A link from one page to another section (0.633): Action items → Shopping,
+     * Workouts → Calendar, "See all" → Chores. Unlike go() (the menu, which
+     * starts over from Home), this stacks the section on top, so Back returns
+     * to the page the link was on. No launchSingleTop: every section shares
+     * one destination, so it would swap the page underneath instead.
+     */
+    fun push(key: String) {
+        closeDrawer()
+        navController.navigate(Route.Section(key))
     }
 
     // Each tour stop opens its page (or the menu) before pointing at it.
@@ -670,15 +685,15 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                                 // Backpacking trip (v0.563): the calendar's New event on the Backpacking type.
                                 if (kind == "backpack") {
                                     container.pendingCalendarOpen.value = com.kairos.app.di.CalendarOpen.NewTrip
-                                    go(Route.Section("calendar"), "calendar")
+                                    push("calendar")
                                 } else {
                                     navController.navigate(Route.Track(kind))
                                 }
                             },
-                            onOpenMap = { go(Route.Section("places"), "places") },
+                            onOpenMap = { push("places") },
                             onOpenTripEvent = { id, day ->
                                 container.pendingCalendarOpen.value = com.kairos.app.di.CalendarOpen.ShowEventId(eventId = id, dayISO = day)
-                                go(Route.Section("calendar"), "calendar")
+                                push("calendar")
                             },
                         )
                     } else if (key == "bible") {
@@ -706,7 +721,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                             onAdd = { draft, typeId ->
                                 container.pendingCalendarOpen.value =
                                     com.kairos.app.di.CalendarOpen.NewFromDraft(draft = draft, eventTypeId = typeId)
-                                go(Route.Section("calendar"), "calendar")
+                                push("calendar")
                             },
                             refreshKey = dataRevision,
                         )
@@ -951,15 +966,15 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                     ChoresDetailScreen(
                         parentEntry = navController.previousBackStackEntry,
                         onBack = { navController.popBackStack() },
-                        onOpenAll = { go(Route.Section("chores"), "chores") },
+                        onOpenAll = { push("chores") },
                     )
                 }
                 composable<Route.HomeActions> {
                     com.kairos.app.ui.home.ActionItemsScreen(
                         parentEntry = navController.previousBackStackEntry,
                         onBack = { navController.popBackStack() },
-                        onOpenGroceries = { go(Route.Section("groceries"), "groceries") },
-                        onOpenMoney = { go(Route.Section("money"), "money") },
+                        onOpenGroceries = { push("groceries") },
+                        onOpenMoney = { push("money") },
                         onOpenCoop = { navController.navigate(Route.Coop) },
                     )
                 }
@@ -967,13 +982,13 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                     com.kairos.app.ui.home.TasksTodayScreen(
                         parentEntry = navController.previousBackStackEntry,
                         onBack = { navController.popBackStack() },
-                        onOpenAll = { go(Route.Section("tasks"), "tasks") },
+                        onOpenAll = { push("tasks") },
                     )
                 }
                 composable<Route.BibleToday> {
                     BibleTodayScreen(
                         onBack = { homeRefresh++; navController.popBackStack() },
-                        onOpenPlans = { go(Route.Section("bible"), "bible") },
+                        onOpenPlans = { push("bible") },
                     )
                 }
                 composable<Route.HomeSchoolWork> {
@@ -1099,7 +1114,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onStartTrack = { kind ->
                             if (kind == "backpack") {
                                 container.pendingCalendarOpen.value = com.kairos.app.di.CalendarOpen.NewTrip
-                                go(Route.Section("calendar"), "calendar")
+                                push("calendar")
                             } else {
                                 navController.navigate(Route.Track(kind))
                             }

@@ -2953,29 +2953,28 @@ fun ActionItemsScreen(
 
         // Always here (0.625): the quick way to go shopping.
         CheckCard("Shopping", Color(0xFFF59E0B)) {
+            // Rows tap through to that store's list (0.633), chevron on the right.
             d.shoppingTrips.forEach { t ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(t.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text("${t.got} of ${t.total} in the cart", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    OutlinedButton(onClick = onOpenGroceries) { Text("Open list") }
-                }
+                StoreRow(
+                    name = t.storeName,
+                    sub = "${t.got} of ${t.total} in the cart",
+                    onClick = {
+                        container.pendingGroceryStore.value = t.storeId
+                        onOpenGroceries()
+                    },
+                )
             }
             // Each store's list size when no one's shopping it (0.627), to keep
             // an eye on the lists and jump in to add things.
             d.shoppingStores.forEach { st ->
-                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(st.storeName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            if (st.count == 0) "Nothing on the list" else "${st.count} ${if (st.count == 1) "item" else "items"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    OutlinedButton(onClick = onOpenGroceries) { Text("List") }
-                }
+                StoreRow(
+                    name = st.storeName,
+                    sub = if (st.count == 0) "Nothing on the list" else "${st.count} ${if (st.count == 1) "item" else "items"}",
+                    onClick = {
+                        container.pendingGroceryStore.value = st.storeId
+                        onOpenGroceries()
+                    },
+                )
             }
             Button(
                 onClick = {
@@ -3197,5 +3196,24 @@ private fun ClassAsk(
             },
             onDismiss = { pickingDue = false },
         )
+    }
+}
+
+/** A store on Action items (0.633): the whole row opens its list. */
+@Composable
+private fun StoreRow(name: String, sub: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+            Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Icon(KairosIcons.ChevronRight, contentDescription = "Open list", tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

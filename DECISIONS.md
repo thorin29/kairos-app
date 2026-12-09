@@ -1,5 +1,26 @@
 # Decisions
 
+## 2026-12 — Store rows tap through; Back returns (0.633)
+
+- Owner picked the chevron (mockup: Now / Chevron / Open list / View / Add):
+  `StoreRow` in HomeScreen.kt, whole row clickable, trip rows too. It sets
+  `AppContainer.pendingGroceryStore`; GroceriesContent scrolls to that
+  store's card (`cardY` from `onGloballyPositioned`) and clears it, or just
+  clears it when the store has no card (empty list).
+- Owner: Back must return to the page you came from, everywhere. `go()`
+  (menu) pops to Home by design; links between pages used it too, so
+  Home → Action items → Shopping → Back landed on Home. New `push(key)` in
+  AppRoot navigates to `Route.Section(key)` without popUpTo or
+  launchSingleTop (singleTop would swap the shared Section destination in
+  place). Used for: Action items → Shopping/Money, Chores/Tasks "See all",
+  Bible today → plans, Workouts and the day page → Calendar (backpacking),
+  Workouts → Family map, Hockey → Calendar. Notification and widget opens
+  keep `go()` (they start fresh).
+- The rail highlight now comes from the nearest Home/Section entry in the
+  back stack, so a sub-page shows its owner after Back.
+- Checked: in-page overlays (FullPage, OverlayDialog) close on Back via
+  `onDismissRequest`; no other `popUpTo` in the app.
+
 ## 2026-12 — How last time felt (0.632)
 
 - Owner: the top bar's "Last: Dec 1" adds the effort answered that day

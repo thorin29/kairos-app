@@ -56,6 +56,8 @@ class AppContainer(context: Context) {
     val pendingCalendarOpen = MutableStateFlow<CalendarOpen?>(null)
     /** 0.625: Go shopping (Action items) opens Shopping with the store picker up. */
     val pendingShopPick = MutableStateFlow(false)
+    /** 0.633: a store row on Action items opens Shopping at that store's list. */
+    val pendingGroceryStore = MutableStateFlow<String?>(null)
 
     /** From the home-screen widget: a task to point out on the Tasks page. */
     val highlightTaskId = MutableStateFlow<String?>(null)
