@@ -1,4 +1,10 @@
 # Changelog
+## 0.639.0
+
+- Action items tile: Shopping lists shows totals (4 items · 3 stores), or the store's name when there's one.
+- Action items: tapping a store opens Shopping with just that store, a Shop button for it, and All stores. Adding an item there puts it on that store.
+- When someone else is shopping, Action items says so where Go shopping was; Go shopping stays below while another store is free. Needs server 0.870.
+
 ## 0.638.0
 
 - Max test week is now its own one-week program: pick it like any other, choose the days (or skip a test), see and swap the lifts after each test, and set the off days.

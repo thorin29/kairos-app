@@ -104,7 +104,9 @@ fun AddGroceryScreen(parentEntry: NavBackStackEntry?, onClose: () -> Unit) {
             return@Scaffold
         }
 
-        val only = if (data.stores.size == 1) data.stores.first().id else null
+        // One store alone (0.639): added there, no store step.
+        val only = vm.focusStore?.takeIf { id -> data.stores.any { it.id == id } }
+            ?: if (data.stores.size == 1) data.stores.first().id else null
 
         fun finish(p: PendingAdd, storeId: String) {
             if (p.catalogId != null) vm.addFromCatalog(p.catalogId, storeId) else vm.add(p.label, storeId)

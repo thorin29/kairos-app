@@ -2724,14 +2724,20 @@ private fun ActionItemsTile(
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val rows = actionLines(d)
-    // The lists' line (0.629): every store with something on its list, the
-    // fullest first. Last, under what needs the person; a parent's tile always
-    // keeps it in view. Shown, not counted.
-    val lists = d.shoppingStores.filter { it.count > 0 }.sortedByDescending { it.count }
+    // The lists' line (0.629): last, under what needs the person; a parent's
+    // tile always keeps it in view. Shown, not counted. 0.639: totals, which
+    // always fit ("4 items · 3 stores"); one store is named ("Costco · 2 items").
+    val lists = d.shoppingStores.filter { it.count > 0 }
+    val itemCount = lists.sumOf { it.count }
+    val itemWord = "$itemCount ${if (itemCount == 1) "item" else "items"}"
     val listsLine = if (lists.isEmpty()) {
         null
     } else {
-        ActionLine(kind = "lists", title = "Shopping lists", sub = lists.joinToString(" \u00b7 ") { "${it.storeName} (${it.count})" })
+        ActionLine(
+            kind = "lists",
+            title = "Shopping lists",
+            sub = if (lists.size == 1) "${lists[0].storeName} \u00b7 $itemWord" else "$itemWord \u00b7 ${lists.size} stores",
+        )
     }
     val all = rows.size + (if (listsLine != null) 1 else 0)
     val visible = when {
@@ -2976,13 +2982,49 @@ fun ActionItemsScreen(
                     },
                 )
             }
-            Button(
-                onClick = {
-                    container.pendingShopPick.value = true
-                    onOpenGroceries()
-                },
-                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(min = 48.dp),
-            ) { Text("Go shopping") }
+            // Someone else shopping (0.639) shows in Go shopping's place; Go
+            // shopping stays, quieter, while another store is free to shop.
+            d.shoppingOthers.forEach { o ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp)
+                        .heightIn(min = 48.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFFF59E0B).copy(alpha = 0.12f))
+                        .border(1.dp, Color(0xFFF59E0B).copy(alpha = 0.4f), RoundedCornerShape(50))
+                        .clickable {
+                            container.pendingGroceryStore.value = o.storeId
+                            onOpenGroceries()
+                        }
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFF59E0B)))
+                    Spacer(Modifier.width(8.dp))
+                    Text("${o.shopperName} is shopping ${o.storeName}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(8.dp))
+                    Text("${o.got} of ${o.total}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (d.shoppingOthers.isEmpty()) {
+                Button(
+                    onClick = {
+                        container.pendingShopPick.value = true
+                        onOpenGroceries()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(min = 48.dp),
+                ) { Text("Go shopping") }
+            } else if (d.shoppingStores.isNotEmpty()) {
+                OutlinedButton(
+                    onClick = {
+                        container.pendingShopPick.value = true
+                        onOpenGroceries()
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(min = 48.dp),
+                ) { Text("Go shopping") }
+            }
         }
 
         d.rollover?.let { ro ->

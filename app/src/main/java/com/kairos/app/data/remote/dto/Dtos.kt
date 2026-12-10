@@ -181,6 +181,18 @@ data class DashboardDto(
     val shoppingStores: List<ShoppingStoreCountDto> = emptyList(),
     /** A parent: the Action items tile always shows its Shopping lists row (server 0.858). */
     val shoppingPinned: Boolean = false,
+    /** Someone else's shopping run under way (server 0.870+), in Go shopping's place. */
+    val shoppingOthers: List<ShoppingOtherDto> = emptyList(),
+)
+
+/** Someone else shopping a store right now (server 0.870+). */
+@Serializable
+data class ShoppingOtherDto(
+    val storeId: String = "",
+    val storeName: String = "",
+    val shopperName: String = "",
+    val got: Int = 0,
+    val total: Int = 0,
 )
 
 /** A store with no trip under way and how many lines are on its list. */

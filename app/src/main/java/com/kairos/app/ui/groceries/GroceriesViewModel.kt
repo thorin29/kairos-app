@@ -1,5 +1,7 @@
 package com.kairos.app.ui.groceries
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kairos.app.data.remote.ApiClient
@@ -42,6 +44,10 @@ class GroceriesViewModel(
     private val session: SessionRepository,
     private val cache: PayloadCacheStore,
 ) : ViewModel() {
+
+    /** One store alone (0.639, from Action items): only its list, and the add
+     *  screen (sharing this ViewModel) adds to it. Null: every store. */
+    var focusStore by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     private val _ui = MutableStateFlow(GroceriesUiState())
     val ui: StateFlow<GroceriesUiState> = _ui.asStateFlow()

@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — One store alone, and who's shopping (0.639)
+
+- `pendingGroceryStore` now sets `GroceriesViewModel.focusStore` instead of
+  scrolling to the card (0.633's scroll did nothing on a short page). The
+  title becomes the store's name; only its run or list shows, with "Shop
+  <store>" (when no run) and "All stores". The add screen shares the
+  ViewModel, so it adds to that store without the store step.
+- `DashboardDto.shoppingOthers` (server 0.870): an amber row per run by
+  someone else where Go shopping was; Go shopping stays outlined while
+  `shoppingStores` has a store to shop.
+
 ## 2026-12 — Max test week as a program (0.638)
 
 - Replaces 0.637's add-on week (owner: a full one-week program, picked and

@@ -1626,6 +1626,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 745
+        const val CLIENT_BUILD = 746
     }
 }
