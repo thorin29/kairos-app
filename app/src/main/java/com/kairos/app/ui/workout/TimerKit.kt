@@ -220,7 +220,7 @@ internal fun TimerFace(
     val ink = timerInk(pal, settings.lookFor(family), state)
     val inPip by TimerLive.inPip.collectAsState()
     if (inPip) {
-        PipTimer(clock = clock, status = word, color = ink.state, pal = pal, digits = digits)
+        PipTimer(clock = clock, status = word, color = ink.state, pal = pal, digits = digits, state = state)
         return
     }
     val ring = settings.lookFor(family) != "COLOR"
@@ -283,9 +283,11 @@ internal fun TimerFace(
                         if (p > 0f) drawArc(color = arc, startAngle = -90f, sweepAngle = 360f * p, useCenter = false, topLeft = tl, size = Size(d, d), style = Stroke(w, cap = StrokeCap.Round))
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        // Get ready and switch sides in their own color (0.634),
+                        // not the number color picked for the work.
                         Text(
                             clock,
-                            color = digits.color ?: ink.text,
+                            color = if (state == TimerState.READY) ink.state else digits.color ?: ink.text,
                             fontFamily = digits.font,
                             fontSize = if (clock.length > 5) 48.sp else 64.sp,
                             fontWeight = FontWeight.Bold,

@@ -1,5 +1,29 @@
 # Decisions
 
+## 2026-12 — One timed set per timer run (0.634)
+
+- Owner: each timed set is independent (unlike warm-ups and Conditioning,
+  which flow step to step). `SetCard` gets `onTimer` in place of × for
+  DURATION rows (long press = remove); `SidesTimer` runs `keys.size` sets
+  only: 1, or 2 for a side-at-a-time pair, then `fillSecondsFor(keys)` and
+  closes. One hold has a single Done button. The bottom Timer uses
+  `nextTimerKeys()`.
+- Owner: sides are grouped. A side movement's rows render in pairs
+  (`pairShape`, 2dp apart, number on the first row only, timer on the
+  first row only), on the Core/Isometric screen and the movement page.
+- Owner: weighted holds show the weight in "Last time" (`fmtSet(unit =)`)
+  and prefill it: last time's weight for that set, else the server's
+  `holdWeight` (newest weight > 0 on any earlier day), else last time's
+  newest weight.
+- Get ready: `SidesTimer` already led in with `TimerSettings.lead` (10 s
+  default, 0 allowed in ⚙). Made unmissable: READY numbers use the state
+  color on the ring face and the floating window (REST too on the window).
+- Background: the screen stops recomposing when the app is stopped, so a
+  `LaunchedEffect(phase…)` publish never fired and the notification kept
+  the old get-ready. SidesTimer, WarmupTimer and ConditioningTimer now
+  publish from their tick loops / transitions (`publish`, `publishAt`,
+  `publishNow`) and clear on finish.
+
 ## 2026-12 — Store rows tap through; Back returns (0.633)
 
 - Owner picked the chevron (mockup: Now / Chevron / Open list / View / Add):

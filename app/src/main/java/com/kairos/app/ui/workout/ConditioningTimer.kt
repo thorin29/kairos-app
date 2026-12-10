@@ -162,6 +162,7 @@ internal fun ConditioningTimer(
 
     fun finish(at: Int) {
         phase = "done"
+        TimerLive.clear(context)
         onFinished?.invoke(at)
         val r = resultFromTimer(plan, at, rounds)
         result = when {
@@ -171,6 +172,44 @@ internal fun ConditioningTimer(
         }
     }
     fun nowRun(): Int = ((banked + (SystemClock.elapsedRealtime() - runStart)) / 1000).toInt()
+
+    // Outside the app (v0.438): the notification and floating window show the
+    // timer, told at each change of part. Told from here (0.634), as well as
+    // from the screen, since the screen stops redrawing in the background.
+    fun publishNow() {
+        if (phase == "idle" || phase == "done") {
+            TimerLive.clear(context)
+            return
+        }
+        val a = timerAt(plan, elapsed)
+        val lead0 = phase == "lead" || (phase == "paused" && leadLeft > 0 && elapsed == 0 && lead > 0)
+        val word = when {
+            lead0 -> "Get ready"
+            phase == "paused" -> "Paused"
+            plan.kind == "INTERVALS" -> if (a.work) "Work" else "Rest"
+            else -> "Go"
+        }
+        val now = SystemClock.elapsedRealtime()
+        val runMs = banked + (if (phase == "run") now - runStart else 0L)
+        val endAt: Long? = when {
+            phase == "lead" -> TimerLive.wallAt(leadStart + lead * 1000L)
+            phase != "run" -> null
+            plan.kind == "STOPWATCH" -> null
+            plan.kind == "COUNTDOWN" -> System.currentTimeMillis() + ((plan.totalSec ?: 0) * 1000L - runMs)
+            else -> System.currentTimeMillis() + (plan.segments.take(a.index + 1).sumOf { it.sec } * 1000L - runMs)
+        }
+        TimerLive.publish(
+            context,
+            LiveTimer(
+                title = workout.name,
+                status = word,
+                clock = if (lead0) leadLeft.toString() else clockText(a.clock),
+                endAt = endAt,
+                startedAt = if (phase == "run" && plan.kind == "STOPWATCH") System.currentTimeMillis() - runMs else null,
+                running = phase == "run" || phase == "lead",
+            ),
+        )
+    }
 
     LaunchedEffect(phase) {
         var lastSecond = elapsed
@@ -185,6 +224,7 @@ internal fun ConditioningTimer(
                         banked = 0L
                         leadLeft = 0
                         phase = "run"
+                        publishNow()
                     } else {
                         if (left <= 3) cues.tick()
                         leadLeft = left
@@ -194,8 +234,10 @@ internal fun ConditioningTimer(
                 val sec = nowRun()
                 if (sec != lastSecond) {
                     for (s in (lastSecond + 1)..sec) cuesAt(plan, s).forEach { cue(it, s) }
+                    val partChanged = timerAt(plan, sec).index != timerAt(plan, lastSecond).index
                     lastSecond = sec
                     elapsed = sec
+                    if (partChanged) publishNow()
                     val total = plan.totalSec
                     if (total != null && sec >= total) finish(total)
                 }
@@ -269,34 +311,7 @@ internal fun ConditioningTimer(
     }
     val clock = if (leading) leadLeft.toString() else clockText(at.clock)
 
-    // Outside the app (v0.438): the notification and floating window show the
-    // timer; published when its part changes, as the notification ticks itself.
-    LaunchedEffect(phase, at.index, leading) {
-        if (phase == "idle" || phase == "done") {
-            TimerLive.clear(context)
-            return@LaunchedEffect
-        }
-        val now = SystemClock.elapsedRealtime()
-        val runMs = banked + (if (phase == "run") now - runStart else 0L)
-        val endAt: Long? = when {
-            phase == "lead" -> TimerLive.wallAt(leadStart + lead * 1000L)
-            phase != "run" -> null
-            plan.kind == "STOPWATCH" -> null
-            plan.kind == "COUNTDOWN" -> System.currentTimeMillis() + ((plan.totalSec ?: 0) * 1000L - runMs)
-            else -> System.currentTimeMillis() + (plan.segments.take(at.index + 1).sumOf { it.sec } * 1000L - runMs)
-        }
-        TimerLive.publish(
-            context,
-            LiveTimer(
-                title = workout.name,
-                status = status,
-                clock = clock,
-                endAt = endAt,
-                startedAt = if (phase == "run" && plan.kind == "STOPWATCH") System.currentTimeMillis() - runMs else null,
-                running = phase == "run" || phase == "lead",
-            ),
-        )
-    }
+    LaunchedEffect(phase, at.index, leading) { publishNow() }
     DisposableEffect(Unit) { onDispose { TimerLive.clear(context) } }
 
     // What the face shows: how much of this part is left, the bar of work

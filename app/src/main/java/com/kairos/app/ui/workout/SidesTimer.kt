@@ -54,6 +54,10 @@ import kotlinx.coroutines.delay
  * get-ready before the first side, 3-2-1 into each side, the floating timer.
  * 0.605.3: also every timed hold on a Core or Isometric day (`sides` false),
  * so each set gets the get-ready and the time to switch.
+ * 0.634: one set per run — a single hold, or a side-at-a-time pair (Left,
+ * switch, Right) — then it ends and fills that set; sets never run on.
+ * The notification and floating window are told at each change from here,
+ * not from the screen, so they follow along while the app is in the background.
  */
 @Composable
 internal fun SidesTimer(
@@ -65,6 +69,8 @@ internal fun SidesTimer(
      *  a wall sit). Same get-ready and time to switch between sets; the sets
      *  are numbered instead of Left/Right. */
     sides: Boolean = true,
+    /** The set being timed (0.634): "Set 2" on the face. */
+    setNo: Int? = null,
 ) {
     val context = LocalContext.current
     val settings = rememberTimerSettings()
@@ -80,9 +86,35 @@ internal fun SidesTimer(
     var shown by remember { mutableIntStateOf(0) }
 
     fun secs(): Int = ((SystemClock.elapsedRealtime() - start) / 1000).toInt()
+    val sideName = { i: Int -> if (!sides) "Set ${i + 1}" else if ((i % 2 == 0) == !settings.rightFirst) "Left" else "Right" }
+    // Outside the app: told at each change, from here (0.634).
+    fun publish() {
+        if (phase == "idle" || phase == "done") {
+            TimerLive.clear(context)
+            return
+        }
+        val wait = if (phase == "lead") lead else gap
+        val word = when (phase) {
+            "lead" -> "Get ready"
+            "gap" -> if (sides) "Switch to ${sideName(count)}" else "Next: ${sideName(count)}"
+            else -> if (sets > 1) sideName(count) else "Hold"
+        }
+        TimerLive.publish(
+            context,
+            LiveTimer(
+                title = name,
+                status = word,
+                clock = clockText(if (phase == "run") secs() else wait - secs()),
+                endAt = if (phase == "run") null else TimerLive.wallAt(start + wait * 1000L),
+                startedAt = if (phase == "run") System.currentTimeMillis() - (SystemClock.elapsedRealtime() - start) else null,
+                running = true,
+            ),
+        )
+    }
     fun finish() {
         phase = "done"
         cues.finish()
+        publish()
         onDone(times.toList())
     }
     fun go() {
@@ -90,6 +122,7 @@ internal fun SidesTimer(
         start = SystemClock.elapsedRealtime()
         shown = 0
         phase = "run"
+        publish()
     }
 
     LaunchedEffect(phase) {
@@ -120,27 +153,9 @@ internal fun SidesTimer(
         "lead" -> "Get ready"
         "gap" -> if (sides) "Switch to ${side(count)}" else "Next: ${side(count)}"
         "done" -> "Done"
-        else -> side(count)
+        else -> if (!sides && sets == 1) "Hold" else side(count)
     }
 
-    LaunchedEffect(phase, count) {
-        if (phase == "idle" || phase == "done") {
-            TimerLive.clear(context)
-            return@LaunchedEffect
-        }
-        val wait = if (phase == "lead") lead else gap
-        TimerLive.publish(
-            context,
-            LiveTimer(
-                title = name,
-                status = status,
-                clock = clockText(if (phase == "run") secs() else wait - secs()),
-                endAt = if (phase == "run") null else TimerLive.wallAt(start + wait * 1000L),
-                startedAt = if (phase == "run") System.currentTimeMillis() - (SystemClock.elapsedRealtime() - start) else null,
-                running = true,
-            ),
-        )
-    }
     DisposableEffect(Unit) { onDispose { TimerLive.clear(context) } }
 
     val buttons = when (phase) {
@@ -150,13 +165,21 @@ internal fun SidesTimer(
                     start = SystemClock.elapsedRealtime()
                     shown = lead
                     phase = "lead"
+                    publish()
                 } else {
                     go()
                 }
             }),
         )
         "done" -> listOf(TimerButton(label = "Close", filled = true, onClick = onClose))
-        else -> listOf(
+        // One hold (0.634): one button ends it.
+        else -> if (sets == 1) listOf(
+            TimerButton(label = "Done", filled = true, enabled = phase == "run", weight = 1.4f, onClick = {
+                times.add(maxOf(1, secs()))
+                count = times.size
+                finish()
+            }),
+        ) else listOf(
             TimerButton(label = "Done", onClick = {
                 if (phase == "run") times.add(maxOf(1, secs()))
                 count = times.size
@@ -177,6 +200,7 @@ internal fun SidesTimer(
                         start = SystemClock.elapsedRealtime()
                         shown = gap
                         phase = "gap"
+                        publish()
                     }
                 },
             ),
@@ -186,7 +210,10 @@ internal fun SidesTimer(
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         TimerFace(
             family = false,
-            caption = "Set ${minOf(n, sets)} of $sets",
+            caption = when {
+                setNo != null -> "Set $setNo"
+                else -> "Set ${minOf(n, sets)} of $sets"
+            },
             heading = name,
             clock = clockText(shown),
             state = when (phase) {
@@ -202,7 +229,7 @@ internal fun SidesTimer(
                 else -> null
             },
             bar = if (sets > 1) (if (phase == "done") sets else count) to sets else null,
-            now = if (phase == "run" || phase == "gap" || phase == "lead") label(count) else null,
+            now = if (sets > 1 && (phase == "run" || phase == "gap" || phase == "lead")) label(count) else null,
             next = if ((phase == "run" || phase == "gap" || phase == "lead") && n < sets) label(count + 1) else null,
             buttons = buttons,
             onBack = onClose,

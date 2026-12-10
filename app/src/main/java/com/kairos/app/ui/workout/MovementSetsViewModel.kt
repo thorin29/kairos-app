@@ -138,7 +138,12 @@ class MovementSetsViewModel(
             _ui.update {
                 it.copy(
                     loading = false,
-                    rows = withDraft(rowsFrom(today, last, log.target?.sets ?: emptyList())),
+                    rows = withDraft(rowsFrom(today, last, log.target?.sets ?: emptyList())).let { rows ->
+                        // A weighted hold (0.634): the weight fills in like the
+                        // time — last time's for that set, else its newest weight.
+                        val w = log.holdWeight ?: last.lastOrNull { s -> s.weight != null }?.weight
+                        if (log.holdUnit == null || w == null) rows else rows.map { r -> if (r.hintW == null) r.copy(hintW = w) else r }
+                    },
                     targetScheme = log.target?.scheme ?: "",
                     suggestion = log.suggestion?.takeIf { s -> s.key !in answeredKeys() },
                     recentTop = log.recentTop,
@@ -434,8 +439,33 @@ class MovementSetsViewModel(
     fun onReps(key: Int, v: String) = edit(key) { it.copy(r = clean(v, false), saved = false) }
     fun onSeconds(key: Int, v: String) = edit(key) { it.copy(s = clean(v, false), saved = false) }
 
+    /** The rows one timer run covers (0.634): this set, or for a side-at-a-time
+     *  movement its pair (Left and Right). */
+    fun timerKeys(key: Int): List<Int> {
+        val rows = _ui.value.rows
+        val i = rows.indexOfFirst { it.key == key }
+        if (i < 0) return emptyList()
+        if (!_ui.value.sides) return listOf(key)
+        return rows.drop(i - i % 2).take(2).map { it.key }
+    }
+
+    /** The next open timed set's rows (0.634), for the Timer button. */
+    fun nextTimerKeys(): List<Int> =
+        _ui.value.rows.firstOrNull { !it.saved && it.s.isBlank() }?.let { timerKeys(it.key) } ?: emptyList()
+
     /** Timed sets still open (blank, not ticked). */
     fun openTimed(): Int = _ui.value.rows.count { !it.saved && it.s.isBlank() }
+
+    /** One set's timer (0.634): its times into those sets (a side-at-a-time
+     *  movement's pair), in order. */
+    fun fillSecondsFor(keys: List<Int>, values: List<Int>) {
+        _ui.update { u ->
+            u.copy(rows = u.rows.map { r ->
+                val i = keys.indexOf(r.key)
+                if (i in values.indices) r.copy(s = values[i].toString(), saved = false) else r
+            })
+        }
+    }
 
     /** A timer's times into the open timed sets, in order (v0.449). */
     fun fillSeconds(values: List<Int>) {
@@ -668,9 +698,13 @@ class MovementSetsViewModel(
         fun fmt(d: Double): String =
             if (d % 1.0 == 0.0) d.toLong().toString() else ((d * 10).toLong() / 10.0).toString()
         /** "185 × 5", "12 reps", "45 s" — the web's lastText. */
-        fun fmtSet(s: MovementSetDto, metric: String): String = when (metric) {
+        fun fmtSet(s: MovementSetDto, metric: String, unit: String? = null): String = when (metric) {
             "WEIGHT" -> (s.weight?.let { fmt(it) } ?: "\u2014") + (s.reps?.let { " \u00d7 $it" } ?: "")
-            "DURATION" -> s.seconds?.let { "$it s" } ?: "\u2014"
+            // A weighted hold (0.634): "40 lb · 45 s".
+            "DURATION" -> listOfNotNull(
+                s.weight?.takeIf { it > 0 }?.let { fmt(it) + (unit?.let { u -> " $u" } ?: "") },
+                s.seconds?.let { "$it s" } ?: "\u2014",
+            ).joinToString(" \u00b7 ")
             else -> s.reps?.let { "$it reps" } ?: "\u2014"
         }
     }

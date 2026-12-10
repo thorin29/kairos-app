@@ -309,7 +309,21 @@ internal fun timerDigits(pal: TimerPalette): TimerDigits {
  *  word of status under it. A floating window can't be see-through (Android
  *  draws it as a solid tile), so it's kept to the digits on black (v0.440). */
 @Composable
-internal fun PipTimer(clock: String, status: String, color: Color, pal: TimerPalette, digits: TimerDigits) {
+internal fun PipTimer(
+    clock: String,
+    status: String,
+    color: Color,
+    pal: TimerPalette,
+    digits: TimerDigits,
+    /** Get ready / switch sides and rest show in their own color (0.634),
+     *  whatever number color is picked; the window has no ring or word color. */
+    state: TimerState = TimerState.WORK,
+) {
+    val phaseColor = when (state) {
+        TimerState.READY -> Color(0xFFF59E0B)
+        TimerState.REST -> Color(0xFFEF4444)
+        else -> null
+    }
     androidx.compose.foundation.layout.BoxWithConstraints(
         // Black rather than the timer's colour: the least there is behind the
         // digits, since the window itself can't be see-through.
@@ -323,7 +337,7 @@ internal fun PipTimer(clock: String, status: String, color: Color, pal: TimerPal
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 clock,
-                color = digits.color ?: color,
+                color = phaseColor ?: digits.color ?: color,
                 fontFamily = digits.font,
                 fontSize = minOf(byWidth, byHeight).coerceAtLeast(12f).sp,
                 fontWeight = FontWeight.Bold,
@@ -331,7 +345,7 @@ internal fun PipTimer(clock: String, status: String, color: Color, pal: TimerPal
                 maxLines = 1,
             )
             if (status.isNotBlank() && tall) {
-                Text(status, color = Color(0xFFB0B8C0), fontSize = 12.sp)
+                Text(status, color = phaseColor ?: Color(0xFFB0B8C0), fontSize = 12.sp)
             }
         }
     }

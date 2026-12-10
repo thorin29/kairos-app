@@ -1,4 +1,12 @@
 # Changelog
+## 0.634.0
+
+- Timed sets each have their own timer where × was (a long press still removes the set). One run is one set: a get-ready, the hold, then it ends and fills that set's time to tick. It never runs on into the next set. The Timer button at the bottom times the next open set the same way.
+- A side-at-a-time hold (an overhead kettlebell hold, a side plank) shows each set's two sides joined as one card with one timer: get ready, first side, switch, second side, done.
+- Weighted holds: "Last time 40 lb · 45 s", and the weight fills in like the time (last time's, else your newest weight for it). Needs server 0.864.
+- Get ready and switch sides show in their own color on the floating window, and in the ring's numbers, instead of the number color you picked.
+- In the background, the notification follows each get-ready, switch and part change (Core, Isometric, warm-up and Conditioning timers), and clears when a timer finishes.
+
 ## 0.633.0
 
 - Action items → Shopping: each store row taps through (chevron on the right) and opens Shopping at that store's list. "List" and "Open list" buttons are gone; Go shopping stays.

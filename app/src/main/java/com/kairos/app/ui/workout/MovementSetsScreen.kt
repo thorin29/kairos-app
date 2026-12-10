@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,7 +143,8 @@ fun MovementSetsScreen(
         }
     }
     // A timed movement's timer (v0.427): its time fills the set.
-    var timing by remember { mutableStateOf(false) }
+    // The rows one timer run fills (0.634): one set, or a pair of sides.
+    var timing by remember { mutableStateOf<List<Int>?>(null) }
 
     LaunchedEffect(ui.done) { if (ui.done) onDone() }
     LaunchedEffect(usedWeight) {
@@ -248,7 +250,7 @@ fun MovementSetsScreen(
                             ) {
                                 if (timed) {
                                     vm.openToolFor(null)
-                                    timing = true
+                                    timing = vm.nextTimerKeys().takeIf { it.isNotEmpty() }
                                 } else {
                                     vm.openToolFor(null)
                                     onOpenCalculator("Use for set ${vm.nextUnsavedIndex()}", 0.0, if (ez) "ez" else "")
@@ -355,8 +357,13 @@ fun MovementSetsScreen(
                     val grouped = ui.rows.any { it.warmup || it.supplemental }
                     val supp = ui.rows.filter { it.supplemental }
                     val suppLabel = if (supp.isNotEmpty()) "${supp.size} \u00d7 ${supp.first().hintR ?: ""}" else ""
-                    ui.rows.forEachIndexed { i, r ->
+                    // A side-at-a-time movement's two sides are one set (0.634).
+                    val paired = ui.sides && !grouped
+                    @Composable
+                    fun setRow(i: Int) {
+                        val r = ui.rows[i]
                         val grp = groupOf(r)
+                        val second = paired && i % 2 == 1
                         if (grouped && (i == 0 || groupOf(ui.rows[i - 1]) != grp)) {
                             Text(
                                 when (grp) {
@@ -371,7 +378,7 @@ fun MovementSetsScreen(
                             )
                         }
                         SetCard(
-                            index = if (grouped) ui.rows.take(i).count { groupOf(it) == grp } + 1 else i + 1,
+                            index = if (grouped) ui.rows.take(i).count { groupOf(it) == grp } + 1 else if (paired) i / 2 + 1 else i + 1,
                             row = r,
                             vm = vm,
                             metric = metric,
@@ -381,7 +388,7 @@ fun MovementSetsScreen(
                                 sub = when {
                                     r.added -> "Added today"
                                     ui.lastSets.getOrNull(i) != null ->
-                                        "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric)
+                                        "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric, unit = ui.holdUnit)
                                     else -> ""
                                 },
                             ),
@@ -395,7 +402,20 @@ fun MovementSetsScreen(
                             },
                             repsUnit = ui.repsUnit,
                             holdUnit = ui.holdUnit,
+                            onTimer = if (metric == "DURATION" && !preview && !second) ({ timing = vm.timerKeys(r.key) }) else null,
+                            pairSecond = second,
+                            shape = pairShape(sides = paired, i = i, size = ui.rows.size),
                         )
+                    }
+                    if (paired) {
+                        for (a in ui.rows.indices step 2) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                setRow(a)
+                                if (a + 1 < ui.rows.size) setRow(a + 1)
+                            }
+                        }
+                    } else {
+                        ui.rows.indices.forEach { i -> setRow(i) }
                     }
 
                     if (!ui.skipped) {
@@ -454,18 +474,19 @@ fun MovementSetsScreen(
             onDismiss = { showInfo = false },
         )
     }
-    if (timing) {
-        // Set after set with a get-ready and the time to switch (0.605.3), as
-        // on a Core day; the times fill the open sets in order.
+    timing?.let { keys ->
+        // One set (0.634): a get-ready, the hold (each side, with the time to
+        // switch), then it ends and its time fills that set to tick.
         SidesTimer(
             name = if (swapped) ui.doingName ?: name else name,
-            sets = maxOf(1, vm.openTimed()),
+            sets = keys.size,
             onDone = { list ->
-                timing = false
-                vm.fillSeconds(list)
+                timing = null
+                vm.fillSecondsFor(keys, list)
             },
-            onClose = { timing = false },
+            onClose = { timing = null },
             sides = ui.sides,
+            setNo = ui.rows.indexOfFirst { it.key == keys.first() }.let { if (ui.sides) it / 2 + 1 else it + 1 },
         )
     }
 }
@@ -492,9 +513,15 @@ private fun SetCard(
     repsUnit: String? = null,
     /** A timed hold with a weight in hand (v0.487.1): a weight beside the time. */
     holdUnit: String? = null,
+    /** A timed set (0.634): its own timer where × was; a long press still removes it. */
+    onTimer: (() -> Unit)? = null,
+    /** The second side of a pair (0.634): the pair's timer is on the first row. */
+    pairSecond: Boolean = false,
+    shape: androidx.compose.ui.graphics.Shape = CardDefaults.outlinedShape,
 ) {
     OutlinedCard(
         Modifier.fillMaxWidth(),
+        shape = shape,
         colors = CardDefaults.outlinedCardColors(
             containerColor = if (row.saved) MaterialTheme.colorScheme.primary.copy(alpha = 0.05f)
             else MaterialTheme.colorScheme.surface,
@@ -510,7 +537,7 @@ private fun SetCard(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Column(Modifier.width(if (row.pct != null) 34.dp else 22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("$index", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                    Text(if (pairSecond) "" else "$index", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                     row.pct?.let { p ->
                         Text(
                             "${kotlin.math.round(p * 100).toInt()}%",
@@ -601,7 +628,31 @@ private fun SetCard(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                Box(
+                if (onTimer != null || pairSecond) {
+                    Box(
+                        Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .then(
+                                if (onTimer == null) Modifier
+                                else Modifier.combinedClickable(
+                                    enabled = enabled,
+                                    onClick = onTimer,
+                                    onLongClick = { vm.askRemove(row.key) },
+                                ),
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (onTimer != null) {
+                            Icon(
+                                KairosIcons.Timer,
+                                contentDescription = "Timer for set $index",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                } else Box(
                     Modifier
                         .size(36.dp)
                         .clip(CircleShape)
@@ -1234,9 +1285,9 @@ fun CoreWorkoutScreen(
         }
     }
     var finishing by remember { mutableStateOf(false) }
-    // The movement the timer is timing: the next with open timed sets, and
-    // only that one (v0.449). A side-at-a-time movement gets Switch.
-    var timing by remember { mutableStateOf<Int?>(null) }
+    // One set at a time (0.634): the movement and the rows its timer fills —
+    // one set, or a side-at-a-time movement's pair. It never runs on.
+    var timing by remember { mutableStateOf<Pair<Int, List<Int>>?>(null) }
     val allDone = states.all { it.done }
     val allSkipped = states.isNotEmpty() && states.all { it.skipped }
     val timed = moves.any { it.metric == "DURATION" }
@@ -1324,7 +1375,7 @@ fun CoreWorkoutScreen(
                         ) {
                             timing = moves.indices.firstOrNull { j ->
                                 moves[j].metric == "DURATION" && !states[j].skipped && vms[j].openTimed() > 0
-                            }
+                            }?.let { j -> j to vms[j].nextTimerKeys() }
                         }
                         WorkoutActionTile(
                             icon = KairosIcons.Check,
@@ -1380,6 +1431,7 @@ fun CoreWorkoutScreen(
                         calcFor = i
                         onOpenCalculator(label, w, bar)
                     },
+                    onTimer = { keys -> if (keys.isNotEmpty()) timing = i to keys },
                 )
             }
             if (!allSkipped && !preview) {
@@ -1398,19 +1450,20 @@ fun CoreWorkoutScreen(
             }
         }
     }
-    timing?.let { i ->
+    timing?.let { (i, keys) ->
         val shownName = states[i].doingName ?: moves[i].name
-        // Every timed hold runs set after set with a get-ready and the time to
-        // switch (0.605.3); a side-at-a-time one says Left/Right.
+        // A get-ready, then the set; a side-at-a-time one switches sides and
+        // ends after the second (0.634). Its time fills that set to tick.
         SidesTimer(
             name = shownName,
-            sets = maxOf(1, vms[i].openTimed()),
+            sets = keys.size,
             onDone = { list ->
                 timing = null
-                vms[i].fillSeconds(list)
+                vms[i].fillSecondsFor(keys, list)
             },
             onClose = { timing = null },
             sides = states[i].sides,
+            setNo = states[i].rows.indexOfFirst { it.key == keys.first() }.let { if (states[i].sides) it / 2 + 1 else it + 1 },
         )
     }
 }
@@ -1429,6 +1482,8 @@ private fun CoreMoveSection(
     first: Boolean,
     preview: Boolean = false,
     onPlates: (String, Double, String) -> Unit = { _, _, _ -> },
+    /** A timed set's own timer (0.634): the rows it fills. */
+    onTimer: (List<Int>) -> Unit = {},
 ) {
     val ui by vm.ui.collectAsState()
     val sideSettings = rememberTimerSettings()
@@ -1467,9 +1522,12 @@ private fun CoreMoveSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         else -> {
-            ui.rows.forEachIndexed { i, r ->
+            @Composable
+            fun card(i: Int) {
+                val r = ui.rows[i]
+                val second = ui.sides && i % 2 == 1
                 SetCard(
-                    index = i + 1,
+                    index = if (ui.sides) i / 2 + 1 else i + 1,
                     row = r,
                     vm = vm,
                     metric = metric,
@@ -1479,7 +1537,7 @@ private fun CoreMoveSection(
                         sub = when {
                             r.added -> "Added today"
                             ui.lastSets.getOrNull(i) != null ->
-                                "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric)
+                                "Last time " + MovementSetsViewModel.fmtSet(ui.lastSets[i], metric, unit = ui.holdUnit)
                             else -> ""
                         },
                     ),
@@ -1493,7 +1551,22 @@ private fun CoreMoveSection(
                     },
                     repsUnit = ui.repsUnit,
                     holdUnit = ui.holdUnit,
+                    onTimer = if (metric == "DURATION" && !preview && !second) ({ onTimer(vm.timerKeys(r.key)) }) else null,
+                    pairSecond = second,
+                    shape = pairShape(sides = ui.sides, i = i, size = ui.rows.size),
                 )
+            }
+            // A side-at-a-time movement's two sides are one set (0.634): one
+            // card each, joined, with one timer for both.
+            if (ui.sides) {
+                for (a in ui.rows.indices step 2) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        card(a)
+                        if (a + 1 < ui.rows.size) card(a + 1)
+                    }
+                }
+            } else {
+                ui.rows.indices.forEach { i -> card(i) }
             }
             if (!preview) PillButton(label = "Add set", icon = true) { vm.addSet() }
         }
@@ -1530,6 +1603,19 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.swallowP
  */
 private fun sideOf(i: Int, rightFirst: Boolean): String =
     if ((i % 2 == 0) != rightFirst) "Left side" else "Right side"
+
+/** A pair's joined corners (0.634): rounded on the outside, tight between. */
+@Composable
+private fun pairShape(sides: Boolean, i: Int, size: Int): androidx.compose.ui.graphics.Shape {
+    if (!sides) return CardDefaults.outlinedShape
+    val big = 12.dp
+    val small = 3.dp
+    return when {
+        i % 2 == 0 && i + 1 < size -> RoundedCornerShape(topStart = big, topEnd = big, bottomStart = small, bottomEnd = small)
+        i % 2 == 1 -> RoundedCornerShape(topStart = small, topEnd = small, bottomStart = big, bottomEnd = big)
+        else -> CardDefaults.outlinedShape
+    }
+}
 
 private fun withSide(side: String?, sub: String): String =
     listOfNotNull(side, sub.takeIf { it.isNotBlank() }).joinToString(" \u00b7 ")

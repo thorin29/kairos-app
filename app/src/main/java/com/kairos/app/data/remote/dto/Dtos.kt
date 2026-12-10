@@ -1070,6 +1070,8 @@ data class MovementLogDto(
     val sides: Boolean = false,
     /** Loaded on a bar (server 0.791+): "barbell" or "ez"; null otherwise. */
     val bar: String? = null,
+    /** A weighted hold's newest weight on any earlier day (server 0.864+). */
+    val holdWeight: Double? = null,
 )
 
 /** A suggestion: what, why, and the choices. Never applied on its own. */

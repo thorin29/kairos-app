@@ -147,6 +147,7 @@ internal fun WarmupTimer(
         phase = "done"
         elapsed = total
         cues.finish()
+        TimerLive.clear(context)
         onFinished(intervals.map { it.step }.distinct())
     }
     // A second's cues: high into work, low into a pause, a tick for each of
@@ -162,13 +163,50 @@ internal fun WarmupTimer(
         }
     }
 
+    // Outside the app (v0.438): the notification and floating window show the
+    // step. Told from here at each step change (0.634), not from the screen,
+    // which stops redrawing while the app is in the background.
+    fun publishAt(sec: Int) {
+        if (phase == "idle" || phase == "done" || intervals.isEmpty()) {
+            TimerLive.clear(context)
+            return
+        }
+        val a = warmupAt(schedule = schedule, elapsed = sec)
+        if (a.done) return
+        val sg = schedule[a.segment]
+        val iv = intervals[sg.interval]
+        val rdy = sg.kind == "READY"
+        val sw = rdy && sg.interval > 0 && intervals[sg.interval - 1].step == iv.step
+        val word = when {
+            phase == "paused" -> "Paused"
+            sw -> "Switch sides"
+            rdy -> "Get ready"
+            else -> "Work"
+        }
+        val segEnd = schedule.take(a.segment + 1).sumOf { it.seconds } * 1000L
+        val runMs = banked + (if (phase == "run") SystemClock.elapsedRealtime() - runStart else 0L)
+        TimerLive.publish(
+            context,
+            LiveTimer(
+                title = iv.name,
+                status = word,
+                next = intervals.getOrNull(sg.interval + 1)?.name,
+                clock = clockText(a.left),
+                endAt = if (phase == "run") System.currentTimeMillis() + (segEnd - runMs) else null,
+                running = phase == "run",
+            ),
+        )
+    }
+
     LaunchedEffect(phase, schedule) {
         if (phase != "run") return@LaunchedEffect
         while (phase == "run") {
             val sec = ((banked + (SystemClock.elapsedRealtime() - runStart)) / 1000).toInt()
             if (sec != elapsed) {
                 for (x in (elapsed + 1)..sec) cuesFor(x)
+                val stepChanged = warmupAt(schedule = schedule, elapsed = sec).segment != warmupAt(schedule = schedule, elapsed = elapsed).segment
                 elapsed = sec
+                if (stepChanged && sec < total) publishAt(sec)
                 if (sec >= total) {
                     finish()
                     break
@@ -239,27 +277,8 @@ internal fun WarmupTimer(
         else -> intervals.getOrNull(seg.interval + 1)
     }
 
-    // Outside the app (v0.438): the notification and floating window show the
-    // step; published when it changes, as the notification's clock ticks itself.
-    LaunchedEffect(phase, at.segment, rightFirst) {
-        if (phase == "idle" || phase == "done") {
-            TimerLive.clear(context)
-            return@LaunchedEffect
-        }
-        val segEnd = schedule.take(at.segment + 1).sumOf { it.seconds } * 1000L
-        val runMs = banked + (if (phase == "run") SystemClock.elapsedRealtime() - runStart else 0L)
-        TimerLive.publish(
-            context,
-            LiveTimer(
-                title = current.name,
-                status = status,
-                next = nextIv?.name,
-                clock = clockText(at.left),
-                endAt = if (phase == "run") System.currentTimeMillis() + (segEnd - runMs) else null,
-                running = phase == "run",
-            ),
-        )
-    }
+    // Pause, resume and skip, while the screen is showing.
+    LaunchedEffect(phase, at.segment, rightFirst) { publishAt(elapsed) }
     DisposableEffect(Unit) { onDispose { TimerLive.clear(context) } }
 
     val state = when {
