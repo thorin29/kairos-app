@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — 0.635.1
+
+- 0.635.0 failed to build: `finishers` in ProgramSetup was
+  `mutableStateOf(if … emptyMap() …)`, inferred as Any?. Typed as
+  `Map<Int, String>`. Lesson: give `mutableStateOf` an explicit type when
+  its value is an if/else whose branches include an untyped `emptyMap()`.
+- Owner removed the week-1 training-max check (not Wendler: the training
+  max only moves between cycles; a light one is intended). The "tm:" reload
+  went with it.
+
 ## 2026-12 — Weights step for a new program (0.635)
 
 - `ProgramSetup` swaps "Maxes" for "Weights" when it's a new program

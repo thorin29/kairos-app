@@ -224,8 +224,6 @@ class MovementSetsViewModel(
                     com.kairos.app.data.remote.dto.SuggestionAnswerRequest(date = date, key = s.key, slot = slotId, answer = answer),
                 )
             }
-            // A new training max (0.635): reload so the sets follow it.
-            if (answer.startsWith("tm:")) load()
         }
     }
 

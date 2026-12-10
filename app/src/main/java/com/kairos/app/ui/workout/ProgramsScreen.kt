@@ -1525,11 +1525,11 @@ private fun ProgramSetup(
     // Finishers after the lifts (v0.548), by weekday; the running program's own when changing it.
     // A new program starts from the plan's finishers (0.635), moved to its days.
     var finishers by remember(program.key) {
-        mutableStateOf(
+        mutableStateOf<Map<Int, String>>(
             if (initial != null) {
                 initial.finishers.mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap()
             } else if (alongside) {
-                emptyMap()
+                emptyMap<Int, String>()
             } else {
                 carryFinishers(
                     current = current.finishers.mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap(),

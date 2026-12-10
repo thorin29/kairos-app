@@ -1,4 +1,9 @@
 # Changelog
+## 0.635.1
+
+- Build fix: the setup's finishers had no declared type.
+- The training-max check after week 1 is gone (not part of 5/3/1).
+
 ## 0.635.0
 
 - Starting a new program: a Weights step (in place of Maxes) shows every lift's week-1 sets and weights, where each number comes from, and how it moves on. Change a training max or starting weight and the sets follow. Needs server 0.866.
