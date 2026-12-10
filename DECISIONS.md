@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Calculator from the household's plates (0.636)
+
+- `WeightCalculatorScreen` loads `GET workouts/plates` once: bars become the
+  household's ("45", "15", "EZ", or the bar's name when two read the same),
+  plates only those owned (`ownedPlates`, no fractional), each limited to its
+  pairs; `platesForStock` loads a set's weight from them (bounded DP, as the
+  web). Iron 45/35/25, a 15 bumper and 1.25 change plate were added to the
+  drawings. No stock: as before.
+
 ## 2026-12 — 0.635.1
 
 - 0.635.0 failed to build: `finishers` in ProgramSetup was

@@ -89,6 +89,29 @@ fun WeightCalculatorScreen(
     var loaded by remember {
         mutableStateOf(if (startTotal > 0) platesFor(startTotal, firstBar.weight) else listOf<String>())
     } // plate ids, one entry = one pair
+    // The household's bars and plates (0.636, server 0.867); none entered: any plate.
+    var bars by remember { mutableStateOf(BARS) }
+    var owned by remember { mutableStateOf<List<OwnedPlate>?>(null) }
+    val session = com.kairos.app.ui.common.rememberContainer().sessionRepository
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val stock = runCatching { session.calculatorStock() }.getOrNull() ?: return@LaunchedEffect
+        val short = { b: com.kairos.app.data.remote.dto.BarStockDto -> if (b.ez) "EZ" else fmtWeight(b.weight) }
+        val mine = stock.bars.map { b ->
+            BarOption(
+                weight = b.weight,
+                label = if (stock.bars.count { short(it) == short(b) } > 1) b.label else short(b),
+                type = if (b.ez) "ez" else "straight",
+            )
+        }
+        val own = ownedPlates(stock = stock.plates)
+        val first = mine.firstOrNull { startBar.isNotBlank() && it.type == startBar } ?: mine.firstOrNull() ?: firstBar
+        if (mine.isNotEmpty()) bars = mine
+        owned = own
+        bar = first
+        if (startTotal > 0) loaded = platesForStock(total = startTotal, barWeight = first.weight, owned = own)
+    }
+    fun left(id: String): Int =
+        owned?.let { o -> (o.firstOrNull { it.id == id }?.pairs ?: 0) - loaded.count { it == id } } ?: Int.MAX_VALUE
 
     val total = bar.weight + loaded.sumOf { (PLATE_BY_ID[it]?.weight ?: 0.0) * 2 }
     val perSide = loaded.mapNotNull { PLATE_BY_ID[it] }
@@ -144,7 +167,7 @@ fun WeightCalculatorScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Bar", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(Modifier.padding(start = 8.dp).weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BARS.forEach { b ->
+                    bars.forEach { b ->
                         val on = b.label == bar.label
                         Text(
                             b.label,
@@ -160,7 +183,7 @@ fun WeightCalculatorScreen(
                                 )
                                 .clickable {
                                     bar = b
-                                    if (startTotal > 0) loaded = platesFor(startTotal, b.weight)
+                                    if (startTotal > 0) loaded = platesForStock(total = startTotal, barWeight = b.weight, owned = owned)
                                 }
                                 .padding(horizontal = 12.dp, vertical = 4.dp),
                         )
@@ -199,9 +222,15 @@ fun WeightCalculatorScreen(
             }
 
             // Plate pickers
-            PlateRow("Bumpers", BUMPERS) { loaded = loaded + it }
-            PlateRow("Steel", STEEL) { loaded = loaded + it }
-            PlateRow("Fractional", FRACTIONS) { loaded = loaded + it }
+            // The plates on hand only (0.636), fractional left out; none entered: all.
+            val own = owned
+            if (own != null) {
+                PlateRow("Your plates", own.mapNotNull { PLATE_BY_ID[it.id] }.filter { left(it.id) > 0 }) { loaded = loaded + it }
+            } else {
+                PlateRow("Bumpers", BUMPERS) { loaded = loaded + it }
+                PlateRow("Steel", STEEL) { loaded = loaded + it }
+                PlateRow("Fractional", FRACTIONS) { loaded = loaded + it }
+            }
         }
     }
 }
@@ -220,7 +249,7 @@ private fun PlateRow(title: String, plates: List<Plate>, onAdd: (String) -> Unit
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             plates.forEach { p ->
                 Box(
                     Modifier

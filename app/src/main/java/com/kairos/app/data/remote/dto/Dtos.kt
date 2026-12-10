@@ -4845,3 +4845,19 @@ data class PersonalReadingTodayDto(
 
 @Serializable
 data class PersonalReadingDayDto(val passage: String, val iso: String, val read: Boolean = false)
+
+
+/** The household's bars and plates (server 0.867+), for the calculator. */
+@Serializable
+data class CalculatorStockDto(
+    val bars: List<BarStockDto> = emptyList(),
+    /** Null: no plates entered, any plate goes. */
+    val plates: List<PlateStockDto>? = null,
+)
+
+@Serializable
+data class BarStockDto(val label: String = "", val weight: Double = 45.0, val ez: Boolean = false)
+
+/** "bumper", "steel", "change" or "fractional"; counted in pairs. */
+@Serializable
+data class PlateStockDto(val kind: String = "bumper", val weight: Double = 0.0, val pairs: Int = 0)

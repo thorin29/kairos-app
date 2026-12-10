@@ -1,4 +1,8 @@
 # Changelog
+## 0.636.0
+
+- Weight calculator: your own bars, and only the plates you own (in pairs, no fractional plates). Loading a set's weight picks the closest you can make. Needs server 0.867; with no plates entered it works as before.
+
 ## 0.635.1
 
 - Build fix: the setup's finishers had no declared type.

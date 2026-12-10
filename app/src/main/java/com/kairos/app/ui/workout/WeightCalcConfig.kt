@@ -30,12 +30,18 @@ val BUMPERS = listOf(
     Plate("b45", 45.0, BLUE, false, 450, 78),
     Plate("b35", 35.0, YELLOW, true, 450, 62),
     Plate("b25", 25.0, GREEN, false, 450, 48),
+    Plate(id = "b15", weight = 15.0, color = YELLOW, darkLabel = true, diameterMm = 450, thicknessMm = 34),
     Plate("b10", 10.0, BLACK, false, 450, 26),
 )
 val STEEL = listOf(
+    // Iron plates (0.636): thinner than bumpers, the 35 and 25 smaller across.
+    Plate(id = "i45", weight = 45.0, color = GREY, darkLabel = false, diameterMm = 450, thicknessMm = 38),
+    Plate(id = "i35", weight = 35.0, color = GREY, darkLabel = false, diameterMm = 400, thicknessMm = 34),
+    Plate(id = "i25", weight = 25.0, color = GREY, darkLabel = false, diameterMm = 330, thicknessMm = 30),
     Plate("s10", 10.0, GREY, false, 232, 25),
     Plate("s5", 5.0, GREY, false, 205, 20),
     Plate("s2_5", 2.5, GREY, false, 160, 16),
+    Plate(id = "s1_25", weight = 1.25, color = GREY, darkLabel = false, diameterMm = 140, thicknessMm = 12),
 )
 val FRACTIONS = listOf(
     Plate("f1", 1.0, RED, false, 135, 13),
@@ -74,3 +80,75 @@ fun platesFor(total: Double, barWeight: Double): List<String> {
     }
     return out
 }
+
+
+/*
+ * The household's plates (0.636, server 0.867; the web's plates.ts), counted
+ * in pairs. Fractional plates are for a max test only, never everyday loading.
+ * With none entered, any plate goes (as before).
+ */
+data class OwnedPlate(val id: String, val pairs: Int)
+
+/** The drawing for a plate on hand. */
+fun plateIdFor(kind: String, weight: Double): String? {
+    val w = fmtWeight(weight).replace(".", "_")
+    return when {
+        kind == "bumper" -> "b$w".takeIf { PLATE_BY_ID.containsKey(it) }
+        kind == "fractional" -> FRACTIONS.firstOrNull { it.weight == weight }?.id
+        weight >= 25 -> "i$w".takeIf { PLATE_BY_ID.containsKey(it) }
+        else -> "s$w".takeIf { PLATE_BY_ID.containsKey(it) }
+    }
+}
+
+/** Plates on hand as drawings with pairs, heaviest first; fractional only when asked. */
+fun ownedPlates(stock: List<com.kairos.app.data.remote.dto.PlateStockDto>?, fractions: Boolean = false): List<OwnedPlate>? {
+    if (stock.isNullOrEmpty()) return null
+    val out = linkedMapOf<String, Int>()
+    for (s in stock) {
+        if (s.pairs <= 0 || (s.kind == "fractional" && !fractions)) continue
+        val id = plateIdFor(kind = s.kind, weight = s.weight) ?: continue
+        out[id] = (out[id] ?: 0) + s.pairs
+    }
+    return out.map { (id, n) -> OwnedPlate(id = id, pairs = n) }
+        .sortedByDescending { PLATE_BY_ID[it.id]?.weight ?: 0.0 }
+}
+
+/**
+ * The plates for [total] from what's owned (one id per pair, heaviest first):
+ * the closest load at or under it, fewest plates (the web's platesFromOwned).
+ */
+fun platesFromOwned(total: Double, barWeight: Double, owned: List<OwnedPlate>): List<String> {
+    val target = kotlin.math.floor((total - barWeight) / 2 * 4 + 1e-6).toInt()
+    if (target <= 0) return emptyList()
+    val items = owned.flatMap { o ->
+        val u = Math.round((PLATE_BY_ID[o.id]?.weight ?: 0.0) * 4).toInt()
+        List(o.pairs) { o.id to u }
+    }.filter { it.second > 0 }
+    val inf = 1 shl 20
+    val rows = ArrayList<IntArray>(items.size + 1)
+    rows.add(IntArray(target + 1) { if (it == 0) 0 else inf })
+    for ((_, u0) in items) {
+        val prev = rows.last()
+        val row = prev.copyOf()
+        for (u in u0..target) if (prev[u - u0] + 1 < row[u]) row[u] = prev[u - u0] + 1
+        rows.add(row)
+    }
+    var u = target
+    while (u > 0 && rows.last()[u] >= inf) u--
+    val out = mutableListOf<String>()
+    var k = items.size
+    while (k > 0 && u > 0) {
+        if (rows[k][u] != rows[k - 1][u]) {
+            out.add(items[k - 1].first)
+            u -= items[k - 1].second
+        }
+        k--
+    }
+    return out.sortedWith(
+        compareByDescending<String> { PLATE_BY_ID[it]?.weight ?: 0.0 }.thenByDescending { PLATE_BY_ID[it]?.diameterMm ?: 0 },
+    )
+}
+
+/** The plates for [total]: from what's owned when entered, else any. */
+fun platesForStock(total: Double, barWeight: Double, owned: List<OwnedPlate>?): List<String> =
+    if (owned != null) platesFromOwned(total = total, barWeight = barWeight, owned = owned) else platesFor(total = total, barWeight = barWeight)
