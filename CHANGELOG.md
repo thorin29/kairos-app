@@ -1,4 +1,10 @@
 # Changelog
+## 0.635.0
+
+- Starting a new program: a Weights step (in place of Maxes) shows every lift's week-1 sets and weights, where each number comes from, and how it moves on. Change a training max or starting weight and the sets follow. Needs server 0.866.
+- Finishers on lift days carry over to the new program's days.
+- Accepting a training-max check on a movement reloads its sets.
+
 ## 0.634.0
 
 - Timed sets each have their own timer where × was (a long press still removes the set). One run is one set: a get-ready, the hold, then it ends and fills that set's time to tick. It never runs on into the next set. The Timer button at the bottom times the next open set the same way.

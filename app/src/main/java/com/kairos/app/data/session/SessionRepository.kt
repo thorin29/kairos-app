@@ -711,6 +711,10 @@ class SessionRepository(
     suspend fun loadPrograms(): com.kairos.app.data.remote.dto.ProgramsDto =
         runAuthed { requireService().programs() }
 
+    /** A new program's week 1 for every lift (server 0.866+). */
+    suspend fun previewProgram(body: com.kairos.app.data.remote.dto.ProgramPreviewRequest): com.kairos.app.data.remote.dto.ProgramPreviewDto =
+        runAuthed { requireService().previewProgram(body) }
+
     suspend fun startProgram(body: com.kairos.app.data.remote.dto.StartProgramRequest): WorkoutAckDto =
         runAuthed { requireService().startProgram(body) }
 
@@ -1614,6 +1618,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 740
+        const val CLIENT_BUILD = 741
     }
 }

@@ -1479,11 +1479,14 @@ private fun ProgramSetup(
     presetDays: List<Int>? = null,
 ) {
     var step by remember(program.key) { mutableStateOf(0) }
+    // A new program, not the running one again (0.635): "Weights" in place of
+    // "Maxes", every lift's week 1 worked out from real sets.
+    val newStart = nextMaxes == null || fromVersion
     val steps = when {
         presetDays != null -> SETUP_STEPS.filter { it !in setOf("Days", "Other days", "Cardio", "Finishers") }
         alongside -> SETUP_STEPS.filter { it !in PLAN_WIDE }
         else -> SETUP_STEPS
-    }
+    }.map { if (it == "Maxes" && newStart) "Weights" else it }
     val cur = steps.getOrElse(step) { "" }
     val days = remember(program.key) {
         mutableStateListOf<Int>().apply {
@@ -1520,9 +1523,29 @@ private fun ProgramSetup(
         )
     }
     // Finishers after the lifts (v0.548), by weekday; the running program's own when changing it.
+    // A new program starts from the plan's finishers (0.635), moved to its days.
     var finishers by remember(program.key) {
-        mutableStateOf(initial?.finishers.orEmpty().mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap())
+        mutableStateOf(
+            if (initial != null) {
+                initial.finishers.mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap()
+            } else if (alongside) {
+                emptyMap()
+            } else {
+                carryFinishers(
+                    current = current.finishers.mapNotNull { (k, v) -> k.toIntOrNull()?.let { it to v } }.toMap(),
+                    programDays = presetDays ?: program.defaultDays,
+                )
+            },
+        )
     }
+    // The Weights step (0.635): numbers changed there, and what it showed.
+    val session = rememberContainer().sessionRepository
+    val maxOver = remember(program.key) {
+        mutableStateMapOf<String, Double>().apply { if (fromVersion) putAll(nextMaxes.orEmpty()) }
+    }
+    val startOver = remember(program.key) { mutableStateMapOf<String, Double>() }
+    var preview by remember(program.key) { mutableStateOf<List<com.kairos.app.data.remote.dto.StartDayDto>?>(null) }
+    var previewFailed by remember(program.key) { mutableStateOf(false) }
     val maxText = remember(program.key) { mutableStateMapOf<String, String>() }
     var tmHelp by remember { mutableStateOf(false) }
     if (tmHelp) {
@@ -1578,6 +1601,26 @@ private fun ProgramSetup(
         else bestOf[id]?.let { MovementSetsViewModel.fmt(it) } ?: ""
     fun tmOf(id: String): Double? = maxFor(id).toDoubleOrNull()?.takeIf { it > 0 }?.let {
         if (nextMaxes != null) it else ((it * 0.9) / 5.0).roundToInt() * 5.0
+    }
+
+    // The Weights step's week 1 (0.635), asked again a moment after any change.
+    val previewAsk = com.kairos.app.data.remote.dto.ProgramPreviewRequest(
+        key = program.key,
+        days = days.toList(),
+        picks = picks.mapValues { (k, v) -> if (k in removed) null else v },
+        schemes = schemes.toMap(),
+        added = added.filter { it.poolExerciseId.isNotBlank() }.map {
+            AddedLiftRequest(day = it.day, poolExerciseId = it.poolExerciseId, scheme = it.scheme.ifBlank { null })
+        },
+        maxes = maxOver.toMap(),
+        startWeights = startOver.toMap(),
+    )
+    LaunchedEffect(cur == "Weights", previewAsk) {
+        if (cur != "Weights") return@LaunchedEffect
+        kotlinx.coroutines.delay(300)
+        val got = runCatching { session.previewProgram(previewAsk) }.getOrNull()
+        preview = got?.days
+        previewFailed = got == null
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -1692,6 +1735,12 @@ private fun ProgramSetup(
                     finishers = finishers,
                     onFinisher = { d, v -> finishers = finishers + (d to v) },
                 )
+                "Weights" -> StartWeightsStep(
+                    days = preview,
+                    failed = previewFailed,
+                    maxOver = maxOver,
+                    startOver = startOver,
+                )
                 "Maxes" -> {
                     if (mains.isEmpty()) {
                         Text("No main lifts.", style = MaterialTheme.typography.bodyMedium)
@@ -1765,7 +1814,13 @@ private fun ProgramSetup(
                                 days = days.toList(),
                                 picks = picks.mapValues { (k, v) -> if (k in removed) null else v },
                                 tops = emptyMap(),
-                                maxes = mains.mapNotNull { (id, _) -> tmOf(id)?.let { id to it } }.toMap(),
+                                // A new program (0.635): what the Weights step showed;
+                                // with no preview the server works them out the same way.
+                                maxes = if (newStart) {
+                                    preview?.let { startMaxes(it) } ?: maxOver.toMap()
+                                } else {
+                                    mains.mapNotNull { (id, _) -> tmOf(id)?.let { id to it } }.toMap()
+                                },
                                 schemes = schemes.toMap(),
                                 added = added.filter { it.poolExerciseId.isNotBlank() }.map {
                                     AddedLiftRequest(day = it.day, poolExerciseId = it.poolExerciseId, scheme = it.scheme.ifBlank { null })
@@ -1776,6 +1831,7 @@ private fun ProgramSetup(
                                 conditioningDays = payload.conditioningDays,
                                 other = payload.other,
                                 finishers = if (alongside) null else days.toSet().associate { d -> d.toString() to (finishers[d] ?: "none") },
+                                startWeights = if (newStart) (preview?.let { startWeightsOf(it) }.orEmpty() + startOver) else null,
                             ),
                         )
                     },

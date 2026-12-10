@@ -1300,6 +1300,8 @@ data class CurrentExtrasDto(
     val conditioningDays: List<Int> = emptyList(),
     /** The Core day's weekday, for the block builder (server 0.732+). */
     val coreDay: Int? = null,
+    /** Finishers after the lifts now, weekday → kind (server 0.866+). */
+    val finishers: Map<String, String> = emptyMap(),
 )
 
 @Serializable
@@ -1381,6 +1383,42 @@ data class StartProgramRequest(
     val add: Boolean? = null,
     /** Which running program this changes or replaces (server 0.749+). */
     val programId: String? = null,
+    /** Starting weights from the Weights step, pool id → weight (server 0.866+). */
+    val startWeights: Map<String, Double>? = null,
+)
+
+/** A new program's week 1, before Start (server 0.866+). */
+@Serializable
+data class ProgramPreviewRequest(
+    val key: String,
+    val days: List<Int>,
+    val picks: Map<String, String?>,
+    val schemes: Map<String, String>? = null,
+    val added: List<AddedLiftRequest>? = null,
+    val maxes: Map<String, Double>? = null,
+    val startWeights: Map<String, Double>? = null,
+)
+
+@Serializable
+data class ProgramPreviewDto(val days: List<StartDayDto> = emptyList())
+
+@Serializable
+data class StartDayDto(val day: Int = 0, val weekday: Int = 0, val name: String = "", val lifts: List<StartLiftDto> = emptyList())
+
+@Serializable
+data class StartLiftDto(
+    val key: String = "",
+    val poolExerciseId: String = "",
+    val name: String = "",
+    /** "tm" (a training max), "start" (a starting weight) or "own" (its own sets). */
+    val kind: String = "own",
+    val value: Double? = null,
+    val unit: String = "lb",
+    val sets: List<TargetSetDto> = emptyList(),
+    val from: String? = null,
+    val then: String = "",
+    /** Kept as last time: nothing to send back. */
+    val same: Boolean = false,
 )
 
 @Serializable

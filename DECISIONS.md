@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-12 — Weights step for a new program (0.635)
+
+- `ProgramSetup` swaps "Maxes" for "Weights" when it's a new program
+  (`nextMaxes == null || fromVersion`). `StartWeightsStep` (StartWeights.kt)
+  shows the server's preview (`POST workouts/programs/preview`, asked 300 ms
+  after any change); edits go in `maxOver` / `startOver`. Start sends the
+  preview's numbers (`startMaxes`, `startWeightsOf`) plus edits; with no
+  preview, the server works them out. The next cycle and edits keep Maxes.
+- Finishers start from `current.finishers` via `carryFinishers` (same rule
+  as the web's).
+
 ## 2026-12 — One timed set per timer run (0.634)
 
 - Owner: each timed set is independent (unlike warm-ups and Conditioning,
