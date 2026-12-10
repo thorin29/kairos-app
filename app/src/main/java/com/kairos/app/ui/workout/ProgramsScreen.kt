@@ -94,6 +94,7 @@ private fun schemeText(key: String): String {
 private fun mainTag(programKey: String): String = when {
     programKey.startsWith("wendler") -> "5/3/1"
     programKey == "wave-loading" -> "Waves"
+    programKey == "max-test" -> "Test"
     else -> "Main"
 }
 
@@ -432,14 +433,6 @@ fun ProgramsScreen(
                             onChange = { picking = true },
                             onEnd = { ending = true },
                         )
-                        // The max test's results (0.637): use each or keep the training max.
-                        a.maxTest?.takeIf { t -> !t.inWeek || t.results.any { it.best != null } }?.let { t ->
-                            MaxTestCard(
-                                test = t,
-                                busy = busy,
-                                onSave = { use -> act(block = { session.answerMaxTest(programId = a.id.ifBlank { null }, use = use) }) },
-                            )
-                        }
                         // Programs beside the first (v0.543): each its own What's next and End.
                         d.also.forEach { x ->
                             OutlinedCard(Modifier.fillMaxWidth()) {
@@ -451,13 +444,6 @@ fun ProgramsScreen(
                                     if (x.blockDone) ProgramPill(label = "What's next?", filled = true, modifier = Modifier.fillMaxWidth(), onClick = { nextAlso = x.id })
                                     TextButton(onClick = { endingAlso = x.id }) { Text("End ${x.name}") }
                                 }
-                            }
-                            x.maxTest?.takeIf { t -> !t.inWeek || t.results.any { it.best != null } }?.let { t ->
-                                MaxTestCard(
-                                    test = t,
-                                    busy = busy,
-                                    onSave = { use -> act(block = { session.answerMaxTest(programId = x.id, use = use) }) },
-                                )
                             }
                         }
                         ProgramPill(
@@ -606,10 +592,6 @@ fun ProgramsScreen(
                 cycleOpen = false
                 act(block = { session.nextProgramBlock(raise = false, raises = raises, programId = active.id.ifBlank { null }) })
             },
-            onMaxTest = {
-                cycleOpen = false
-                act(block = { session.nextProgramBlock(raise = false, programId = active.id.ifBlank { null }, maxTest = true) })
-            },
             onNewPlan = {
                 cycleOpen = false
                 picking = true
@@ -618,6 +600,15 @@ fun ProgramsScreen(
                 cycleOpen = false
                 picking = true
                 pick(key)
+            },
+            onSaveTest = { use ->
+                cycleOpen = false
+                act(block = { session.answerMaxTest(programId = active.id.ifBlank { null }, use = use) }) { reload(); picking = true }
+            },
+            onMaxTestWeek = {
+                cycleOpen = false
+                picking = true
+                pick("max-test")
             },
         )
     }
@@ -630,10 +621,6 @@ fun ProgramsScreen(
                 nextAlso = null
                 act(block = { session.nextProgramBlock(raise = false, raises = raises, programId = x.id) })
             },
-            onMaxTest = {
-                nextAlso = null
-                act(block = { session.nextProgramBlock(raise = false, programId = x.id, maxTest = true) })
-            },
             onNewPlan = {
                 nextAlso = null
                 endingAlso = x.id
@@ -643,6 +630,10 @@ fun ProgramsScreen(
                 adding = true
                 picking = true
                 pick(key)
+            },
+            onSaveTest = { use ->
+                nextAlso = null
+                act(block = { session.answerMaxTest(programId = x.id, use = use) }) { reload(); endingAlso = x.id }
             },
         )
     }
@@ -806,9 +797,20 @@ private fun WhatsNextDialog(
     onContinue: (Map<String, Double>) -> Unit,
     onNewPlan: () -> Unit,
     onTry: (String) -> Unit,
-    /** A max-test week first (0.637), then the next cycle. */
-    onMaxTest: (() -> Unit)? = null,
+    /** The Max test week's results (0.638): saves them, then the next program. */
+    onSaveTest: ((Map<String, Boolean>) -> Unit)? = null,
+    /** Set up the Max test week next (0.638). */
+    onMaxTestWeek: (() -> Unit)? = null,
 ) {
+    // The Max test week (0.638, server 0.869): its results, then a new program.
+    info.maxTest?.let { t ->
+        AnimatedDialog(onDismissRequest = onClose, title = "${info.name}: results") {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                MaxTestCard(test = t, busy = busy, onSave = { use -> onSaveTest?.invoke(use) })
+            }
+        }
+        return
+    }
     fun by(id: String): Double {
         val c = info.check.firstOrNull { it.poolExerciseId == id }
         // A raise, or a drop after a missed + set (v0.548).
@@ -883,13 +885,8 @@ private fun WhatsNextDialog(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onContinue(info.maxes.associate { it.poolExerciseId to if (on[it.poolExerciseId] == true) by(it.poolExerciseId) else 0.0 }) },
             )
-            onMaxTest?.let { test ->
-                ProgramPill(
-                    label = "Max test next week, then cycle ${info.cycle + 1}",
-                    enabled = !busy,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = test,
-                )
+            onMaxTestWeek?.let { test ->
+                ProgramPill(label = "Max test week · find your 1-rep maxes", modifier = Modifier.fillMaxWidth(), onClick = test)
             }
             ProgramPill(label = "New plan · starts over", modifier = Modifier.fillMaxWidth(), onClick = onNewPlan)
         }
@@ -1533,6 +1530,14 @@ private fun ProgramSetup(
         }
     }
     val removed = remember(program.key) { mutableStateListOf<String>().apply { addAll(initial?.removed.orEmpty()) } }
+    // The Max test week (0.638): days whose lift sits the week out. They hold
+    // nothing; sent on a tested day's weekday, as the server keeps them.
+    val skip = remember(program.key) { mutableStateListOf<Int>() }
+    val liveDays = days.filterIndexed { i, _ -> i !in skip }
+    val firstLive = days.indices.firstOrNull { it !in skip } ?: 0
+    val sentDays = days.mapIndexed { i, d -> if (i in skip) days[firstLive] else d }
+    fun sentPicks(): Map<String, String?> =
+        picks.mapValues { (k, v) -> if (k in removed || (k.substringBefore(":").toIntOrNull() ?: -1) in skip) null else v }
     val schemes = remember(program.key) { mutableStateMapOf<String, String>().apply { putAll(initial?.schemes.orEmpty()) } }
     val added = remember(program.key) {
         mutableStateListOf<AddedLift>().apply {
@@ -1600,10 +1605,10 @@ private fun ProgramSetup(
     val bestOf = remember(program.key) { allOptions.mapNotNull { o -> o.best?.let { o.id to it } }.toMap() }
     val rowDays = program.days.mapIndexedNotNull { i, d -> if (d.row) days.getOrNull(i) else null }
     val cardioDays = cardio ?: (current.cardioDays + rowDays).distinct().sorted()
-    val payload = otherPayload(days.toList(), other, cardioDays, conditioning)
+    val payload = otherPayload(liveDays, other, cardioDays, conditioning)
     // The week before Start (v0.542).
     val review = MONDAY_FIRST.associateWith { d ->
-        val prog = program.days.filterIndexed { i, _ -> days.getOrNull(i) == d }.map { it.name }
+        val prog = program.days.filterIndexed { i, _ -> days.getOrNull(i) == d && i !in skip }.map { it.name }
         val k = splitOther(other[d] ?: "skip").kind
         val work = prog.isNotEmpty() || (k != "rest" && k != "skip")
         buildList {
@@ -1639,10 +1644,10 @@ private fun ProgramSetup(
     // The Weights step's week 1 (0.635), asked again a moment after any change.
     val previewAsk = com.kairos.app.data.remote.dto.ProgramPreviewRequest(
         key = program.key,
-        days = days.toList(),
-        picks = picks.mapValues { (k, v) -> if (k in removed) null else v },
+        days = sentDays,
+        picks = sentPicks(),
         schemes = schemes.toMap(),
-        added = added.filter { it.poolExerciseId.isNotBlank() }.map {
+        added = added.filter { it.poolExerciseId.isNotBlank() && it.day !in skip }.map {
             AddedLiftRequest(day = it.day, poolExerciseId = it.poolExerciseId, scheme = it.scheme.ifBlank { null })
         },
         maxes = maxOver.toMap(),
@@ -1670,17 +1675,23 @@ private fun ProgramSetup(
                     Text(program.blurb, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     program.days.forEachIndexed { i, d ->
                         Text(d.name, style = MaterialTheme.typography.titleSmall)
-                        DayChips(value = listOfNotNull(days.getOrNull(i)), onToggle = { w -> days[i] = w })
+                        if (i !in skip) DayChips(value = listOfNotNull(days.getOrNull(i)), onToggle = { w -> days[i] = w })
+                        if (program.maxTest) {
+                            TextButton(
+                                enabled = i in skip || liveDays.size > 1,
+                                onClick = { if (i in skip) skip.remove(i) else skip.add(i) },
+                            ) { Text(if (i in skip) "Skipped this week · add it back" else "Skip this test") }
+                        }
                     }
                 }
                 // In weekday order, whatever order the program lists its days (v0.432).
                 "Other days" -> OtherDaysStep(
-                    programDays = days.toList(),
+                    programDays = liveDays,
                     other = other,
                     onChange = { d, k -> other = other + (d to k) },
                     had = if (editMode) otherDays else null,
                 )
-                "Lifts" -> program.days.withIndex().sortedWith(compareBy<IndexedValue<com.kairos.app.data.remote.dto.ProgramDayDto>>({ days[it.index] }, { it.index })).forEach { (i, d) ->
+                "Lifts" -> program.days.withIndex().filter { it.index !in skip }.sortedWith(compareBy<IndexedValue<com.kairos.app.data.remote.dto.ProgramDayDto>>({ days[it.index] }, { it.index })).forEach { (i, d) ->
                     OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("${d.name} · ${WEEKDAYS[days[i]]}", style = MaterialTheme.typography.titleSmall)
@@ -1762,7 +1773,7 @@ private fun ProgramSetup(
                     days = conditioning,
                     onDays = { conditioning = it },
                     liftDays = MONDAY_FIRST.mapNotNull { d ->
-                        program.days.filterIndexed { i, _ -> days.getOrNull(i) == d }.map { it.name }
+                        program.days.filterIndexed { i, _ -> days.getOrNull(i) == d && i !in skip }.map { it.name }
                             .takeIf { it.isNotEmpty() }?.let { d to it.joinToString(" + ") }
                     },
                     finishers = finishers,
@@ -1844,8 +1855,8 @@ private fun ProgramSetup(
                         onStart(
                             StartProgramRequest(
                                 key = program.key,
-                                days = days.toList(),
-                                picks = picks.mapValues { (k, v) -> if (k in removed) null else v },
+                                days = sentDays,
+                                picks = sentPicks(),
                                 tops = emptyMap(),
                                 // A new program (0.635): what the Weights step showed;
                                 // with no preview the server works them out the same way.
@@ -1855,7 +1866,7 @@ private fun ProgramSetup(
                                     mains.mapNotNull { (id, _) -> tmOf(id)?.let { id to it } }.toMap()
                                 },
                                 schemes = schemes.toMap(),
-                                added = added.filter { it.poolExerciseId.isNotBlank() }.map {
+                                added = added.filter { it.poolExerciseId.isNotBlank() && it.day !in skip }.map {
                                     AddedLiftRequest(day = it.day, poolExerciseId = it.poolExerciseId, scheme = it.scheme.ifBlank { null })
                                 },
                                 warmup = warmup != "none",
@@ -1863,7 +1874,7 @@ private fun ProgramSetup(
                                 cardioDays = payload.cardioDays,
                                 conditioningDays = payload.conditioningDays,
                                 other = payload.other,
-                                finishers = if (alongside) null else days.toSet().associate { d -> d.toString() to (finishers[d] ?: "none") },
+                                finishers = if (alongside) null else liveDays.toSet().associate { d -> d.toString() to (finishers[d] ?: "none") },
                                 startWeights = if (newStart) (preview?.let { startWeightsOf(it) }.orEmpty() + startOver) else null,
                             ),
                         )
@@ -2138,63 +2149,62 @@ private fun shortDate(iso: String): String {
 }
 
 
-/** The max test's results (0.637, server 0.868; the web's MaxTestResults):
- *  each main lift's best single and the training max it would make; per
- *  lift, use it (90% of it) or keep the training max. Saving ends the week. */
+/** The Max test week's results (0.638, server 0.869; the web's MaxTestResults):
+ *  each tested lift's best single and the training max it would make; per
+ *  lift, use it (90% of it) or keep the training max carried in. Then a new
+ *  program, which starts from these. */
 @Composable
 private fun MaxTestCard(test: com.kairos.app.data.remote.dto.MaxTestDto, busy: Boolean, onSave: (Map<String, Boolean>) -> Unit) {
     val use = remember(test) {
         mutableStateMapOf<String, Boolean>().apply {
-            test.results.forEach { r -> put(r.poolExerciseId, r.best != null && r.tm != null) }
+            test.results.forEach { r -> put(r.poolExerciseId, r.best != null) }
         }
     }
-    OutlinedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Max test results", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            test.results.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider()
-                val best = r.best
-                val tm = r.tm
-                val on = use[r.poolExerciseId] == true
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(r.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        test.results.forEachIndexed { i, r ->
+            if (i > 0) HorizontalDivider()
+            val best = r.best
+            val tm = r.tm
+            val on = use[r.poolExerciseId] == true
+            val tmText = tm?.let { MovementSetsViewModel.fmt(it) } ?: "none"
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (best == null) {
+                            "Not tested" + (tm?.let { " · training max ${MovementSetsViewModel.fmt(it)}" } ?: "")
+                        } else {
+                            "Best ${MovementSetsViewModel.fmt(best)} · training max $tmText \u2192 " +
+                                (if (on) r.newTm?.let { MovementSetsViewModel.fmt(it) } ?: tmText else tmText)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (best != null) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (on) Color(0xFF059669) else MaterialTheme.colorScheme.surface)
+                            .border(1.dp, if (on) Color(0xFF059669) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+                            .clickable { use[r.poolExerciseId] = !on }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    ) {
                         Text(
-                            when {
-                                best == null -> "Not tested"
-                                tm != null -> "Best ${MovementSetsViewModel.fmt(best)} · training max ${MovementSetsViewModel.fmt(tm)} \u2192 " +
-                                    MovementSetsViewModel.fmt(if (on) r.newTm ?: tm else tm)
-                                else -> "Best ${MovementSetsViewModel.fmt(best)}"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            if (on) "Use it" else "Keep",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
                         )
-                    }
-                    if (best != null && tm != null) {
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (on) Color(0xFF059669) else MaterialTheme.colorScheme.surface)
-                                .border(1.dp, if (on) Color(0xFF059669) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
-                                .clickable { use[r.poolExerciseId] = !on }
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) {
-                            Text(
-                                if (on) "Use it" else "Keep",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
-                            )
-                        }
                     }
                 }
             }
-            ProgramPill(
-                label = "Save",
-                filled = true,
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { onSave(use.toMap()) },
-            )
         }
+        ProgramPill(
+            label = "Save, then pick your next program",
+            filled = true,
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onSave(use.toMap()) },
+        )
     }
 }

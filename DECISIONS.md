@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Max test week as a program (0.638)
+
+- Replaces 0.637's add-on week (owner: a full one-week program, picked and
+  set up like the others). `WhatsNextDialog` drops `onMaxTest` and gains
+  `onSaveTest` and `onMaxTestWeek` (last params). With `info.maxTest` it is
+  only the results (`MaxTestCard`): Save posts `workouts/programs/maxtest`,
+  then the program picker opens (an also-program: its End).
+- Setup: `ProgramChoiceDto.maxTest` adds "Skip this test" per day on the Days
+  step. A skipped day leaves Lifts, Other days, Finishers and Review, and is
+  sent with null picks on the first tested day's weekday (the server does the
+  same, so older payloads land the same way).
+
 ## 2026-12 — Max test week (0.637)
 
 - `WhatsNextDialog` gains `onMaxTest` (last param): "Max test next week,

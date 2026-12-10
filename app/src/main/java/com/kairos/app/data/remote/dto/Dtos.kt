@@ -1155,7 +1155,7 @@ data class ProgramInfoDto(
     val setup: CurrentSetupDto? = null,
     /** 5/3/1's 7th week under way, not picked yet (server 0.783+). */
     val seventhAsk: Boolean = false,
-    /** A max-test week, from its first day until answered (server 0.868+). */
+    /** The Max test week program (server 0.869+): its results so far. */
     val maxTest: MaxTestDto? = null,
 )
 
@@ -1176,7 +1176,7 @@ data class MaxTestResultDto(
     val newTm: Double? = null,
 )
 
-/** POST workouts/programs/maxtest (server 0.868+): per lift, use the result or keep the training max. */
+/** POST workouts/programs/maxtest (server 0.869+): per lift, use the result or keep the training max. */
 @Serializable
 data class MaxTestAnswerRequest(val programId: String? = null, val use: Map<String, Boolean>)
 
@@ -1337,6 +1337,8 @@ data class ProgramChoiceDto(
     val days: List<ProgramDayDto> = emptyList(),
     /** Set up with the block builder, Odd squad (server 0.732+). */
     val builder: Boolean = false,
+    /** The Max test week (server 0.869+): a test can be skipped for the week. */
+    val maxTest: Boolean = false,
 )
 
 @Serializable
@@ -1461,8 +1463,6 @@ data class NextBlockRequest(
     val raises: Map<String, Double>? = null,
     /** Which program, when two run (server 0.749+). */
     val programId: String? = null,
-    /** A max-test week first (server 0.868+). */
-    val maxTest: Boolean? = null,
 )
 
 @Serializable

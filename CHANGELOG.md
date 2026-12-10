@@ -1,4 +1,10 @@
 # Changelog
+## 0.638.0
+
+- Max test week is now its own one-week program: pick it like any other, choose the days (or skip a test), see and swap the lifts after each test, and set the off days.
+- When the week ends (or every lift has its single), What's next shows your results: use each best (training max at 90%) or keep your training max, then pick your next program.
+- The 0.637 "Max test next week" add-on is gone; What's next offers the Max test week instead. Needs server 0.869.
+
 ## 0.637.0
 
 - Max test week: when a cycle ends, What's next can offer a max test week before the next cycle. Each main lift works up to a heavy single; the rest of the day stays, a little shorter.

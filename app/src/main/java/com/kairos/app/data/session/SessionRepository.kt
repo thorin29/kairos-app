@@ -731,14 +731,10 @@ class SessionRepository(
     suspend fun endProgram(restore: Boolean, programId: String? = null): WorkoutAckDto =
         runAuthed { requireService().endProgram(com.kairos.app.data.remote.dto.EndProgramRequest(restore = restore, programId = programId)) }
 
-    suspend fun nextProgramBlock(raise: Boolean, raises: Map<String, Double>? = null, programId: String? = null, maxTest: Boolean = false): WorkoutAckDto =
-        runAuthed {
-            requireService().nextBlock(
-                com.kairos.app.data.remote.dto.NextBlockRequest(raise = raise, raises = raises, programId = programId, maxTest = if (maxTest) true else null),
-            )
-        }
+    suspend fun nextProgramBlock(raise: Boolean, raises: Map<String, Double>? = null, programId: String? = null): WorkoutAckDto =
+        runAuthed { requireService().nextBlock(com.kairos.app.data.remote.dto.NextBlockRequest(raise = raise, raises = raises, programId = programId)) }
 
-    /** The max test's results (server 0.868+): per lift, use it or keep the training max. */
+    /** The Max test week's results (server 0.869+): per lift, use it or keep the training max. */
     suspend fun answerMaxTest(programId: String?, use: Map<String, Boolean>): WorkoutAckDto =
         runAuthed { requireService().answerMaxTest(com.kairos.app.data.remote.dto.MaxTestAnswerRequest(programId = programId, use = use)) }
 
@@ -1630,6 +1626,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 744
+        const val CLIENT_BUILD = 745
     }
 }
