@@ -1,4 +1,9 @@
 # Changelog
+## 0.637.0
+
+- Max test week: when a cycle ends, What's next can offer a max test week before the next cycle. Each main lift works up to a heavy single; the rest of the day stays, a little shorter.
+- After the test, a results card lets you use each lift's best (training max at 90%) or keep your training max. Needs server 0.868.
+
 ## 0.636.0
 
 - Weight calculator: your own bars, and only the plates you own (in pairs, no fractional plates). Loading a set's weight picks the closest you can make. Needs server 0.867; with no plates entered it works as before.

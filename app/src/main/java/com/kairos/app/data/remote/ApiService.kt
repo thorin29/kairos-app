@@ -224,6 +224,9 @@ interface ApiService {
     @POST("workouts/programs/block")
     suspend fun nextBlock(@Body body: com.kairos.app.data.remote.dto.NextBlockRequest): Response<WorkoutAckDto>
 
+    @POST("workouts/programs/maxtest")
+    suspend fun answerMaxTest(@Body body: com.kairos.app.data.remote.dto.MaxTestAnswerRequest): Response<WorkoutAckDto>
+
     @POST("workouts/programs/max")
     suspend fun trainingMax(@Body body: com.kairos.app.data.remote.dto.TrainingMaxRequest): Response<WorkoutAckDto>
 

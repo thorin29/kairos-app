@@ -432,6 +432,14 @@ fun ProgramsScreen(
                             onChange = { picking = true },
                             onEnd = { ending = true },
                         )
+                        // The max test's results (0.637): use each or keep the training max.
+                        a.maxTest?.takeIf { t -> !t.inWeek || t.results.any { it.best != null } }?.let { t ->
+                            MaxTestCard(
+                                test = t,
+                                busy = busy,
+                                onSave = { use -> act(block = { session.answerMaxTest(programId = a.id.ifBlank { null }, use = use) }) },
+                            )
+                        }
                         // Programs beside the first (v0.543): each its own What's next and End.
                         d.also.forEach { x ->
                             OutlinedCard(Modifier.fillMaxWidth()) {
@@ -443,6 +451,13 @@ fun ProgramsScreen(
                                     if (x.blockDone) ProgramPill(label = "What's next?", filled = true, modifier = Modifier.fillMaxWidth(), onClick = { nextAlso = x.id })
                                     TextButton(onClick = { endingAlso = x.id }) { Text("End ${x.name}") }
                                 }
+                            }
+                            x.maxTest?.takeIf { t -> !t.inWeek || t.results.any { it.best != null } }?.let { t ->
+                                MaxTestCard(
+                                    test = t,
+                                    busy = busy,
+                                    onSave = { use -> act(block = { session.answerMaxTest(programId = x.id, use = use) }) },
+                                )
                             }
                         }
                         ProgramPill(
@@ -591,6 +606,10 @@ fun ProgramsScreen(
                 cycleOpen = false
                 act(block = { session.nextProgramBlock(raise = false, raises = raises, programId = active.id.ifBlank { null }) })
             },
+            onMaxTest = {
+                cycleOpen = false
+                act(block = { session.nextProgramBlock(raise = false, programId = active.id.ifBlank { null }, maxTest = true) })
+            },
             onNewPlan = {
                 cycleOpen = false
                 picking = true
@@ -610,6 +629,10 @@ fun ProgramsScreen(
             onContinue = { raises ->
                 nextAlso = null
                 act(block = { session.nextProgramBlock(raise = false, raises = raises, programId = x.id) })
+            },
+            onMaxTest = {
+                nextAlso = null
+                act(block = { session.nextProgramBlock(raise = false, programId = x.id, maxTest = true) })
             },
             onNewPlan = {
                 nextAlso = null
@@ -783,6 +806,8 @@ private fun WhatsNextDialog(
     onContinue: (Map<String, Double>) -> Unit,
     onNewPlan: () -> Unit,
     onTry: (String) -> Unit,
+    /** A max-test week first (0.637), then the next cycle. */
+    onMaxTest: (() -> Unit)? = null,
 ) {
     fun by(id: String): Double {
         val c = info.check.firstOrNull { it.poolExerciseId == id }
@@ -858,6 +883,14 @@ private fun WhatsNextDialog(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { onContinue(info.maxes.associate { it.poolExerciseId to if (on[it.poolExerciseId] == true) by(it.poolExerciseId) else 0.0 }) },
             )
+            onMaxTest?.let { test ->
+                ProgramPill(
+                    label = "Max test next week, then cycle ${info.cycle + 1}",
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = test,
+                )
+            }
             ProgramPill(label = "New plan · starts over", modifier = Modifier.fillMaxWidth(), onClick = onNewPlan)
         }
     }
@@ -2102,4 +2135,66 @@ private fun shortDate(iso: String): String {
     val parts = iso.split("-").mapNotNull { it.toIntOrNull() }
     if (parts.size != 3 || parts[1] !in 1..12) return iso
     return "${months[parts[1] - 1]} ${parts[2]}"
+}
+
+
+/** The max test's results (0.637, server 0.868; the web's MaxTestResults):
+ *  each main lift's best single and the training max it would make; per
+ *  lift, use it (90% of it) or keep the training max. Saving ends the week. */
+@Composable
+private fun MaxTestCard(test: com.kairos.app.data.remote.dto.MaxTestDto, busy: Boolean, onSave: (Map<String, Boolean>) -> Unit) {
+    val use = remember(test) {
+        mutableStateMapOf<String, Boolean>().apply {
+            test.results.forEach { r -> put(r.poolExerciseId, r.best != null && r.tm != null) }
+        }
+    }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Max test results", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            test.results.forEachIndexed { i, r ->
+                if (i > 0) HorizontalDivider()
+                val best = r.best
+                val tm = r.tm
+                val on = use[r.poolExerciseId] == true
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(r.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            when {
+                                best == null -> "Not tested"
+                                tm != null -> "Best ${MovementSetsViewModel.fmt(best)} · training max ${MovementSetsViewModel.fmt(tm)} \u2192 " +
+                                    MovementSetsViewModel.fmt(if (on) r.newTm ?: tm else tm)
+                                else -> "Best ${MovementSetsViewModel.fmt(best)}"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (best != null && tm != null) {
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (on) Color(0xFF059669) else MaterialTheme.colorScheme.surface)
+                                .border(1.dp, if (on) Color(0xFF059669) else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+                                .clickable { use[r.poolExerciseId] = !on }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        ) {
+                            Text(
+                                if (on) "Use it" else "Keep",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (on) Color.White else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+            ProgramPill(
+                label = "Save",
+                filled = true,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { onSave(use.toMap()) },
+            )
+        }
+    }
 }

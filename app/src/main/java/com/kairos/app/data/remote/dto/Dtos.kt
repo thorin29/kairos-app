@@ -1155,7 +1155,30 @@ data class ProgramInfoDto(
     val setup: CurrentSetupDto? = null,
     /** 5/3/1's 7th week under way, not picked yet (server 0.783+). */
     val seventhAsk: Boolean = false,
+    /** A max-test week, from its first day until answered (server 0.868+). */
+    val maxTest: MaxTestDto? = null,
 )
+
+@Serializable
+data class MaxTestDto(
+    val week: String = "",
+    val inWeek: Boolean = false,
+    val results: List<MaxTestResultDto> = emptyList(),
+)
+
+/** A main lift's best single in the max-test week, and the training max it makes. */
+@Serializable
+data class MaxTestResultDto(
+    val poolExerciseId: String = "",
+    val name: String = "",
+    val tm: Double? = null,
+    val best: Double? = null,
+    val newTm: Double? = null,
+)
+
+/** POST workouts/programs/maxtest (server 0.868+): per lift, use the result or keep the training max. */
+@Serializable
+data class MaxTestAnswerRequest(val programId: String? = null, val use: Map<String, Boolean>)
 
 /** POST workouts/programs/seventh (server 0.783+). */
 @Serializable
@@ -1438,6 +1461,8 @@ data class NextBlockRequest(
     val raises: Map<String, Double>? = null,
     /** Which program, when two run (server 0.749+). */
     val programId: String? = null,
+    /** A max-test week first (server 0.868+). */
+    val maxTest: Boolean? = null,
 )
 
 @Serializable

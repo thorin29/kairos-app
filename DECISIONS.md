@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12 — Max test week (0.637)
+
+- `WhatsNextDialog` gains `onMaxTest` (last param): "Max test next week,
+  then cycle N+1" posts `workouts/programs/block` with `maxTest: true`. The
+  server builds the week (NSCA work-up to singles, companions trimmed) and
+  starts the next cycle after it; the app only asks.
+- `ProgramInfoDto.maxTest` drives `MaxTestCard` under the program's card
+  (and each also-program's): per lift Use it / Keep, defaulting to Use it
+  where a single was made and a training max exists; Save posts
+  `workouts/programs/maxtest`. Shown from the week's end, or sooner once a
+  single is logged, as on the web.
+
 ## 2026-12 — Calculator from the household's plates (0.636)
 
 - `WeightCalculatorScreen` loads `GET workouts/plates` once: bars become the
