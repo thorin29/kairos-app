@@ -1,4 +1,8 @@
 # Changelog
+## 0.640.1
+
+- Fixed bursts of slowness: each refresh request from the server queued its own background refresh, and a phone that had been idle ran dozens at once. Now one waits at a time. Pairs with server 0.872.1.
+
 ## 0.640.0
 
 - Leaving a screen no longer cancels a save that's on its way: it finishes in the background.

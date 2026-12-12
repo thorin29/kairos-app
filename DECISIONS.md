@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — One one-off refresh at a time (0.640.1)
+
+- `NotificationWorker.enqueueOnce` was a plain `enqueue`: every sync push,
+  data revision and setting change queued its own run. With the server's
+  sync-ping loop (fixed in web 0.872.1), a dozing phone released dozens at
+  once, ~150 dashboard calls queued 5–15 s behind each other. Now
+  `enqueueUniqueWork("notif-refresh-once", KEEP)` with a 3 s delay: a run
+  waiting to start covers later asks. A push arriving while one is mid-run
+  is dropped; the next push or the 2-hourly run catches it.
+
 ## 2026-12 — Saves outlive the screen; slow-call breadcrumbs (0.640)
 
 - Owner: a page-count save took ~30 s and was lost on leaving the page.

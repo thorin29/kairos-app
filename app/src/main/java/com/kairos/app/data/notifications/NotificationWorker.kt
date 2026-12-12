@@ -106,6 +106,8 @@ class NotificationWorker(
         private const val KEY_UPDATES = "check_updates"
         private const val UPDATE_EVERY_MS = 2 * 60 * 60 * 1000L
         private const val MIDNIGHT = "notif-refresh-midnight"
+        /** The one-off run (0.640.1): one waiting at a time. */
+        private const val ONCE = "notif-refresh-once"
         /** Tag on the midnight request so a run can tell it IS the midnight work
          *  and not re-arm (and so cancel) itself. */
         internal const val MIDNIGHT_TAG = "notif-midnight-run"
@@ -125,9 +127,19 @@ class NotificationWorker(
                 .enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
+        /**
+         * One run soon (0.640.1: unique). Each push, sync and change used to
+         * queue its own run, and a phone dozing through a stream of sync
+         * pushes released dozens at once (100+ dashboard calls in seconds).
+         * Now a run waiting to start covers any that ask meanwhile; the short
+         * delay gathers a burst into one.
+         */
         fun enqueueOnce(context: Context) {
-            WorkManager.getInstance(context)
-                .enqueue(OneTimeWorkRequestBuilder<NotificationWorker>().build())
+            WorkManager.getInstance(context).enqueueUniqueWork(
+                ONCE,
+                androidx.work.ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<NotificationWorker>().setInitialDelay(3, TimeUnit.SECONDS).build(),
+            )
         }
 
         /**
