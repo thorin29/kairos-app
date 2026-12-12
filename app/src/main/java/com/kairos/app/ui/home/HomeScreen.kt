@@ -270,7 +270,8 @@ private fun DashboardContent(
                 d.overdue.forEach { catOrder.add(it.category) }
                 if (d.personalReading != null) catOrder.add("BIBLE")
                 if (d.workoutOverdue > 0 || d.workoutRest != null) catOrder.add("EXERCISE")
-                if (d.reading.isNotEmpty()) catOrder.add("READING")
+                // 0.640: books without a goal keep the tile too.
+                if (d.reading.isNotEmpty() || d.readingBooks.isNotEmpty()) catOrder.add("READING")
                 if (d.getAhead.isNotEmpty()) catOrder.add("CHORE")
                 if (d.alwaysOpen.isNotEmpty()) catOrder.add("CHORE")
                 if (d.upForGrabs.isNotEmpty()) catOrder.add("CHORE")
@@ -289,7 +290,7 @@ private fun DashboardContent(
                     }
                     .forEach { cat ->
                         when (cat) {
-                            "READING" -> tiles.add { m -> ReadingHomeSection(d.reading, onOpenReading, modifier = m) }
+                            "READING" -> tiles.add { m -> ReadingHomeSection(d.reading, onOpenReading, modifier = m, books = d.readingBooks) }
                             "CHORE" -> tiles.add { m ->
                                 WorkSummaryCard(
                                     title = "Chores",
@@ -915,7 +916,13 @@ private fun WorkoutNameLine(name: String, done: Boolean, detail: String?, inProg
 }
 
 @Composable
-private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun ReadingHomeSection(
+    reading: List<ReadingProgressDto>,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Books without a goal (0.640): a grey bar, how far through. After the goal books. */
+    books: List<com.kairos.app.data.remote.dto.ReadingBookDto> = emptyList(),
+) {
     // A tile (v0.566): its books with their bars; behind is the red %.
     HomeTile(
         sectionKey = "reading",
@@ -927,7 +934,9 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
                 // Each book: the full title, then its bar and how far to the goal
                 // (0.592.3) — red, with what's left, once a goal date is missed.
                 // Two books fit the tile (0.621); past that, one and "+N more".
-                val shownBooks = if (reading.size > 2) reading.take(1) else reading
+                val total = reading.size + books.size
+                val shownBooks = if (total > 2) reading.take(1) else reading
+                val shownPlain = if (total > 2) books.take(1 - shownBooks.size) else books
                 shownBooks.forEach { r ->
                     val p = r.pace
                     // Red only once a goal's date passed short of it (0.592.2).
@@ -965,9 +974,40 @@ private fun ReadingHomeSection(reading: List<ReadingProgressDto>, onOpen: () -> 
                         }
                     }
                 }
-                if (reading.size > 2) {
+                shownPlain.forEach { b ->
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            b.title,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Box(
+                                Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(999.dp))
+                                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth(b.pct.coerceIn(0, 100) / 100f).fillMaxHeight().clip(RoundedCornerShape(999.dp))
+                                        .background(MaterialTheme.colorScheme.onSurfaceVariant),
+                                )
+                            }
+                            Text(
+                                "${b.pct}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.End,
+                                maxLines = 1,
+                                modifier = Modifier.width(64.dp),
+                            )
+                        }
+                    }
+                }
+                if (total > 2) {
                     Text(
-                        "+${reading.size - 1} more",
+                        "+${total - 1} more",
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

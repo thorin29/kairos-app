@@ -128,9 +128,11 @@ class ReadingViewModel(
                 }
                 return@launch
             }
-            // Write accepted. Refresh to authoritative; if the refresh GET fails,
-            // keep the optimistic state and persist it (the write already synced, so
-            // a later cold-start seed won't double-apply it).
+            // Write accepted: saved (0.640: not "saving" through the refresh).
+            // Refresh to authoritative; if the refresh GET fails, keep the
+            // optimistic state and persist it (the write already synced, so a
+            // later cold-start seed won't double-apply it).
+            _ui.update { if (form) it.copy(saving = false) else it.copy(busy = false) }
             try {
                 val data = if (session.isOnline()) freshData() else _ui.value.data
                 _ui.update { if (form) it.copy(saving = false, data = data) else it.copy(busy = false, data = data) }

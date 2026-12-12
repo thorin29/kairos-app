@@ -20,6 +20,7 @@ import retrofit2.Response
 import com.kairos.app.data.secure.TokenStore
 import com.kairos.app.data.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -1564,7 +1565,9 @@ class SessionRepository(
             throw ApiException(ApiError.Server("Session not ready - no credential loaded."))
         }
         try {
-            return apiCall(block)
+            // On the app's scope (0.640): leaving a screen cancels only the
+            // wait, never the call, so a save already sent still lands.
+            return appScope.async { apiCall(block) }.await()
         } catch (e: ApiException) {
             when (e.error) {
                 is ApiError.ReauthRequired ->
@@ -1626,6 +1629,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 746
+        const val CLIENT_BUILD = 747
     }
 }

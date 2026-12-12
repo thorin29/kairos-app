@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-12 — Saves outlive the screen; slow-call breadcrumbs (0.640)
+
+- Owner: a page-count save took ~30 s and was lost on leaving the page.
+  Every write ran in its screen's `viewModelScope`, so leaving cancelled the
+  call. `SessionRepository.runAuthed` now runs `apiCall` with
+  `appScope.async { … }.await()`: leaving cancels only the wait. Covers every
+  authed call (GETs finishing after a screen closes cost a little data).
+  Writes still aren't queued on a timeout (only when offline); retrying a
+  non-idempotent write after a timeout could double it.
+- Reading's `mutate` clears "saving" once the write is accepted, before the
+  refresh GET, so a slow refresh doesn't look like a slow save.
+- `SlowCallListener` (OkHttp `EventListener`, one per call): ≥ 2 s calls go to
+  breadcrumbs with total, time to a connection ("waited", i.e. queued or
+  connecting) and request→response headers ("server"), or the failure.
+- Reading tile: `readingBooks` rows after goal books, grey bar and %.
+
 ## 2026-12 — One store alone, and who's shopping (0.639)
 
 - `pendingGroceryStore` now sets `GroceriesViewModel.focusStore` instead of

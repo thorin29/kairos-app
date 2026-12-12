@@ -1,4 +1,11 @@
 # Changelog
+## 0.640.0
+
+- Leaving a screen no longer cancels a save that's on its way: it finishes in the background.
+- Reading: a save shows as done once the server has it, without waiting for the list to reload.
+- The Reading tile stays while you have unfinished books with no goal, showing how far through each is. Needs server 0.872.
+- Slow server calls are noted in bug reports (how long it waited and how long the server took).
+
 ## 0.639.0
 
 - Action items tile: Shopping lists shows totals (4 items · 3 stores), or the store's name when there's one.

@@ -183,6 +183,17 @@ data class DashboardDto(
     val shoppingPinned: Boolean = false,
     /** Someone else's shopping run under way (server 0.870+), in Go shopping's place. */
     val shoppingOthers: List<ShoppingOtherDto> = emptyList(),
+    /** Books being read with no open goal (server 0.872+): the Reading tile shows them too. */
+    val readingBooks: List<ReadingBookDto> = emptyList(),
+)
+
+/** A book being read with no open goal (server 0.872+): how far through it. */
+@Serializable
+data class ReadingBookDto(
+    val bookId: String = "",
+    val title: String = "",
+    val unit: String = "PAGES",
+    val pct: Int = 0,
 )
 
 /** Someone else shopping a store right now (server 0.870+). */

@@ -65,6 +65,8 @@ object ApiClient {
         }
         val ok = builder
             .addInterceptor(logging)
+            // Slow calls into the bug report's breadcrumbs (0.640).
+            .eventListenerFactory(SlowCallListener.factory)
             .callTimeout(20, TimeUnit.SECONDS)
             .connectTimeout(12, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
