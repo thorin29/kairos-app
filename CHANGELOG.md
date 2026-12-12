@@ -1,4 +1,8 @@
 # Changelog
+## 0.641.1
+
+- Workouts tile: a skipped workout is grey and says Skipped (server 0.874), never green.
+
 ## 0.641.0
 
 - A skipped exercise on a past day says "skipped" with Undo, and its sets are greyed out, instead of "logging late".

@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Skipped never reads green (0.641.1)
+
+- `WorkoutNameLine` checks `skipped` before `done` for the name and the dot:
+  a skipped workout counts (server sends `done: true`) but reads grey. The
+  detail line ("Skipped") comes from the server.
+
 ## 2026-12 — Skipped isn't late (0.641)
 
 - Owner: exercises skipped on purpose showed "logging late" on their page.

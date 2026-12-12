@@ -882,7 +882,8 @@ private fun WorkoutNameLine(name: String, done: Boolean, detail: String?, inProg
                 .size(3.dp)
                 .clip(CircleShape)
                 .background(
-                    if (done) ChoresGreen
+                    // Skipped reads grey even though it counts (0.641.1), never green.
+                    if (done && !skipped) ChoresGreen
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (skipped) 0.3f else 0.5f),
                 ),
         )
@@ -893,8 +894,8 @@ private fun WorkoutNameLine(name: String, done: Boolean, detail: String?, inProg
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = when {
-                    done -> ChoresGreen
                     skipped -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    done -> ChoresGreen
                     else -> MaterialTheme.colorScheme.onSurface
                 },
                 maxLines = 1,
