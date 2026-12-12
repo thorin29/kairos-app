@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Skipped isn't late (0.641)
+
+- Owner: exercises skipped on purpose showed "logging late" on their page.
+  The movement page now checks `ui.skipped` first: "<day> · skipped" (or
+  "Skipped") with Undo (the same toggle as the Skip tile), sets at 40%
+  opacity (already not editable). The block page hides "logging late" when
+  every movement in it is skipped. The day page already counted skipped as
+  done (server overdue list).
+- "No loops, no storms" rules added to ARCHITECTURE.md.
+
 ## 2026-12 — One one-off refresh at a time (0.640.1)
 
 - `NotificationWorker.enqueueOnce` was a plain `enqueue`: every sync push,

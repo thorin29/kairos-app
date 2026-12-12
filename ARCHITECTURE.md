@@ -260,6 +260,22 @@ month is always written in full); the picker
 preview is a static `layout/widget_preview.xml` with made-up events
 (`previewLayout`, Android 12+) — never real household data.
 
+## No loops, no storms (0.641, after the 0.640.1 refresh burst)
+
+Every change is checked against these:
+
+1. Background work started by an event (a push, a sync, a setting) is
+   **unique** in WorkManager (`enqueueUniqueWork`), so a burst of events can
+   never pile up runs. Per-item jobs (completing one task) are the exception.
+2. A push from the server never makes the app do something that writes back
+   in a way that pushes again.
+3. Every `while (true)` has a `delay`, does nothing while there's nothing to
+   do, and stops with its scope.
+4. Writes run through `runAuthed` (on the app scope), never directly in a
+   screen's scope, so leaving a screen doesn't cancel them.
+5. Slow calls (2 s+) land in the bug report's breadcrumbs (`SlowCallListener`);
+   look there first when something feels slow.
+
 ## Docs that must stay current
 
 `CHANGELOG.md` every release (it becomes the in-app release notes), `DECISIONS.md`

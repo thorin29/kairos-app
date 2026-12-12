@@ -1,4 +1,9 @@
 # Changelog
+## 0.641.0
+
+- A skipped exercise on a past day says "skipped" with Undo, and its sets are greyed out, instead of "logging late".
+- A superset or block that's all skipped isn't shown as late either.
+
 ## 0.640.1
 
 - Fixed bursts of slowness: each refresh request from the server queued its own background refresh, and a phone that had been idle ran dozens at once. Now one waits at a time. Pairs with server 0.872.1.

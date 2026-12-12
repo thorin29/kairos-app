@@ -293,8 +293,18 @@ fun MovementSetsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // Only while nothing is logged that day (v0.455): a day already
-                    // logged isn't late, as on the day page (v0.431).
-                    if (late && ui.rows.none { it.saved }) {
+                    // logged isn't late, as on the day page (v0.431). Skipped on
+                    // purpose isn't late either (0.641): it says so, with Undo.
+                    if (ui.skipped) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                if (late) "${dayName(date)} · skipped" else "Skipped",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (!preview) SmallPill(label = "Undo", icon = false) { vm.toggleSkip() }
+                        }
+                    } else if (late && ui.rows.none { it.saved }) {
                         Text(
                             "${dayName(date)} · logging late",
                             style = MaterialTheme.typography.labelLarge,
@@ -377,6 +387,8 @@ fun MovementSetsScreen(
                                 modifier = Modifier.padding(top = if (i == 0) 0.dp else 10.dp),
                             )
                         }
+                        // Greyed out while skipped (0.641).
+                        Box(Modifier.alpha(if (ui.skipped) 0.4f else 1f)) {
                         SetCard(
                             index = if (grouped) ui.rows.take(i).count { groupOf(it) == grp } + 1 else if (paired) i / 2 + 1 else i + 1,
                             row = r,
@@ -406,6 +418,7 @@ fun MovementSetsScreen(
                             pairSecond = second,
                             shape = pairShape(sides = paired, i = i, size = ui.rows.size),
                         )
+                        }
                     }
                     if (paired) {
                         for (a in ui.rows.indices step 2) {
@@ -1405,7 +1418,8 @@ fun CoreWorkoutScreen(
                 .then(if (preview) Modifier.alpha(0.55f).pointerInput(Unit) { swallowPresses() } else Modifier),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (late && states.none { st -> st.rows.any { it.saved } }) {
+            // Skipped on purpose isn't late (0.641).
+            if (late && !allSkipped && states.none { st -> st.rows.any { it.saved } }) {
                 Text(
                     "${dayName(date)} · logging late",
                     style = MaterialTheme.typography.labelLarge,
