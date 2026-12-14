@@ -128,6 +128,8 @@ fun ProgramsScreen(
     startBuilding: Boolean = false,
     /** 0.619: Build my plan from the plan as it is (Your plan's Rebuild). */
     rebuild: Boolean = false,
+    /** 0.642: open on Plan what's next (the cycle's last week). */
+    startPlanning: Boolean = false,
 ) {
     val container = rememberContainer()
     val session = container.sessionRepository
@@ -157,6 +159,11 @@ fun ProgramsScreen(
     var changing by remember { mutableStateOf<Map<String, Double>?>(null) }
     // Build my plan (0.614): its steps, then what it built while the program is set up.
     var building by remember { mutableStateOf(startBuilding) }
+    // Plan what's next (0.642, server 0.875): its pop-up, and a program set up
+    // to start when the cycle ends (the setup's Start reads "Plan it").
+    var planOpen by remember { mutableStateOf(false) }
+    var planAsked by remember { mutableStateOf(false) }
+    var planning by remember { mutableStateOf(false) }
     var built by remember {
         mutableStateOf<Pair<com.kairos.app.data.remote.dto.PlanBuildRequest, com.kairos.app.data.remote.dto.BuildPlanDto>?>(null)
     }
@@ -166,8 +173,13 @@ fun ProgramsScreen(
             try {
                 val d = session.loadPrograms()
                 data = d
-                cycleOpen = d.active?.blockDone == true
+                cycleOpen = d.active?.blockDone == true && d.active.next?.kind != "switch"
                 if (!cycleOpen) nextAlso = d.also.firstOrNull { it.blockDone }?.id
+                // Opened on Plan what's next: once, while it can still be planned.
+                if (startPlanning && !planAsked && d.active?.lastWeek == true) {
+                    planAsked = true
+                    planOpen = true
+                }
                 // Opened to add one while two already run: ask first.
                 if (startAdding && !thirdAsked && d.also.isNotEmpty()) {
                     thirdAsked = true
@@ -232,7 +244,7 @@ fun ProgramsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        if (building) "Build my plan" else editProgram?.name ?: nextProgram?.name ?: setup?.name ?: if (picking) "New plan" else "Programs",
+                        if (building) "Build my plan" else editProgram?.name ?: nextProgram?.name ?: setup?.name ?: if (planning && picking) "Plan what's next" else if (picking) "New plan" else "Programs",
                     )
                 },
                 navigationIcon = {
@@ -248,6 +260,11 @@ fun ProgramsScreen(
                                         built = null
                                         building = true
                                     }
+                                }
+                                planning && picking -> {
+                                    picking = false
+                                    planning = false
+                                    planOpen = true
                                 }
                                 picking && data?.active != null && !startPicking -> picking = false
                                 else -> onBack()
@@ -345,15 +362,26 @@ fun ProgramsScreen(
                         busy = busy,
                         error = error,
                         alongside = adding,
+                        planMode = planning,
                         onStart = { req ->
-                            act(block = { session.startProgram(if (adding) req.copy(add = true) else req) }) {
-                                setupKey = null
-                                picking = false
-                                if (adding) {
-                                    adding = false
-                                    if (startAdding) onDone() else reload()
-                                } else {
-                                    onEditPlan()
+                            val running = data?.active
+                            if (planning && running != null) {
+                                act(block = { session.startProgram(req.copy(plan = true, programId = running.id.ifBlank { null })) }) {
+                                    setupKey = null
+                                    picking = false
+                                    planning = false
+                                    reload()
+                                }
+                            } else {
+                                act(block = { session.startProgram(if (adding) req.copy(add = true) else req) }) {
+                                    setupKey = null
+                                    picking = false
+                                    if (adding) {
+                                        adding = false
+                                        if (startAdding) onDone() else reload()
+                                    } else {
+                                        onEditPlan()
+                                    }
                                 }
                             }
                         },
@@ -389,9 +417,18 @@ fun ProgramsScreen(
                         alongside = adding,
                         partDays = d.partDays,
                         presetDays = built?.second?.program?.takeIf { it.key == setup.key }?.days,
+                        planMode = planning,
                         onStart = { req ->
                             val b = built
-                            if (b != null) {
+                            val running = data?.active
+                            if (planning && running != null) {
+                                act(block = { session.startProgram(req.copy(plan = true, programId = running.id.ifBlank { null })) }) {
+                                    setupKey = null
+                                    picking = false
+                                    planning = false
+                                    reload()
+                                }
+                            } else if (b != null) {
                                 act(block = {
                                     session.startProgram(req)
                                     session.startBuild(body = b.first)
@@ -432,6 +469,7 @@ fun ProgramsScreen(
                             onCycle = { cycleOpen = true },
                             onChange = { picking = true },
                             onEnd = { ending = true },
+                            onPlan = { planOpen = true },
                         )
                         // Programs beside the first (v0.543): each its own What's next and End.
                         d.also.forEach { x ->
@@ -457,6 +495,12 @@ fun ProgramsScreen(
                                 }
                             },
                         )
+                    } else if (planning) {
+                        // The next program (0.642): set up now, started when the cycle ends.
+                        Text("Pick the next program", style = MaterialTheme.typography.titleMedium)
+                        d.choices.filter { c -> c.key != d.active?.key && c.key != "max-test" }.forEach { c ->
+                            ProgramChoiceCard(c = c, edited = d.versions.containsKey(c.key), onPick = { pick(c.key) })
+                        }
                     } else if (adding) {
                         // Only programs to add, none already running.
                         d.choices.filter { c -> c.key != d.active?.key && d.also.none { it.key == c.key } }.forEach { c ->
@@ -612,6 +656,33 @@ fun ProgramsScreen(
             },
         )
     }
+    if (planOpen && active != null && active.endsOn != null) {
+        PlanNextDialog(
+            info = active,
+            busy = busy,
+            onClose = { planOpen = false },
+            onContinue = {
+                planOpen = false
+                act(block = { session.planNext(programId = active.id.ifBlank { null }, kind = "continue") })
+            },
+            onClear = {
+                planOpen = false
+                act(block = { session.planNext(programId = active.id.ifBlank { null }, kind = "clear") })
+            },
+            onDeload = { act(block = { session.seventhWeek(programId = active.id.ifBlank { null }, kind = "deload") }) },
+            onMaxTestWeek = {
+                planOpen = false
+                planning = true
+                picking = true
+                pick("max-test")
+            },
+            onSwitch = {
+                planOpen = false
+                planning = true
+                picking = true
+            },
+        )
+    }
     data?.also?.firstOrNull { it.id == nextAlso }?.let { x ->
         WhatsNextDialog(
             info = x,
@@ -714,6 +785,8 @@ private fun ActiveProgramCard(
     onCycle: () -> Unit,
     onChange: () -> Unit,
     onEnd: () -> Unit,
+    /** Plan what's next (0.642): from the cycle's last week. */
+    onPlan: () -> Unit = {},
 ) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -721,9 +794,13 @@ private fun ActiveProgramCard(
                 Text(info.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(info.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (info.blockDone) {
-                ProgramPill(label = "Cycle done · what's next?", filled = true, onClick = onCycle)
+            val next = info.next
+            if (info.blockDone && next != null && next.kind == "switch") {
+                Text("${next.name} starts shortly", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            } else if (info.blockDone) {
+                ProgramPill(label = if (next?.kind == "continue") "Confirm raises" else "Cycle done · what's next?", filled = true, onClick = onCycle)
             }
+            PlanNextLine(info = info, onPlan = onPlan)
             if (info.maxes.isNotEmpty()) {
                 Text(
                     if (builder) "WEIGHT FOR 5 REPS" else "TRAINING MAXES",
@@ -887,6 +964,13 @@ private fun WhatsNextDialog(
             )
             onMaxTestWeek?.let { test ->
                 ProgramPill(label = "Max test week · find your 1-rep maxes", modifier = Modifier.fillMaxWidth(), onClick = test)
+                if (info.seventh == "test") {
+                    Text(
+                        "You just tested your training maxes. A deload week first usually gives better numbers.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             ProgramPill(label = "New plan · starts over", modifier = Modifier.fillMaxWidth(), onClick = onNewPlan)
         }
@@ -1507,6 +1591,8 @@ private fun ProgramSetup(
     /** Build my plan (0.614): the program's weekdays, already placed. Days,
      *  Other days, Cardio and Finishers are skipped; the parts go in after. */
     presetDays: List<Int>? = null,
+    /** Planned to start when the running cycle ends (0.642): "Plan it". */
+    planMode: Boolean = false,
 ) {
     var step by remember(program.key) { mutableStateOf(0) }
     // A new program, not the running one again (0.635): "Weights" in place of
@@ -1847,7 +1933,17 @@ private fun ProgramSetup(
                 ProgramPill(label = "Next", filled = true, modifier = Modifier.weight(1f), onClick = { step += 1 })
             } else {
                 ProgramPill(
-                    label = if (busy) "Starting…" else if (editMode) "Save changes" else if (nextMaxes != null && !fromVersion) "Start next cycle" else "Start program",
+                    label = if (busy) {
+                        if (planMode) "Saving…" else "Starting…"
+                    } else if (planMode) {
+                        "Plan it"
+                    } else if (editMode) {
+                        "Save changes"
+                    } else if (nextMaxes != null && !fromVersion) {
+                        "Start next cycle"
+                    } else {
+                        "Start program"
+                    },
                     filled = true,
                     enabled = !busy,
                     modifier = Modifier.weight(1f),

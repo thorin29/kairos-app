@@ -93,6 +93,8 @@ internal fun BlockBuilder(
     garageFeet: Int? = null,
     onGarage: ((Int) -> Unit)? = null,
     onStart: (StartProgramRequest) -> Unit,
+    /** Planned to start when the running cycle ends (0.642): "Plan it". */
+    planMode: Boolean = false,
 ) {
     var step by remember(program.key) { mutableStateOf(0) }
     val steps = if (alongside) BUILDER_STEPS.filter { it !in PLAN_WIDE } else BUILDER_STEPS
@@ -425,7 +427,7 @@ internal fun BlockBuilder(
                 )
             } else {
                 ProgramPill(
-                    label = if (busy) "Starting…" else if (initial != null) "Save changes" else "Start program",
+                    label = if (busy) (if (planMode) "Saving…" else "Starting…") else if (planMode) "Plan it" else if (initial != null) "Save changes" else "Start program",
                     filled = true,
                     enabled = !busy,
                     modifier = Modifier.weight(1f),

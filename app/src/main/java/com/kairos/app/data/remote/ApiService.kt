@@ -212,6 +212,9 @@ interface ApiService {
     @POST("workouts/programs/preview")
     suspend fun previewProgram(@Body body: com.kairos.app.data.remote.dto.ProgramPreviewRequest): Response<com.kairos.app.data.remote.dto.ProgramPreviewDto>
 
+    @POST("workouts/programs/plan")
+    suspend fun planNext(@Body body: com.kairos.app.data.remote.dto.PlanNextRequest): Response<WorkoutAckDto>
+
     @POST("workouts/programs/start")
     suspend fun startProgram(@Body body: com.kairos.app.data.remote.dto.StartProgramRequest): Response<WorkoutAckDto>
 

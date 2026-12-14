@@ -723,6 +723,10 @@ class SessionRepository(
     suspend fun startProgram(body: com.kairos.app.data.remote.dto.StartProgramRequest): WorkoutAckDto =
         runAuthed { requireService().startProgram(body) }
 
+    /** Plan what's next after a cycle (server 0.875+): "continue" or "clear". */
+    suspend fun planNext(programId: String?, kind: String): WorkoutAckDto =
+        runAuthed { requireService().planNext(com.kairos.app.data.remote.dto.PlanNextRequest(programId = programId, kind = kind)) }
+
     suspend fun setGarageFeet(feet: Int): com.kairos.app.data.remote.dto.GarageAckDto =
         runAuthed { requireService().setGarage(com.kairos.app.data.remote.dto.GarageRequest(feet = feet)) }
 
@@ -1629,6 +1633,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 751
+        const val CLIENT_BUILD = 752
     }
 }

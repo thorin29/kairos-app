@@ -2727,6 +2727,20 @@ private fun askWhen(a: Ask, today: String): String = when (a) {
  *  what, when or what's wanted, and the kind it belongs to. */
 private data class ActionLine(val kind: String, val title: String, val sub: String)
 
+/** The program's Action items line (0.642, server 0.875): "Plan what's next · 5/3/1 ends Sat". */
+private fun programPlanLine(p: com.kairos.app.data.remote.dto.ProgramPlanItemDto): Pair<String, String> = when {
+    p.state == "plan" -> {
+        val day = try {
+            java.time.LocalDate.parse(p.endsOn).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.US)
+        } catch (_: Exception) {
+            ""
+        }
+        "Plan what's next" to "${p.name} ends $day".trim()
+    }
+    p.continuing -> "Confirm raises" to "${p.name} \u00b7 cycle done"
+    else -> "Pick what's next" to "${p.name} is done"
+}
+
 private fun actionLines(d: com.kairos.app.data.remote.dto.DashboardDto): List<ActionLine> = buildList {
     d.shoppingTrips.forEach { t -> add(ActionLine(kind = "shop", title = "Shopping ${t.storeName}", sub = "${t.got} of ${t.total} in the cart")) }
     actionAsks(d).forEach { a ->
@@ -2748,6 +2762,10 @@ private fun actionLines(d: com.kairos.app.data.remote.dto.DashboardDto): List<Ac
             if (m.rewardMonths > 0) "Bible ${if (m.rewardMonths == 1) "reward" else "rewards"}" else null,
         )
         add(ActionLine(kind = "money", title = "Money", sub = parts.joinToString(" \u00b7 ")))
+    }
+    d.programPlan?.let { p ->
+        val (title, sub) = programPlanLine(p)
+        add(ActionLine(kind = "program", title = title, sub = sub))
     }
     d.rollover?.let { add(ActionLine(kind = "school", title = "Start the new school term", sub = "On the website")) }
 }
@@ -2826,6 +2844,8 @@ fun ActionItemsScreen(
     onOpenGroceries: () -> Unit,
     onOpenMoney: () -> Unit,
     onOpenCoop: () -> Unit,
+    /** Plan what's next (0.642): Workouts. */
+    onOpenWorkouts: () -> Unit = {},
 ) {
     val container = rememberContainer()
     val amber = TileRoyal
@@ -2872,7 +2892,7 @@ fun ActionItemsScreen(
         val feels = ui.sportFeel.filter { f -> asks.none { it.key == "s|${f.eventId}|${f.dateISO}" } }
         val money = d.money?.takeIf { it.pendingApprovals > 0 || it.rewardMonths > 0 }
         val r = d.familyReward
-        val nothing = asks.isEmpty() && feels.isEmpty() && r == null && money == null && d.rollover == null && d.shoppingTrips.isEmpty()
+        val nothing = asks.isEmpty() && feels.isEmpty() && r == null && money == null && d.rollover == null && d.programPlan == null && d.shoppingTrips.isEmpty()
         CheckTodayLine(allDone = false)
         if (nothing) {
             Text("All caught up", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TileGreen)
@@ -3065,6 +3085,19 @@ fun ActionItemsScreen(
                     },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).heightIn(min = 48.dp),
                 ) { Text("Go shopping") }
+            }
+        }
+
+        d.programPlan?.let { p ->
+            val (title, sub) = programPlanLine(p)
+            CheckCard("Workouts", Color(0xFF9F1239)) {
+                CheckActionRow(
+                    title = title,
+                    sub = sub,
+                    button = if (p.state == "plan") "Plan" else "Open",
+                    enabled = true,
+                    onClick = onOpenWorkouts,
+                )
             }
         }
 

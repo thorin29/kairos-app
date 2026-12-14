@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — Plan what's next (0.642.0, server 0.875.0)
+
+- The program card (Workouts and Programs) shows "Plan what's next" in the
+  cycle's last week, then "Next: … · Change". The planner is `PlanNextDialog`
+  (PlanNext.kt); Switch and Max test week run the normal setup with
+  `planMode` ("Plan it") and send `plan = true` with the running program's id.
+  Continue and Clear go to `workouts/programs/plan`.
+- The forced pick: Workouts opens Programs (What's next) when the cycle has
+  ended and nothing is planned to start, once per visit (a flag in the
+  page's ViewModel), so coming Back never loops.
+- Action items: `programPlan` from the dashboard, a tile line and a Workouts
+  card with Plan / Open.
+
 ## 2026-12 — "Didn't go" reads settled (0.641.2)
 
 - `SportPage`: state "skipped" shows "You didn't go" + Change (local

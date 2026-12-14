@@ -105,6 +105,8 @@ fun WorkoutsScreen(
     onOpenTripEvent: (eventId: String, dayISO: String) -> Unit = { _, _ -> },
     /** Build my plan (0.614): the plan card's first button without a plan. */
     onBuildPlan: () -> Unit = onOpenPrograms,
+    /** Plan what's next (0.642): Programs, opened on the planner. */
+    onPlanNext: () -> Unit = onOpenPrograms,
 ) {
     val container = rememberContainer()
     val vm: WorkoutLogViewModel = viewModel(
@@ -122,6 +124,15 @@ fun WorkoutsScreen(
     var week by home.week
     var training by home.training
     var programs by home.programs
+    // A cycle that has ended with nothing planned (0.642): What's next opens
+    // with Workouts, once a visit, so the next program is picked first.
+    val gateActive = programs?.active
+    LaunchedEffect(gateActive?.blockDone, gateActive?.next?.kind) {
+        if (!home.programGate && gateActive != null && gateActive.blockDone && gateActive.next?.kind != "switch") {
+            home.programGate = true
+            onOpenPrograms()
+        }
+    }
 
     // Fetch Progress + This Week and write both back to the cache. Shared by the
     // initial load and the manual refresh so every successful fetch updates BOTH
@@ -277,6 +288,7 @@ fun WorkoutsScreen(
                             onEdit = onOpenEditPlan,
                             onChange = onChangeProgram,
                             onBuild = onBuildPlan,
+                            onPlan = onPlanNext,
                             onEndProgram = { restore ->
                                 scope.launch {
                                     runCatching { container.sessionRepository.endProgram(restore) }
@@ -708,6 +720,8 @@ private fun PlanCard(
     onSaved: () -> Unit = {},
     /** Build my plan (0.614). */
     onBuild: () -> Unit = onOpen,
+    /** Plan what's next (0.642): from the cycle's last week. */
+    onPlan: () -> Unit = onOpen,
 ) {
     val a = data.active
     val plan = data.plan
@@ -750,11 +764,20 @@ private fun PlanCard(
                         )
                     }
                 }
-                if (a.blockDone) {
+                val next = a.next
+                if (a.blockDone && next != null && next.kind == "switch") {
+                    Text("${next.name} starts shortly", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                } else if (a.blockDone) {
                     Box(Modifier.padding(end = 8.dp)) {
-                        ProgramPill(label = "What's next?", filled = true, modifier = Modifier.fillMaxWidth(), onClick = onOpen)
+                        ProgramPill(
+                            label = if (next?.kind == "continue") "Confirm raises" else "What's next?",
+                            filled = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = onOpen,
+                        )
                     }
                 }
+                Box(Modifier.padding(end = 8.dp)) { PlanNextLine(info = a, onPlan = onPlan) }
                 // Programs beside the first (v0.543): each its week and What's next.
                 data.also.forEach { x ->
                     HorizontalDivider(Modifier.padding(end = 8.dp))
@@ -1110,4 +1133,6 @@ private class WorkoutsHomeState : androidx.lifecycle.ViewModel() {
     val week = mutableStateOf<List<WeeklyActivityDto>>(emptyList())
     val training = mutableStateOf<com.kairos.app.data.remote.dto.WeeklyTrainingDto?>(null)
     val programs = mutableStateOf<com.kairos.app.data.remote.dto.ProgramsDto?>(null)
+    /** The ended cycle's What's next was opened for this visit (0.642): once, so Back doesn't loop. */
+    var programGate = false
 }

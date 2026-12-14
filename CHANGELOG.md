@@ -1,4 +1,10 @@
 # Changelog
+## 0.642.0
+
+- Plan what's next (server 0.875): in a program's last week, the Workouts card and Action items offer it. Continue, the Max test week, or another program set up now ("Plan it"); it starts by itself the day after the cycle ends. Continuing still asks you to confirm the raises at the end.
+- A 7th week set to a TM test gets a note and "Make it a deload" when you plan a Max test week.
+- A cycle that ended with nothing planned opens What's next when you open Workouts (once a visit).
+
 ## 0.641.2
 
 - A game you said you didn't go to shows "You didn't go" with Change instead of asking again; its warm-up is hidden.

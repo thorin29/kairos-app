@@ -675,6 +675,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                             onOpenPrograms = { navController.navigate(Route.Programs) },
                             onChangeProgram = { navController.navigate(Route.ProgramsChange) },
                             onBuildPlan = { navController.navigate(Route.ProgramsBuild) },
+                            onPlanNext = { navController.navigate(Route.ProgramsPlan) },
                             onOpenSavedPlans = { navController.navigate(Route.SavedPlans) },
                             onAddProgram = { navController.navigate(Route.ProgramsAdd) },
                             onTryProgram = { key -> navController.navigate(Route.ProgramsStart(key = key)) },
@@ -824,6 +825,23 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                             back()
                             navController.navigate(Route.EditPlan)
                         },
+                    )
+                }
+                composable<Route.ProgramsPlan> {
+                    val back: () -> Unit = {
+                        navController.previousBackStackEntry?.savedStateHandle?.let { h ->
+                            h["programsChanged"] = (h.get<Int>("programsChanged") ?: 0) + 1
+                        }
+                        navController.popBackStack()
+                    }
+                    ProgramsScreen(
+                        onBack = back,
+                        onDone = back,
+                        onEditPlan = {
+                            back()
+                            navController.navigate(Route.EditPlan)
+                        },
+                        startPlanning = true,
                     )
                 }
                 composable<Route.ProgramsRebuild> {
@@ -976,6 +994,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onOpenGroceries = { push("groceries") },
                         onOpenMoney = { push("money") },
                         onOpenCoop = { navController.navigate(Route.Coop) },
+                        onOpenWorkouts = { push("workouts") },
                     )
                 }
                 composable<Route.HomeTasks> {

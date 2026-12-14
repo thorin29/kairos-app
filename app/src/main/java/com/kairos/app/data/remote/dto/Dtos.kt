@@ -185,6 +185,18 @@ data class DashboardDto(
     val shoppingOthers: List<ShoppingOtherDto> = emptyList(),
     /** Books being read with no open goal (server 0.872+): the Reading tile shows them too. */
     val readingBooks: List<ReadingBookDto> = emptyList(),
+    /** Plan what's next for the person's program (server 0.875+), for Action items. */
+    val programPlan: ProgramPlanItemDto? = null,
+)
+
+/** The program's Action items line (server 0.875+): state "plan" (its last
+ *  week, nothing planned) or "done" (ended, waiting; continuing: raises left). */
+@Serializable
+data class ProgramPlanItemDto(
+    val name: String = "",
+    val endsOn: String = "",
+    val state: String = "plan",
+    val continuing: Boolean = false,
 )
 
 /** A book being read with no open goal (server 0.872+): how far through it. */
@@ -1180,7 +1192,23 @@ data class ProgramInfoDto(
     val seventhAsk: Boolean = false,
     /** The Max test week program (server 0.869+): its results so far. */
     val maxTest: MaxTestDto? = null,
+    /** This cycle's 7th week (server 0.875+): "ask", "deload", "test", or null. */
+    val seventh: String? = null,
+    /** The cycle's last week is under way (server 0.875+): plan what's next. */
+    val lastWeek: Boolean = false,
+    /** The cycle's last day (server 0.875+). */
+    val endsOn: String? = null,
+    /** What's planned after this cycle (server 0.875+). */
+    val next: ProgramNextDto? = null,
 )
+
+/** What's planned after a cycle (server 0.875+): kind "continue" or "switch". */
+@Serializable
+data class ProgramNextDto(val kind: String = "", val key: String = "", val name: String = "")
+
+/** POST workouts/programs/plan (server 0.875+): kind "continue" or "clear". */
+@Serializable
+data class PlanNextRequest(val programId: String? = null, val kind: String)
 
 @Serializable
 data class MaxTestDto(
@@ -1433,6 +1461,8 @@ data class StartProgramRequest(
     val programId: String? = null,
     /** Starting weights from the Weights step, pool id → weight (server 0.866+). */
     val startWeights: Map<String, Double>? = null,
+    /** Planned, not started (server 0.875+): it starts when programId's cycle ends. */
+    val plan: Boolean? = null,
 )
 
 /** A new program's week 1, before Start (server 0.866+). */

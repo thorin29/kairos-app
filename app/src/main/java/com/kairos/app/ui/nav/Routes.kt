@@ -133,6 +133,10 @@ sealed interface Route {
     @Serializable
     data object ProgramsRebuild : Route
 
+    /** Plan what's next (0.642): Programs, opened on the planner. */
+    @Serializable
+    data object ProgramsPlan : Route
+
     @Serializable
     data class WeightCalculator(
         val forLog: Boolean = false,
