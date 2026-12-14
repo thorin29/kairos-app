@@ -1,4 +1,8 @@
 # Changelog
+## 0.641.2
+
+- A game you said you didn't go to shows "You didn't go" with Change instead of asking again; its warm-up is hidden.
+
 ## 0.641.1
 
 - Workouts tile: a skipped workout is grey and says Skipped (server 0.874), never green.

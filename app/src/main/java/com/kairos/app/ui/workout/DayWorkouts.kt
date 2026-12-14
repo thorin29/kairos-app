@@ -249,15 +249,33 @@ internal fun SportPage(
                 Text(sport.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             }
         }
-        if (sport.ended || sport.state != "open") BlockSectionLabel(text = "Did you go?")
-        if (sport.ended || sport.state != "open") OutlinedCard(Modifier.fillMaxWidth()) {
+        // Answered No (0.642): settled, not still asking. Change opens the
+        // question again; the warm-up goes with the game.
+        var changing by remember(sport.eventId, sport.state) { mutableStateOf(false) }
+        val declined = sport.state == "skipped" && !changing
+        if (declined) {
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "You didn't go",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    androidx.compose.material3.TextButton(onClick = { changing = true }) { Text("Change") }
+                }
+            }
+        }
+        if (!declined && (sport.ended || sport.state != "open")) BlockSectionLabel(text = "Did you go?")
+        if (!declined && (sport.ended || sport.state != "open")) OutlinedCard(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (sport.state == "went") {
                     androidx.compose.material3.Button(onClick = {}) { Text("Yes, I went") }
                 } else {
                     AccentOutlinedButton(onClick = { onAnswer(true) }) { Text("Yes, I went") }
                     if (sport.state == "skipped") {
-                        androidx.compose.material3.Button(onClick = {}) { Text("No") }
+                        // Already No: tapping it again settles back (0.642).
+                        androidx.compose.material3.Button(onClick = { changing = false }) { Text("No") }
                     } else {
                         AccentOutlinedButton(onClick = { onAnswer(false) }) { Text("No") }
                     }
@@ -285,8 +303,10 @@ internal fun SportPage(
                 }
             }
         }
-        BlockSectionLabel(text = "Warm-up")
-        warmup()
+        if (!declined) {
+            BlockSectionLabel(text = "Warm-up")
+            warmup()
+        }
     }
 }
 

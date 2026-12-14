@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — "Didn't go" reads settled (0.641.2)
+
+- `SportPage`: state "skipped" shows "You didn't go" + Change (local
+  `changing`, keyed on event and state) in place of the question, and hides
+  the warm-up. In Change mode, tapping the already-chosen No settles back.
+
 ## 2026-12 — Skipped never reads green (0.641.1)
 
 - `WorkoutNameLine` checks `skipped` before `done` for the name and the dot:
