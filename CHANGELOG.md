@@ -1,4 +1,8 @@
 # Changelog
+## 0.642.1
+
+- Suggestion cards (like Game today) are white with a green edge and stripe, so they stand out from the page.
+
 ## 0.642.0
 
 - Plan what's next (server 0.875): in a program's last week, the Workouts card and Action items offer it. Continue, the Max test week, or another program set up now ("Plan it"); it starts by itself the day after the cycle ends. Continuing still asks you to confirm the raises at the end.

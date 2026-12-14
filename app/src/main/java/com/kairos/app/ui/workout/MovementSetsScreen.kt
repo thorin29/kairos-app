@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -827,13 +828,17 @@ internal fun SuggestionCard(
     onAnswer: (String) -> Unit,
 ) {
     val shape = RoundedCornerShape(16.dp)
+    val accent = MaterialTheme.colorScheme.primary
     Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.06f))
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), shape)
-            .padding(14.dp),
+            // Stands out from the grey page and the white cards (0.642.1):
+            // white, an accent edge and a stripe down the left.
+            .background(MaterialTheme.colorScheme.surface)
+            .drawBehind { drawRect(color = accent, size = androidx.compose.ui.geometry.Size(4.dp.toPx(), size.height)) }
+            .border(1.dp, accent.copy(alpha = 0.45f), shape)
+            .padding(start = 18.dp, top = 14.dp, end = 14.dp, bottom = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
