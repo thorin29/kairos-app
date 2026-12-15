@@ -145,6 +145,37 @@ internal object ShareClassify {
      * How often to send (v0.596): every 10 s while someone has Family map
      * open, every 30 s on foot in a tracked zone, else the mode's own.
      */
+    /** A drive's kept fixes (0.643): at most this far apart in time... */
+    const val DRIVE_KEEP_MS = 30_000L
+    /** ...or distance, or as soon as the road turns this much. */
+    const val DRIVE_KEEP_M = 400.0
+    const val DRIVE_TURN_DEG = 20.0
+    /** Slower than this (≈ 7 mph) every fix is kept: slowing, lights, arriving. */
+    const val DRIVE_SLOW_MPS = 3.0
+
+    /**
+     * Keep this fix of a drive (0.643)? A drive used to send a fix every 5 s
+     * (about 700 an hour). Like Google's timeline, only what shapes the path
+     * goes: a turn, 400 m, 30 s, or anything slow. The map still gets every
+     * fix while someone has Family map open (live), and so does an SOS.
+     */
+    fun keepDriveFix(
+        sinceKeptMs: Long?,
+        metresFromKept: Double,
+        bearing: Double?,
+        keptBearing: Double?,
+        speed: Double?,
+    ): Boolean {
+        if (sinceKeptMs == null) return true
+        if (sinceKeptMs >= DRIVE_KEEP_MS || metresFromKept >= DRIVE_KEEP_M) return true
+        if (speed == null || speed < DRIVE_SLOW_MPS) return true
+        if (bearing != null && keptBearing != null) {
+            val d = Math.abs(((bearing - keptBearing) % 360.0 + 540.0) % 360.0 - 180.0)
+            if (d >= DRIVE_TURN_DEG) return true
+        }
+        return false
+    }
+
     fun sendEvery(mode: ShareMode, live: Boolean, inTracked: Boolean): Long = when {
         live -> 10_000L
         mode == ShareMode.ON_FOOT && inTracked -> 30_000L

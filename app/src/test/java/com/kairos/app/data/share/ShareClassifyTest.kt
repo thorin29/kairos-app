@@ -103,4 +103,19 @@ class ShareClassifyTest {
         assertEquals(10_000L to 10_000L, ShareClassify.sosEvery(sinceStartMs = 10 * 60_000, moving = true, battery = 18))
         assertEquals(5 * 60_000L to 5 * 60_000L, ShareClassify.sosEvery(sinceStartMs = 10 * 60_000, moving = false, battery = 8))
     }
+
+    @Test fun aDriveKeepsOnlyWhatShapesItsPath() {
+        val keep = { since: Long?, m: Double, b: Double?, kb: Double?, v: Double? ->
+            ShareClassify.keepDriveFix(sinceKeptMs = since, metresFromKept = m, bearing = b, keptBearing = kb, speed = v)
+        }
+        assertEquals(true, keep(null, 0.0, null, null, 20.0))
+        // Straight at speed, 5 s on: dropped.
+        assertEquals(false, keep(5_000L, 100.0, 90.0, 92.0, 20.0))
+        // 30 s, 400 m, a 20° turn (across north too), or slow: kept.
+        assertEquals(true, keep(30_000L, 100.0, 90.0, 90.0, 20.0))
+        assertEquals(true, keep(10_000L, 400.0, 90.0, 90.0, 20.0))
+        assertEquals(true, keep(5_000L, 100.0, 10.0, 350.0, 20.0))
+        assertEquals(false, keep(5_000L, 100.0, 5.0, 355.0, 20.0))
+        assertEquals(true, keep(5_000L, 20.0, 90.0, 90.0, 2.0))
+    }
 }

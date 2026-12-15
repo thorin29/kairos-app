@@ -1,4 +1,8 @@
 # Changelog
+## 0.643.0
+
+- A drive nobody is watching sends only the fixes that shape its path: a turn, every 400 m or 30 s, and anything slow. About a third as many points on a city drive. With Family map open (or an SOS), every fix still goes.
+
 ## 0.642.1
 
 - Suggestion cards (like Game today) are white with a green edge and stripe, so they stand out from the page.

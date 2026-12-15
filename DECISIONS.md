@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-12 — Thinner drives (0.643.0, server 0.876.2)
+
+- VEHICLE mode asked for a fix every 5 s / 50 m and sent all of them, so a
+  drive was ≈ 700 points an hour even with nobody watching. Now, when not
+  live, `ShareClassify.keepDriveFix` keeps a fix on a 20° turn, 400 m, 30 s,
+  or under 3 m/s; the rest are dropped on the phone. The GPS request is
+  unchanged, so mode changes, stop detection and walk tracking see every fix.
+  Live (Family map open) and SOS keep every fix.
+
 ## 2026-12 — Plan what's next (0.642.0, server 0.875.0)
 
 - The program card (Workouts and Programs) shows "Plan what's next" in the

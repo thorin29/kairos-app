@@ -287,6 +287,8 @@ class ShareService : Service() {
     private var checkFixes = 0
     private var lastCheckAt = 0L
     private var lastPointAt = 0L
+    /** The last fix sent (0.643), for thinning a drive. */
+    private var lastSent: Location? = null
     private var lastFlushAt = 0L
     @Volatile private var flushNow = false
 
@@ -651,7 +653,21 @@ class ShareService : Service() {
                 }
             }
             ShareMode.ON_FOOT, ShareMode.VEHICLE, ShareMode.MOVING -> {
-                record(loc, t, speed, act, wifi)
+                // A drive nobody is watching keeps only the fixes that shape
+                // its path (0.643); everything else is recorded as before.
+                val kept = lastSent
+                val thin = mode == ShareMode.VEHICLE && liveUntil <= now
+                if (!thin ||
+                    ShareClassify.keepDriveFix(
+                        sinceKeptMs = kept?.let { t - it.time },
+                        metresFromKept = kept?.let { loc.distanceTo(it).toDouble() } ?: 0.0,
+                        bearing = if (loc.hasBearing()) loc.bearing.toDouble() else null,
+                        keptBearing = kept?.takeIf { it.hasBearing() }?.bearing?.toDouble(),
+                        speed = speed,
+                    )
+                ) {
+                    record(loc, t, speed, act, wifi)
+                }
                 if (moved && (acc ?: 999.0) <= 50.0) {
                     anchor = loc
                     lastMoveAt = t
@@ -713,6 +729,7 @@ class ShareService : Service() {
     private fun record(loc: Location, t: Long, speed: Double?, act: ShareActivity, wifi: String?) {
         val counted = synchronized(stepTimes) { stepsSincePoint.also { stepsSincePoint = 0 } }
         lastPointAt = System.currentTimeMillis()
+        lastSent = Location(loc).apply { time = t }
         val point = AppPointDto(
             t = t,
             lat = loc.latitude,
