@@ -203,8 +203,9 @@ interface ApiService {
     @POST("workouts/feedback")
     suspend fun saveFeedback(@Body body: com.kairos.app.data.remote.dto.FeedbackRequest): Response<WorkoutAckDto>
 
+    /** compact=1 (server 0.876.3+): each movement once; see ProgramsDto.withOptions. */
     @GET("workouts/programs")
-    suspend fun programs(): Response<com.kairos.app.data.remote.dto.ProgramsDto>
+    suspend fun programs(@Query("compact") compact: Int = 1): Response<com.kairos.app.data.remote.dto.ProgramsDto>
 
     @GET("workouts/plates")
     suspend fun calculatorStock(): Response<com.kairos.app.data.remote.dto.CalculatorStockDto>

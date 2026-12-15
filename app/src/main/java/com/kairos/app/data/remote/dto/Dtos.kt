@@ -1287,7 +1287,30 @@ data class ProgramsDto(
     val also: List<ProgramInfoDto> = emptyList(),
     /** No new best in 2+ main groups for 4 weeks (server 0.752+), or null. */
     val plateau: PlateauDto? = null,
-)
+    /** Compact form (server 0.876.3+, asked with compact=1): each movement
+     *  once, by id; slots list `optionIds`. [withOptions] puts them back. */
+    val moves: Map<String, ProgramOptionDto> = emptyMap(),
+) {
+    /** Each slot's options filled in from [moves] (0.643.1); as is when not compact. */
+    fun withOptions(): ProgramsDto = if (moves.isEmpty()) {
+        this
+    } else {
+        copy(
+            choices = choices.map { c ->
+                c.copy(
+                    days = c.days.map { d ->
+                        d.copy(
+                            roles = d.roles.map { r ->
+                                if (r.optionIds.isEmpty()) r else r.copy(options = r.optionIds.mapNotNull { id -> moves[id]?.copy(id = id) })
+                            },
+                        )
+                    },
+                )
+            },
+            moves = emptyMap(),
+        )
+    }
+}
 
 /** The plateau card (server 0.752+). `program`: one to try with your own
  *  plan; null when a program that runs on is the plan (New plan instead). */
@@ -1413,6 +1436,8 @@ data class ProgramRoleDto(
     val block: String? = null,
     /** A finisher's sets by option id, when they differ (server 0.732+). */
     val schemes: Map<String, String> = emptyMap(),
+    /** The compact form's choices, ids into ProgramsDto.moves (server 0.876.3+). */
+    val optionIds: List<String> = emptyList(),
 )
 
 @Serializable

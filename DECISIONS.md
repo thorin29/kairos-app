@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Compact Programs, server vs network (0.643.1, server 0.876.3)
+
+- `programs(compact = 1)`; `ProgramsDto.withOptions()` fills each role's
+  `options` from `moves` in SessionRepository.loadPrograms, so screens are
+  unchanged. Against an older server `moves` is empty and nothing changes.
+- SlowCallListener reads `Server-Timing` (dur ms): "server X · network Y";
+  without it "answer X" (it used to say "server" for the whole wait).
+
 ## 2026-12 — Thinner drives (0.643.0, server 0.876.2)
 
 - VEHICLE mode asked for a fix every 5 s / 50 m and sent all of them, so a

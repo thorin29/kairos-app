@@ -1,4 +1,9 @@
 # Changelog
+## 0.643.1
+
+- Programs loads in compact form (server 0.876.3+): each movement once, filled back into every slot on load.
+- Slow-call notes in Diagnostics split the wait into "server" and "network" using the server's own timing, so a weak signal no longer reads as a slow server.
+
 ## 0.643.0
 
 - A drive nobody is watching sends only the fixes that shape its path: a turn, every 400 m or 30 s, and anything slow. About a third as many points on a city drive. With Family map open (or an SOS), every fix still goes.
