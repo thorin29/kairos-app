@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Backdated pauses (0.643.3, server 0.876.7)
+
+- The pause calendar opens 30 days back; a range ending before today is
+  "Add pause"; a past pause shows its dates and Remove. The Workouts line
+  shows the pause running or next, not a past one. The server holds a
+  program's weeks through pauses.
+
 ## 2026-12 — Plates load heaviest first (0.643.2, server 0.876.6)
 
 - platesFromOwned takes the heaviest plates that still make the closest

@@ -59,7 +59,7 @@ private fun pauseDay(iso: String): String = try {
 private val PAUSE_REASONS = listOf("SICK" to "Sick", "HURT" to "Injured", "VACATION" to "Vacation", "OTHER" to "Other")
 
 private fun pauseSpan(p: WorkoutPauseDto, today: String): String =
-    if (p.from > today) pauseDay(p.from) + " through " + pauseDay(p.to) else "Through " + pauseDay(p.to)
+    if (p.from > today || p.to < today) pauseDay(p.from) + " through " + pauseDay(p.to) else "Through " + pauseDay(p.to)
 
 @Composable
 private fun PauseChip(label: String, on: Boolean, onClick: () -> Unit) {
@@ -98,8 +98,9 @@ internal fun pauseLine(refreshKey: Int): String? {
     val session = rememberContainer().sessionRepository
     var pauses by remember { mutableStateOf<List<WorkoutPauseDto>?>(null) }
     LaunchedEffect(refreshKey) { pauses = runCatching { session.workoutPauses() }.getOrNull() ?: pauses }
-    val first = pauses?.firstOrNull() ?: return null
     val today = LocalDate.now().toString()
+    // The one running or next (0.643.3: past ones are listed too).
+    val first = pauses?.firstOrNull { it.to >= today } ?: return null
     return if (first.from > today) "From " + shortDay(first.from) else "Until " + shortDay(first.to)
 }
 
@@ -164,7 +165,7 @@ fun WorkoutPauseScreen(onBack: () -> Unit) {
                             }
                             if (p.kind == "personal") {
                                 TextButton(onClick = { run { session.endWorkoutPause(p.id) } }, enabled = !busy) {
-                                    Text(if (p.from > today.toString()) "Remove" else "End")
+                                    Text(if (p.from > today.toString() || p.to < today.toString()) "Remove" else "End")
                                 }
                             }
                         }
@@ -221,7 +222,15 @@ fun WorkoutPauseScreen(onBack: () -> Unit) {
                         },
                         enabled = !busy && from != null && to != null,
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text(if (from?.isAfter(today) == true) "Plan pause" else "Start pause") }
+                    ) {
+                        Text(
+                            when {
+                                from?.isAfter(today) == true -> "Plan pause"
+                                to?.isBefore(today) == true -> "Add pause"
+                                else -> "Start pause"
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -229,14 +238,15 @@ fun WorkoutPauseScreen(onBack: () -> Unit) {
 }
 
 /**
- * A month you can page through (today up to a year on), for picking a pause's
- * range (v0.494): the first and last day filled, the days between tinted,
- * today ringed, days before today greyed out.
+ * A month you can page through (30 days back to a year on, 0.643.3: "I was
+ * sick last week"), for picking a pause's range (v0.494): the first and last
+ * day filled, the days between tinted, today ringed, earlier days greyed out.
  */
 @Composable
 private fun PauseRangeCalendar(from: LocalDate?, to: LocalDate?, today: LocalDate, onTap: (LocalDate) -> Unit) {
     var month by remember { mutableStateOf(java.time.YearMonth.from(from ?: today)) }
-    val first = java.time.YearMonth.from(today)
+    val earliest = today.minusDays(30)
+    val first = java.time.YearMonth.from(earliest)
     val last = java.time.YearMonth.from(today.plusDays(365))
     val accent = MaterialTheme.colorScheme.primary
     val band = accent.copy(alpha = 0.16f)
@@ -275,7 +285,7 @@ private fun PauseRangeCalendar(from: LocalDate?, to: LocalDate?, today: LocalDat
                     val d = week.getOrNull(i)
                     val inRange = d != null && from != null && to != null && !d.isBefore(from) && !d.isAfter(to)
                     val isEnd = d != null && (d == from || d == to)
-                    val off = d == null || d.isBefore(today)
+                    val off = d == null || d.isBefore(earliest)
                     Box(
                         Modifier
                             .weight(1f)

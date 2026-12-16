@@ -565,7 +565,7 @@ class SessionRepository(
     suspend fun workoutPauses(): List<com.kairos.app.data.remote.dto.WorkoutPauseDto> =
         runAuthed { requireService().workoutPauses() }.pauses
 
-    /** A pause from [from] (today or later, server 0.680+) through [until]. */
+    /** A pause from [from] (30 days back on, server 0.876.7+) through [until]. */
     suspend fun startWorkoutPause(reason: String, from: String, until: String): List<com.kairos.app.data.remote.dto.WorkoutPauseDto> =
         runAuthed { requireService().setWorkoutPause(com.kairos.app.data.remote.dto.WorkoutPauseRequest(reason = reason, until = until, from = from)) }.pauses
 
@@ -1633,6 +1633,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 756
+        const val CLIENT_BUILD = 757
     }
 }

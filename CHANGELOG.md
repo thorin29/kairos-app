@@ -1,4 +1,8 @@
 # Changelog
+## 0.643.3
+
+- Pause workouts: a pause can start up to 30 days back ("Add pause"), for when you were sick and didn't pause. Past ones are listed with Remove. With server 0.876.7, a program's weeks hold through a pause.
+
 ## 0.643.2
 
 - Weight calculator: your plates load heaviest first, so a 45 put on for one set stays on for the next (server 0.876.6 does the same).
