@@ -1,4 +1,8 @@
 # Changelog
+## 0.643.2
+
+- Weight calculator: your plates load heaviest first, so a 45 put on for one set stays on for the next (server 0.876.6 does the same).
+
 ## 0.643.1
 
 - Programs loads in compact form (server 0.876.3+): each movement once, filled back into every slot on load.

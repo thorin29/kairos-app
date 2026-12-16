@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Plates load heaviest first (0.643.2, server 0.876.6)
+
+- platesFromOwned takes the heaviest plates that still make the closest
+  load, not the fewest plates: 165 on a 45 bar is 45+10+5 a side, not 35+25,
+  so a 45 loaded for one set isn't swapped back for a 35 on the next.
+
 ## 2026-12 — Compact Programs, server vs network (0.643.1, server 0.876.3)
 
 - `programs(compact = 1)`; `ProgramsDto.withOptions()` fills each role's

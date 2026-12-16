@@ -115,38 +115,51 @@ fun ownedPlates(stock: List<com.kairos.app.data.remote.dto.PlateStockDto>?, frac
 
 /**
  * The plates for [total] from what's owned (one id per pair, heaviest first):
- * the closest load at or under it, fewest plates (the web's platesFromOwned).
+ * the closest load at or under it, heaviest plates first (the web's platesFromOwned).
  */
 fun platesFromOwned(total: Double, barWeight: Double, owned: List<OwnedPlate>): List<String> {
+    // 0.643.2 (server 0.876.6): loaded as people load a bar, the heaviest
+    // plates that still make the weight, then the rest: 60 a side is
+    // 45 + 10 + 5, not 35 + 25 (fewer plates, but the 45 just put on would
+    // come off again).
     val target = kotlin.math.floor((total - barWeight) / 2 * 4 + 1e-6).toInt()
     if (target <= 0) return emptyList()
-    val items = owned.flatMap { o ->
-        val u = Math.round((PLATE_BY_ID[o.id]?.weight ?: 0.0) * 4).toInt()
-        List(o.pairs) { o.id to u }
-    }.filter { it.second > 0 }
-    val inf = 1 shl 20
-    val rows = ArrayList<IntArray>(items.size + 1)
-    rows.add(IntArray(target + 1) { if (it == 0) 0 else inf })
-    for ((_, u0) in items) {
-        val prev = rows.last()
-        val row = prev.copyOf()
-        for (u in u0..target) if (prev[u - u0] + 1 < row[u]) row[u] = prev[u - u0] + 1
-        rows.add(row)
-    }
-    var u = target
-    while (u > 0 && rows.last()[u] >= inf) u--
-    val out = mutableListOf<String>()
-    var k = items.size
-    while (k > 0 && u > 0) {
-        if (rows[k][u] != rows[k - 1][u]) {
-            out.add(items[k - 1].first)
-            u -= items[k - 1].second
+    data class Group(val id: String, val u: Int, val n: Int)
+    val groups = owned
+        .map { o -> Group(id = o.id, u = Math.round((PLATE_BY_ID[o.id]?.weight ?: 0.0) * 4).toInt(), n = o.pairs) }
+        .filter { it.u > 0 && it.n > 0 }
+        .sortedWith(compareByDescending<Group> { it.u }.thenByDescending { PLATE_BY_ID[it.id]?.diameterMm ?: 0 })
+    // reach[g][u]: u quarter pounds can be made from groups g onward.
+    val reach = Array(groups.size + 1) { BooleanArray(target + 1) }
+    reach[groups.size][0] = true
+    for (g in groups.indices.reversed()) {
+        val w = groups[g].u
+        for (u in 0..target) {
+            var c = 0
+            while (c <= groups[g].n && c * w <= u) {
+                if (reach[g + 1][u - c * w]) {
+                    reach[g][u] = true
+                    break
+                }
+                c++
+            }
         }
-        k--
     }
-    return out.sortedWith(
-        compareByDescending<String> { PLATE_BY_ID[it]?.weight ?: 0.0 }.thenByDescending { PLATE_BY_ID[it]?.diameterMm ?: 0 },
-    )
+    var rem = target
+    while (rem > 0 && !reach[0][rem]) rem--
+    val out = mutableListOf<String>()
+    groups.forEachIndexed { g, gr ->
+        var c = minOf(gr.n, rem / gr.u)
+        while (c >= 0) {
+            if (reach[g + 1][rem - c * gr.u]) {
+                repeat(c) { out.add(gr.id) }
+                rem -= c * gr.u
+                break
+            }
+            c--
+        }
+    }
+    return out
 }
 
 /** The plates for [total]: from what's owned when entered, else any. */
