@@ -1,4 +1,8 @@
 # Changelog
+## 0.643.9
+
+- A queued change goes out as soon as the server is back, or the network returns, instead of waiting out the retry back-off from 0.643.8. Only the background check waits.
+
 ## 0.643.8
 
 - A saved change the server keeps failing no longer holds up everything queued behind it: tries back off to every 10 minutes, and one the server errors on (500) for about 45 minutes is dropped. A server that's down or restarting is never a reason to drop.

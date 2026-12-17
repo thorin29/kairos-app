@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — 0.643.9: back-off gates only the background poll
+
+- 0.643.8 put the server-error back-off in replayAll, so the server coming back
+  (ServerStatusTracker edge) couldn't replay until it ran out; the unit test
+  replays_when_server_returns_without_any_connectivity_change caught it. Now
+  only the 15 s poll waits, and the server-back edge clears it. Drop counting
+  is unchanged.
+
 ## 2026-12 — Outside review, area 5: timers and polling (0.643.8, server 0.877.2)
 
 - SyncManager: 5xx/408/425/429 back off (15 s doubling, 10 min cap) via

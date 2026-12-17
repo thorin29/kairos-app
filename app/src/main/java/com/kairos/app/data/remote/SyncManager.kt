@@ -93,7 +93,10 @@ class SyncManager(
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             var wasUnavailable = false
             ServerStatusTracker.unavailable.collect { unavailable ->
-                if (wasUnavailable && !unavailable) safeReplay()
+                if (wasUnavailable && !unavailable) {
+                    serverRetryAt = 0L
+                    safeReplay()
+                }
                 wasUnavailable = unavailable
             }
         }
@@ -120,6 +123,10 @@ class SyncManager(
                 // Refused for sign-in reasons (0.643.5): every 5 minutes, not
                 // every 15 seconds, until sign-in is fixed.
                 if (System.currentTimeMillis() - authRefusedAt < AUTH_RETRY_MS) continue
+                // Server errors back off (0.643.9): only this background poll
+                // waits; the server coming back, the network returning or a
+                // screen's own replay still try at once.
+                if (System.currentTimeMillis() < serverRetryAt) continue
                 if (isOnline() && runCatching { queue.snapshot() }.getOrDefault(emptyList()).isNotEmpty()) safeReplay()
             }
         }
@@ -182,7 +189,6 @@ class SyncManager(
         mutex.withLock {
             val items = queue.snapshot()
             if (items.isEmpty() || !isOnline()) return
-            if (System.currentTimeMillis() < serverRetryAt) return
             _syncing.value = true
             var changedAny = false
             // As each queued create replays and returns its real id, record
