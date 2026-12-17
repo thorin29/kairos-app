@@ -476,6 +476,16 @@ class SessionRepository(
         return service
     }
 
+    /** Share my location on/off for the family (0.643.7), from a worker:
+     *  true = told, false = try again, null = refused (not to retry). */
+    suspend fun reportSharingFromBackground(on: Boolean, reason: String): Boolean? {
+        val svc = backgroundService() ?: return false
+        val r = runCatching { apiCall { svc.appSharing(com.kairos.app.data.remote.dto.AppSharingRequest(on = on, reason = reason)) } }
+        if (r.isSuccess) return true
+        val err = (r.exceptionOrNull() as? com.kairos.app.data.remote.ApiException)?.error
+        return if (err is com.kairos.app.data.remote.ApiError.Forbidden || err is com.kairos.app.data.remote.ApiError.NotFound) null else false
+    }
+
     /** This person's notification choices (server 0.772+), or null offline. */
     suspend fun notifyPrefsFromBackground(): com.kairos.app.data.remote.dto.NotifyPrefsResponse? {
         val svc = backgroundService() ?: return null
@@ -1674,6 +1684,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 760
+        const val CLIENT_BUILD = 761
     }
 }

@@ -72,19 +72,28 @@ internal object Sos {
         send(context)
     }
 
+    /** A start is on its way (0.643.7): the 5-second tick doesn't send
+     *  another while it waits, so a slow signal can't alert the family twice. */
+    private val starting = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /** Tell the server (again, until it's had it). */
     fun send(context: Context) {
         val s = active(context) ?: return
         if (s.sent) return
+        if (!starting.compareAndSet(false, true)) return
         val app = context.applicationContext
         io.launch {
-            val r = runCatching {
-                repo(app).sos(
-                    SosRequest(action = "start", silent = s.silent, battery = battery(app), floors = floors(), climbM = Baro.relative()),
-                )
-            }.getOrNull() ?: return@launch
-            val cur = active(app) ?: return@launch
-            save(app, cur.copy(sent = true, until = r.until ?: cur.until))
+            try {
+                val r = runCatching {
+                    repo(app).sos(
+                        SosRequest(action = "start", silent = s.silent, battery = battery(app), floors = floors(), climbM = Baro.relative()),
+                    )
+                }.getOrNull() ?: return@launch
+                val cur = active(app) ?: return@launch
+                save(app, cur.copy(sent = true, until = r.until ?: cur.until))
+            } finally {
+                starting.set(false)
+            }
         }
     }
 

@@ -181,11 +181,11 @@ internal object ShareLocation {
         start(context)
     }
 
+    /** Through WorkManager (0.643.7): waits for a network and retries, so a
+     *  switch-off on a bad signal or before the network is up after a restart
+     *  still reaches the family. The newest switch replaces one not yet sent. */
     private fun report(context: Context, on: Boolean, reason: String) {
-        val app = context.applicationContext
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
-            runCatching { (app as KairosApp).container.sessionRepository.reportSharing(on = on, reason = reason) }
-        }
+        ReportSharingWorker.enqueue(context, on = on, reason = reason)
     }
 
     private fun start(context: Context) {
@@ -278,6 +278,12 @@ internal object ShareLocation {
             if (batch.isEmpty()) return
             val res = runCatching { repo.sendAppPoints(batch) }
             val sent = res.getOrNull()
+            // Taken off Family map (0.643.7): the server keeps nothing, so the
+            // GPS stops instead of running all day for no one.
+            if ((res.exceptionOrNull() as? com.kairos.app.data.remote.ApiException)?.error is com.kairos.app.data.remote.ApiError.Forbidden) {
+                notOnMap(context)
+                return
+            }
             if (sent == null) {
                 _status.value = _status.value.copy(error = res.exceptionOrNull()?.message?.let { "Not sent: $it" } ?: "Not sent")
                 return
@@ -289,6 +295,15 @@ internal object ShareLocation {
                 _status.value = _status.value.copy(unsent = left.size, lastSentAt = System.currentTimeMillis(), zone = sent.zone, error = null)
             }
         }
+    }
+
+    /** Off here, the unsent points dropped, and the reason shown. The family
+     *  isn't told it was switched off: no one chose to. */
+    private suspend fun notOnMap(context: Context) {
+        prefs(context).edit().putBoolean("on", false).apply()
+        stop(context)
+        fileLock.withLock { runCatching { buffer(context).delete() } }
+        _status.value = _status.value.copy(on = false, unsent = 0, error = "Turned off: you're not on Family map")
     }
 
     private fun read(context: Context): List<AppPointDto> {

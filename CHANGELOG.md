@@ -1,4 +1,11 @@
 # Changelog
+## 0.643.7
+
+- An SOS on a weak signal is sent once at a time, so the family is alerted once.
+- Switching Share my location off (or losing location permission) reaches the family even if the phone is offline at that moment: it waits for a network and retries.
+- Taken off Family map: the phone turns sharing off and says why, instead of running GPS all day for nothing.
+- Needs server 0.877.0 (greyed "Sharing off since …" on the map).
+
 ## 0.643.6
 
 - When the phone changes person or server (or is forgotten), location sharing, an SOS, a trip, reminders and the home-screen widget's tasks stop and are cleared; unsent location points are capped at the newest 5,000.

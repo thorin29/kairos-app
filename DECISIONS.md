@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Outside review, area 3: location (0.643.7, server 0.877.0)
+
+- Sos.send: AtomicBoolean in-flight guard (call timeout 20 s releases it).
+- ShareLocation.report -> ReportSharingWorker (unique, REPLACE, network,
+  exponential from 30 s, 12 tries); refused (403/404) ends it.
+- flushNow: 403 Forbidden -> notOnMap: off, buffer dropped, error shown; no
+  report to the family (no one chose to switch it off).
+
 ## 2026-12 — Outside review, area 2: background work (0.643.6)
 
 - Fresh read-only reviewer; findings checked against the code; owner: fix all.
