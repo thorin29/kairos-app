@@ -4832,6 +4832,10 @@ data class PushMessageDto(
 @Serializable
 data class PushInboxDto(val messages: List<PushMessageDto> = emptyList())
 
+/** POST push/inbox (server 0.876.13+): the ids this phone showed. */
+@Serializable
+data class PushAckRequest(val ids: List<String>)
+
 
 /** One "tell me when" choice (server 0.772+). place: "z:Home" | "n:<id>" | "s:<id>"; about null = anyone. */
 @Serializable

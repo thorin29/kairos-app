@@ -642,8 +642,13 @@ interface ApiService {
         @Body body: com.kairos.app.data.remote.dto.PushTokenRequest,
     ): Response<com.kairos.app.data.remote.dto.PushAckDto>
 
+    /** acks=1 (server 0.876.13+): unconfirmed ones come again after 2 minutes. */
     @GET("push/inbox")
-    suspend fun pushInbox(): Response<com.kairos.app.data.remote.dto.PushInboxDto>
+    suspend fun pushInbox(@Query("acks") acks: Int = 1): Response<com.kairos.app.data.remote.dto.PushInboxDto>
+
+    /** The notifications this phone showed (server 0.876.13+). */
+    @POST("push/inbox")
+    suspend fun ackPushInbox(@Body body: com.kairos.app.data.remote.dto.PushAckRequest): Response<okhttp3.ResponseBody>
 
     @POST("hockey/prefs")
     suspend fun saveHockeyPrefs(

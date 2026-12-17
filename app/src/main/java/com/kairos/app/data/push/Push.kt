@@ -40,6 +40,7 @@ object Push {
     const val CHANNEL_ID = "places"
     private const val INBOX_WORK = "push-inbox"
     private const val INBOX_NOW = "push-inbox-now"
+    private const val INBOX_AGAIN = "push-inbox-again"
     private const val SYNC_WORK = "push-sync"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -100,7 +101,16 @@ object Push {
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
-        WorkManager.getInstance(context).enqueueUniqueWork(INBOX_NOW, ExistingWorkPolicy.KEEP, req)
+        val wm = WorkManager.getInstance(context)
+        wm.enqueueUniqueWork(INBOX_NOW, ExistingWorkPolicy.KEEP, req)
+        // And one more check shortly after (0.643.5): a ping that lands while
+        // a check is already running isn't dropped until the 2-hour safety
+        // net. Unique too, so at most two are ever waiting.
+        val again = OneTimeWorkRequestBuilder<InboxWorker>()
+            .setInitialDelay(20, java.util.concurrent.TimeUnit.SECONDS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        wm.enqueueUniqueWork(INBOX_AGAIN, ExistingWorkPolicy.KEEP, again)
     }
 
     /** The regular check: every 15 minutes without pings, every 2 hours as a
@@ -240,10 +250,16 @@ class PushSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
 class InboxWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val repo = (applicationContext as? com.kairos.app.KairosApp)?.container?.sessionRepository ?: return Result.retry()
-        val messages = repo.takePushInboxFromBackground() ?: return Result.retry()
-        for (m in messages) {
-            val face = m.about?.let { runCatching { NotifyFace.of(applicationContext, it) }.getOrNull() }
-            Push.show(applicationContext, id = m.id, title = m.title, body = m.body, link = m.link, kind = m.kind, largeIcon = face)
+        // Up to 4 pages of 50 (0.643.5); each shown, then confirmed, so one
+        // lost on the way is handed over again rather than gone.
+        repeat(4) {
+            val messages = repo.takePushInboxFromBackground() ?: return if (runAttemptCount < 5) Result.retry() else Result.failure()
+            for (m in messages) {
+                val face = m.about?.let { runCatching { NotifyFace.of(applicationContext, it) }.getOrNull() }
+                Push.show(applicationContext, id = m.id, title = m.title, body = m.body, link = m.link, kind = m.kind, largeIcon = face)
+            }
+            repo.ackPushInboxFromBackground(messages.map { it.id })
+            if (messages.size < 50) return Result.success()
         }
         return Result.success()
     }

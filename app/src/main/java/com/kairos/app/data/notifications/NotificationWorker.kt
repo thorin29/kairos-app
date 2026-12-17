@@ -56,7 +56,11 @@ class NotificationWorker(
                 val person = session.currentPersonId()
                     ?: com.kairos.app.data.local.PayloadCacheStore.HOUSEHOLD
                 val today = java.time.LocalDate.now()
-                for (day in listOf(today, today.plusDays(1))) {
+                // Tomorrow only on the periodic and midnight runs (0.643.5):
+                // a run set off by every sync ping fetched it too, twice the
+                // dashboard calls for a page nobody is looking at yet.
+                val scheduled = inputData.getBoolean(KEY_UPDATES, false) || tags.contains(MIDNIGHT_TAG)
+                for (day in if (scheduled) listOf(today, today.plusDays(1)) else listOf(today)) {
                     val iso = day.toString()
                     // Per-day so a failure on tomorrow can't discard today.
                     runCatching {

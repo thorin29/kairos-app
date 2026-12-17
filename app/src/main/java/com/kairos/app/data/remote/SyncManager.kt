@@ -117,6 +117,9 @@ class SyncManager(
         scope.launch(kotlinx.coroutines.Dispatchers.IO) {
             while (true) {
                 kotlinx.coroutines.delay(RETRY_INTERVAL_MS)
+                // Refused for sign-in reasons (0.643.5): every 5 minutes, not
+                // every 15 seconds, until sign-in is fixed.
+                if (System.currentTimeMillis() - authRefusedAt < AUTH_RETRY_MS) continue
                 if (isOnline() && runCatching { queue.snapshot() }.getOrDefault(emptyList()).isNotEmpty()) safeReplay()
             }
         }
@@ -165,6 +168,10 @@ class SyncManager(
         return origin + stored
     }
 
+    /** 403 refusals per queued write, and the last sign-in refusal (0.643.5). */
+    private val forbidden = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    @Volatile private var authRefusedAt = 0L
+
     suspend fun replayAll() {
         mutex.withLock {
             val items = queue.snapshot()
@@ -211,7 +218,19 @@ class SyncManager(
                                     }
                                     Outcome.DONE
                                 }
-                                resp.code in RETRYABLE -> Outcome.RETRY
+                                // A write the server keeps refusing (0.643.5): 403
+                                // five passes running is a permanent no (a
+                                // permission changed), so drop it rather than
+                                // hold every later write behind it forever.
+                                resp.code == 403 && (forbidden.merge(w.id, 1, Int::plus) ?: 0) >= FORBIDDEN_TRIES -> {
+                                    forbidden.remove(w.id)
+                                    Log.w(TAG, "Server keeps refusing queued write ${w.method} ${w.url} (HTTP 403) — dropping")
+                                    Outcome.DROP
+                                }
+                                resp.code in RETRYABLE -> {
+                                    if (resp.code == 401 || resp.code == 403) authRefusedAt = System.currentTimeMillis()
+                                    Outcome.RETRY
+                                }
                                 resp.code in 500..599 -> Outcome.RETRY
                                 resp.code in 400..499 -> {
                                     Log.w(
@@ -229,6 +248,8 @@ class SyncManager(
 
                     when (outcome) {
                         Outcome.DONE -> {
+                            authRefusedAt = 0L
+                            forbidden.remove(w.id)
                             val real = createdRealId
                             if (w.clientId != null && real != null) {
                                 val tempId = "temp-${w.clientId}"
@@ -275,6 +296,12 @@ class SyncManager(
         // Codes worth retrying rather than dropping: auth (may recover after a
         // re-auth), request timeout, and rate-limit/throttle.
         val RETRYABLE = setOf(401, 403, 408, 425, 429)
+
+        /** Passes a write may be refused with 403 before it's dropped (0.643.5). */
+        const val FORBIDDEN_TRIES = 5
+
+        /** How often a queue refused for sign-in is tried again (0.643.5). */
+        const val AUTH_RETRY_MS = 5 * 60_000L
 
         /** How often to re-attempt a non-empty queue when nothing else has
          *  signalled recovery. */

@@ -1,4 +1,10 @@
 # Changelog
+## 0.643.5
+
+- Notifications: shown, then confirmed to the server (server 0.876.13), so one lost on a dropped connection comes again; a ping during a check gets one more check.
+- Sync runs fetch tomorrow's Home only on the 2-hour and midnight runs.
+- Offline queue: a change the server keeps refusing (403) is dropped after 5 tries; a queue refused for sign-in retries every 5 minutes, not every 15 seconds.
+
 ## 0.643.4
 
 - Hold and conditioning timers show Get ready on their own screen before Start (like the warm-up timer); side-at-a-time holds also show the time to switch sides.

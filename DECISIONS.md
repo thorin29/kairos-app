@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Review area 1 fixes (0.643.5, server 0.876.13)
+
+- InboxWorker shows, then POSTs the ids; up to 4 pages of 50; a second
+  unique "again" check 20 s later covers a ping during a running check.
+- NotificationWorker: tomorrow only when periodic (KEY_UPDATES) or midnight.
+- SyncManager: 403 five passes on one write drops it; 401/403 back the
+  15 s loop off to 5 minutes until a write succeeds.
+
 ## 2026-12 — Get ready on the timer face (0.643.4, server 0.876.12)
 
 - SidesTimer and ConditioningTimer show Get ready chips while idle (the

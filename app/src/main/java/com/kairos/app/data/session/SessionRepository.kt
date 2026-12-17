@@ -461,6 +461,13 @@ class SessionRepository(
         return runCatching { apiCall { svc.pushInbox() }.messages }.getOrNull()
     }
 
+    /** Tell the server these were shown (0.643.5); otherwise they come again. */
+    suspend fun ackPushInboxFromBackground(ids: List<String>): Boolean {
+        if (ids.isEmpty()) return true
+        val svc = backgroundService() ?: return false
+        return runCatching { svc.ackPushInbox(com.kairos.app.data.remote.dto.PushAckRequest(ids = ids)).isSuccessful }.getOrDefault(false)
+    }
+
     suspend fun pushConfigFromBackground(): com.kairos.app.data.remote.dto.PushConfigDto? {
         val svc = backgroundService() ?: return null
         return runCatching { apiCall { svc.pushConfig() } }.getOrNull()
@@ -1633,6 +1640,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 758
+        const val CLIENT_BUILD = 759
     }
 }
