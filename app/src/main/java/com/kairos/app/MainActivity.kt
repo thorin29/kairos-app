@@ -129,9 +129,15 @@ class MainActivity : ComponentActivity() {
         com.kairos.app.ui.workout.TimerLive.inPip.value = isInPictureInPictureMode
     }
 
+    override fun onStart() {
+        super.onStart()
+        com.kairos.app.data.diag.StallWatchdog.visible = true
+    }
+
     /** Leaving the app refreshes the home-screen widget, so anything changed
      *  in here (a task ticked, an event added) is on it when you get back. */
     override fun onStop() {
+        com.kairos.app.data.diag.StallWatchdog.visible = false
         super.onStop()
         com.kairos.app.widget.KairosWidget.refresh(applicationContext)
     }

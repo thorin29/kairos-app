@@ -186,6 +186,15 @@ object NotificationScheduler {
         }
     }
 
+    /** Cancel every reminder this phone has set (0.643.6: it changed person
+     *  or server, so the old person's reminders mustn't fire). */
+    suspend fun cancelAll(context: Context) {
+        val container = (context.applicationContext as? KairosApp)?.container ?: return
+        val am = context.getSystemService(AlarmManager::class.java) ?: return
+        container.settingsStore.currentScheduledCodes().forEach { cancel(context, am, it) }
+        container.settingsStore.setScheduledCodes(emptySet())
+    }
+
     private fun cancel(context: Context, am: AlarmManager, code: Int) {
         pending(context, code, null, create = false)?.let {
             am.cancel(it)

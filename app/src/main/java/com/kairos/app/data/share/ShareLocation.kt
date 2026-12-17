@@ -160,7 +160,7 @@ internal object ShareLocation {
     fun restore(context: Context) {
         // An SOS still running (a restart mid-search): carry on with it.
         if (Sos.active(context) != null && checks(context).locationWhileUsing) {
-            com.kairos.app.ui.workout.Baro.start(context)
+            Sos.holdBaro(context)
             runCatching { ContextCompat.startForegroundService(context, Intent(context, ShareService::class.java).setAction(ShareService.ACTION_SOS)) }
         }
         if (!enabled(context)) return
@@ -227,12 +227,51 @@ internal object ShareLocation {
     }
 
     internal suspend fun add(context: Context, p: AppPointDto) = fileLock.withLock {
-        runCatching { buffer(context).appendText(json.encodeToString(AppPointDto.serializer(), p) + "\n") }
+        runCatching {
+            val f = buffer(context)
+            f.appendText(json.encodeToString(AppPointDto.serializer(), p) + "\n")
+            // Capped (0.643.6): a phone that can't send (server gone, device
+            // revoked) keeps the newest 5,000 points, not an ever-growing file
+            // that each send reads whole.
+            if (f.length() > BUFFER_TRIM_BYTES) {
+                val keep = f.readLines().takeLast(BUFFER_KEEP)
+                f.writeText(keep.joinToString("\n", postfix = "\n"))
+            }
+        }
         _status.value = _status.value.copy(unsent = _status.value.unsent + 1)
     }
 
+    private const val BUFFER_TRIM_BYTES = 2_000_000L
+    private const val BUFFER_KEEP = 5_000
+
+    /**
+     * The phone changed person or server (0.643.6): sharing off without
+     * telling anyone (the old sign-in is gone), and the points still waiting
+     * deleted, so one person's trail is never sent as another's.
+     */
+    suspend fun resetForNewOwner(context: Context) {
+        prefs(context).edit().putBoolean("on", false).apply()
+        stop(context)
+        fileLock.withLock { runCatching { buffer(context).delete() } }
+        _status.value = _status.value.copy(unsent = 0)
+    }
+
+    /** One send at a time (0.643.6): on a weak signal the next tick used to
+     *  start another while one was still waiting, sending the same points
+     *  two to four times. */
+    private val flushing = Mutex()
+
     /** Send what's waiting, 500 at a time; keeps what didn't go. */
     internal suspend fun flush(context: Context) {
+        if (!flushing.tryLock()) return
+        try {
+            flushNow(context)
+        } finally {
+            flushing.unlock()
+        }
+    }
+
+    private suspend fun flushNow(context: Context) {
         val repo = (context.applicationContext as KairosApp).container.sessionRepository
         while (true) {
             val batch = fileLock.withLock { read(context).take(500) }

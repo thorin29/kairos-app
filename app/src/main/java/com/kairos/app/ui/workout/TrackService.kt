@@ -11,6 +11,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -55,6 +59,25 @@ class TrackService : Service() {
     }
     private var baroOn = false
 
+    // Paused (0.643.6): GPS off; the step counter watches instead, and about
+    // 50 steps resume the walk on their own (owner: resume and buzz).
+    private var stepBase: Float? = null
+    private var stepsOn = false
+    private val steps = object : SensorEventListener {
+        override fun onSensorChanged(e: SensorEvent) {
+            val total = e.values.firstOrNull() ?: return
+            val base = stepBase ?: total.also { stepBase = it }
+            val s = ActivityTrack.session.value
+            if (s != null && s.paused && s.endedAt == null && total - base >= RESUME_STEPS) {
+                stopSteps()
+                ActivityTrack.resume(this@TrackService)
+                buzz()
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -67,7 +90,7 @@ class TrackService : Service() {
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
         runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, build(this), type) }
             .onFailure { stopSelf(); return START_NOT_STICKY }
-        listen()
+        follow(s)
         scope.coroutineContext[kotlinx.coroutines.Job]?.children?.forEach { it.cancel() }
         // The time ticks by itself (chronometer); this keeps distance and pace
         // fresh when no new point comes in, and stops the service at Finish.
@@ -78,11 +101,67 @@ class TrackService : Service() {
                     stopForegroundNow()
                     break
                 }
+                // Paused and forgotten (0.643.6): after 3 hours it's finished,
+                // its summary waiting to be saved.
+                val pausedAt = now.pausedAt
+                if (pausedAt != null && System.currentTimeMillis() - pausedAt >= AUTO_FINISH_MS) {
+                    ActivityTrack.finish(this@TrackService)
+                    stopForegroundNow()
+                    break
+                }
+                follow(now)
                 post()
                 delay(15_000)
             }
         }
         return START_STICKY
+    }
+
+    /** GPS while moving; while paused, GPS off and the step counter on. */
+    private fun follow(s: TrackSession) {
+        if (s.paused) {
+            unlisten()
+            watchSteps()
+        } else {
+            stopSteps()
+            listen()
+        }
+    }
+
+    private fun unlisten() {
+        if (!listening) return
+        runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
+        listening = false
+    }
+
+    private fun watchSteps() {
+        if (stepsOn) return
+        val ok = Build.VERSION.SDK_INT < 29 ||
+            ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED
+        if (!ok) return
+        val sm = getSystemService(SensorManager::class.java) ?: return
+        val sensor = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER) ?: return
+        stepBase = null
+        stepsOn = runCatching { sm.registerListener(steps, sensor, SensorManager.SENSOR_DELAY_NORMAL) }.getOrDefault(false)
+    }
+
+    private fun stopSteps() {
+        if (!stepsOn) return
+        runCatching { getSystemService(SensorManager::class.java)?.unregisterListener(steps) }
+        stepsOn = false
+        stepBase = null
+    }
+
+    private fun buzz() {
+        runCatching {
+            val v = getSystemService(android.os.Vibrator::class.java) ?: return
+            if (Build.VERSION.SDK_INT >= 26) {
+                v.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 180, 120, 180), -1))
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(longArrayOf(0, 180, 120, 180), -1)
+            }
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -110,8 +189,8 @@ class TrackService : Service() {
     }
 
     override fun onDestroy() {
-        if (listening) runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
-        listening = false
+        unlisten()
+        stopSteps()
         if (baroOn) Baro.stop(this)
         baroOn = false
         scope.cancel()
@@ -120,6 +199,10 @@ class TrackService : Service() {
 
     companion object {
         private const val CHANNEL_ID = "workout_track"
+        /** Steps while paused that resume a walk on their own (0.643.6). */
+        private const val RESUME_STEPS = 50f
+        /** A walk paused this long is finished (0.643.6). */
+        private const val AUTO_FINISH_MS = 3 * 60 * 60_000L
         private const val NOTIFICATION_ID = 4108
 
         fun hasLocation(context: Context): Boolean =

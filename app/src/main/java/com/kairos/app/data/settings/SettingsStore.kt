@@ -193,6 +193,11 @@ class SettingsStore(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[KEY_WIDGET_CACHE] = json }
     }
 
+    /** Forget the widget's feed (0.643.6: the phone changed person or server). */
+    suspend fun clearWidgetCache() {
+        dataStore.edit { it.remove(KEY_WIDGET_CACHE) }
+    }
+
     /** 24-hour (military) clock on the calendar, per device; off (12-hour) by default. */
     val militaryTime: Flow<Boolean> = dataStore.data.map { it[KEY_MILITARY] ?: false }
 

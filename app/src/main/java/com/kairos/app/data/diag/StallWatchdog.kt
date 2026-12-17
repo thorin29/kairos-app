@@ -34,6 +34,9 @@ object StallWatchdog {
     private const val FRAMES = 12
 
     @Volatile private var started = false
+    /** The app is on screen (MainActivity onStart/onStop, 0.643.6). */
+    @Volatile var visible = true
+    private const val IDLE_MS = 30_000L
     @Volatile private var lastAck = 0L
 
     fun start() {
@@ -46,6 +49,15 @@ object StallWatchdog {
             var reported = false
             var stallStart = 0L
             while (true) {
+                // Only while the app is on screen (0.643.6): the location
+                // service keeps the process alive all day, and a stuck screen
+                // only matters to someone looking at it.
+                if (!visible) {
+                    Thread.sleep(IDLE_MS)
+                    lastAck = SystemClock.uptimeMillis()
+                    reported = false
+                    continue
+                }
                 val sent = SystemClock.uptimeMillis()
                 main.post { lastAck = SystemClock.uptimeMillis() }
                 Thread.sleep(PING_MS)

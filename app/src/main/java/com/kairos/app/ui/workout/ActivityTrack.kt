@@ -135,6 +135,8 @@ internal object ActivityTrack {
         _session.value = s.copy(pausedAt = System.currentTimeMillis())
         save(context, force = true)
         TrackService.refresh(context)
+        // The service turns GPS off while paused (0.643.6).
+        startService(context)
     }
 
     fun resume(context: Context) {

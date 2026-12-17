@@ -1,4 +1,11 @@
 # Changelog
+## 0.643.6
+
+- When the phone changes person or server (or is forgotten), location sharing, an SOS, a trip, reminders and the home-screen widget's tasks stop and are cleared; unsent location points are capped at the newest 5,000.
+- A paused walk, run or ruck turns GPS off; about 50 steps resume it (with a buzz); one paused 3 hours is finished, waiting to be saved.
+- Completing a task from a notification gives up when the task is gone or after 5 tries, and is queued once per task.
+- Location sends one batch at a time; the widget refreshes once after a burst of changes and empties while logged out; the altitude sensor is let go after an SOS; the stall check only runs while the app is on screen.
+
 ## 0.643.5
 
 - Notifications: shown, then confirmed to the server (server 0.876.13), so one lost on a dropped connection comes again; a ping during a check gets one more check.

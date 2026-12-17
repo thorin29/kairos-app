@@ -41,6 +41,14 @@ object WidgetStore {
     private fun container(context: Context) =
         (context.applicationContext as KairosApp).container
 
+    /** The phone changed person or server (0.643.6): the widget forgets the
+     *  last person's tasks and events. */
+    suspend fun clear(context: Context) = lock.withLock {
+        container(context).settingsStore.clearWidgetCache()
+        state.value = state.value?.copy(data = null, done = emptySet())
+        lastFetchAt = 0L
+    }
+
     /** The current state, seeded once from settings and the cached feed. */
     suspend fun ensure(context: Context): State {
         state.value?.let { return it }
@@ -77,6 +85,13 @@ object WidgetStore {
                 themeMode = widgetMode(s),
                 scheme = s.currentThemeScheme(),
             )
+        }
+        // Logged out (locked, 0.643.6): the home screen shows nothing of
+        // theirs until they sign back in.
+        if (s.currentLockedPerson() != null) {
+            runCatching { s.clearWidgetCache() }
+            state.update { it?.copy(data = null, done = emptySet()) }
+            return@withLock
         }
         val now = System.currentTimeMillis()
         if (!force && !scopeChanged && now - lastFetchAt < 60_000L) return@withLock

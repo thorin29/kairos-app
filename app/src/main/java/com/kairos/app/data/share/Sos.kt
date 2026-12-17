@@ -52,12 +52,22 @@ internal object Sos {
             .also { _state.value = it }
     }
 
+    /** The barometer, held once for an SOS however often it's restored
+     *  (0.643.6: each app start added a hold, so it never let go). */
+    @Volatile private var baroHeld = false
+
+    fun holdBaro(context: Context) {
+        if (baroHeld) return
+        baroHeld = true
+        Baro.start(context)
+    }
+
     /** Ask for help. */
     fun start(context: Context, silent: Boolean) {
         val now = System.currentTimeMillis()
         val s = SosState(startedAt = now, until = now + HOUR, silent = silent)
         save(context, s)
-        Baro.start(context)
+        holdBaro(context)
         ContextCompat.startForegroundService(context, Intent(context, ShareService::class.java).setAction(ShareService.ACTION_SOS))
         send(context)
     }
@@ -107,7 +117,10 @@ internal object Sos {
         if (prefs(context).getLong("started", 0L) == 0L && _state.value == null) return
         prefs(context).edit().clear().apply()
         _state.value = null
-        Baro.stop(context)
+        if (baroHeld) {
+            baroHeld = false
+            Baro.stop(context)
+        }
         runCatching { context.startService(Intent(context, ShareService::class.java).setAction(ShareService.ACTION_SOS_END)) }
     }
 

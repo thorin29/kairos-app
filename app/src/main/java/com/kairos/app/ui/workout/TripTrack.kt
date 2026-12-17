@@ -99,6 +99,13 @@ internal object TripTrack {
         end(context)
     }
 
+    /** The phone changed person or server (0.643.6): end it and drop its
+     *  unsent points. */
+    suspend fun resetForNewOwner(context: Context) {
+        end(context)
+        fileLock.withLock { runCatching { buffer(context).delete() } }
+    }
+
     /** End trip: the points still on the phone are sent first. */
     fun end(context: Context) {
         prefs(context).edit().remove("until").apply()

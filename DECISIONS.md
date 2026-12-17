@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12 — Outside review, area 2: background work (0.643.6)
+
+- Fresh read-only reviewer; findings checked against the code; owner: fix all.
+- DeviceReset (SessionRepository.onNewOwner): configureServer, changeServer,
+  forgetDevice, and join as a different person stop sharing (quietly), SOS,
+  trip, cancel reminders and clear the widget, and delete share/trip point
+  buffers. A lock isn't a new owner; the widget empties while locked
+  (onLockChanged) and fills on unlock. Share buffer trimmed to 5,000 points.
+- Paused walk: GPS off; step counter on; 50 steps resume + buzz (owner chose
+  auto-resume over asking); paused 3 h -> finish (summary waits to be saved).
+- CompleteTaskWorker: 404/403 end it, 5 tries max, unique per task.
+- ShareLocation.flush single-flight (tryLock); widget refresh debounced 5 s
+  in AppRoot; Sos.holdBaro once per SOS; StallWatchdog idles off screen.
+
 ## 2026-12 — Review area 1 fixes (0.643.5, server 0.876.13)
 
 - InboxWorker shows, then POSTs the ids; up to 4 pages of 50; a second

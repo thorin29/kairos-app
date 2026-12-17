@@ -102,6 +102,8 @@ class AppContainer(context: Context) {
         httpCache = httpCache,
         networkMonitor = networkMonitor,
         writeQueue = writeQueue,
+        onNewOwner = { com.kairos.app.data.session.DeviceReset.run(context.applicationContext) },
+        onLockChanged = { com.kairos.app.widget.KairosWidget.refresh(context.applicationContext) },
     )
 
     /** Replays [writeQueue] when connectivity returns; exposes sync status.

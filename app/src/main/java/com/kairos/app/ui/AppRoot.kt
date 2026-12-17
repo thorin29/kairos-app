@@ -395,7 +395,10 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
     LaunchedEffect(dataRevision) {
         if (dataRevision > 0) {
             com.kairos.app.data.notifications.NotificationWorker.enqueueOnce(notifCtx)
-            // Offline changes just synced: the home-screen widget catches up too.
+            // Offline changes just synced: the home-screen widget catches up
+            // too, once the burst settles (0.643.6): a new revision within
+            // 5 seconds restarts this, so a burst is one widget fetch.
+            kotlinx.coroutines.delay(5_000)
             com.kairos.app.widget.KairosWidget.refresh(notifCtx)
         }
     }

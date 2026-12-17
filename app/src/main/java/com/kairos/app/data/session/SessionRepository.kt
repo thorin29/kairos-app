@@ -64,6 +64,13 @@ class SessionRepository(
     private val httpCache: okhttp3.Cache? = null,
     private val networkMonitor: com.kairos.app.data.remote.NetworkMonitor? = null,
     private val writeQueue: com.kairos.app.data.remote.WriteQueue? = null,
+    /** The phone changed hands (0.643.6): new server, forgotten device, or a
+     *  different person enrolled. Stops and clears the last person's
+     *  background work (DeviceReset). */
+    private val onNewOwner: suspend () -> Unit = {},
+    /** Logged out or back in (0.643.6): the widget empties while locked and
+     *  fills again on unlock. */
+    private val onLockChanged: () -> Unit = {},
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
@@ -264,6 +271,7 @@ class SessionRepository(
         rebuildService(rawBase)
         clearOfflineWrites() // writes queued against the old server must not replay here
         settings.clearLockedPerson()
+        runCatching { onNewOwner() }
         _state.value = SessionState.NeedsEnroll
     }
 
@@ -297,6 +305,7 @@ class SessionRepository(
 
     suspend fun join(token: String, password: String, deviceName: String?) {
         val svc = requireService()
+        val before = cachedPerson()?.id
         val res = apiCall {
             svc.join(
                 com.kairos.app.data.remote.dto.JoinRequest(
@@ -310,6 +319,9 @@ class SessionRepository(
         runCatching { httpCache?.evictAll() }
         clearOfflineWrites()
         settings.clearLockedPerson()
+        // Someone else now (0.643.6): the last person's sharing, trip and
+        // reminders stop. The same person re-enrolling keeps theirs.
+        if (before != null && before != res.person.id) runCatching { onNewOwner() }
         _state.value = SessionState.Ready(res.person)
     }
 
@@ -324,6 +336,8 @@ class SessionRepository(
             settings.setLockedPerson(json.encodeToString(person))
             runCatching { httpCache?.evictAll() } // don't leave rendered data behind the lock
             _state.value = SessionState.Locked(person)
+            // The home-screen widget too (0.643.6): it empties while locked.
+            runCatching { onLockChanged() }
         } else {
             // No known person to lock to (unexpected state). NEVER revoke the
             // device or clear the token here — logout must only ever LOCK, so a
@@ -359,6 +373,7 @@ class SessionRepository(
         }
         settings.clearLockedPerson()
         _state.value = SessionState.Ready(p)
+        runCatching { onLockChanged() }
     }
 
     /** Change server entirely: revoke where possible, drop the token, and go
@@ -375,6 +390,7 @@ class SessionRepository(
         settings.clearLockedPerson()
         service = null
         baseUrlRaw = null
+        runCatching { onNewOwner() }
         _state.value = SessionState.NeedsSetup
     }
 
@@ -388,6 +404,7 @@ class SessionRepository(
         clearOfflineWrites()
         runCatching { httpCache?.evictAll() }
         settings.clearLockedPerson()
+        runCatching { onNewOwner() }
         _state.value = SessionState.NeedsEnroll
     }
 
@@ -430,6 +447,23 @@ class SessionRepository(
         val ok = runCatching { apiCall { svc.completeTask(id) } }.isSuccess
         if (ok) _tasksChanged.tryEmit(Unit)
         return ok
+    }
+
+    /** As [completeTaskFromNotification], but tells a refusal (0.643.6): true
+     *  done, false worth trying again, null the server said no for good (the
+     *  task is gone, already done elsewhere, or not theirs). */
+    suspend fun completeTaskFromNotificationOrRefused(id: String): Boolean? {
+        val base = settings.currentBaseUrl() ?: return false
+        if (service == null) rebuildService(base)
+        if (tokens.current() == null) tokens.load()
+        val svc = service ?: return false
+        val r = runCatching { apiCall { svc.completeTask(id) } }
+        if (r.isSuccess) {
+            _tasksChanged.tryEmit(Unit)
+            return true
+        }
+        val err = (r.exceptionOrNull() as? com.kairos.app.data.remote.ApiException)?.error
+        return if (err is com.kairos.app.data.remote.ApiError.NotFound || err is com.kairos.app.data.remote.ApiError.Forbidden) null else false
     }
 
     /** Push work (v0.550) can run in a process the app never opened, so like
@@ -1640,6 +1674,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 759
+        const val CLIENT_BUILD = 760
     }
 }

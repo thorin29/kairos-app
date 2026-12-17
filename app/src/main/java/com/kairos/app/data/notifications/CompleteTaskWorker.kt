@@ -24,13 +24,20 @@ class CompleteTaskWorker(
         val container = (applicationContext as? com.kairos.app.KairosApp)?.container
             ?: return Result.retry()
         val ok = runCatching {
-            container.sessionRepository.completeTaskFromNotification(taskId)
+            container.sessionRepository.completeTaskFromNotificationOrRefused(taskId)
         }.getOrDefault(false)
-        return if (ok) Result.success() else Result.retry()
+        // 0.643.6: a refusal (task gone, done elsewhere) ends it, and a few
+        // failed tries give up, instead of retrying in the background forever.
+        return when {
+            ok == null || ok -> Result.success()
+            runAttemptCount >= MAX_TRIES -> Result.failure()
+            else -> Result.retry()
+        }
     }
 
     companion object {
         const val KEY_TASK_ID = "taskId"
+        private const val MAX_TRIES = 5
 
         fun enqueue(context: Context, taskId: String) {
             val data = Data.Builder().putString(KEY_TASK_ID, taskId).build()
@@ -42,7 +49,8 @@ class CompleteTaskWorker(
                         .build(),
                 )
                 .build()
-            WorkManager.getInstance(context).enqueue(req)
+            // One per task (0.643.6): tapping Complete twice doesn't queue two.
+            WorkManager.getInstance(context).enqueueUniqueWork("complete-task-$taskId", androidx.work.ExistingWorkPolicy.KEEP, req)
         }
     }
 }
