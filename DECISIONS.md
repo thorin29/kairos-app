@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Outside review, area 5: timers and polling (0.643.8, server 0.877.2)
+
+- SyncManager: 5xx/408/425/429 back off (15 s doubling, 10 min cap) via
+  serverRetryAt; only HTTP 500 counts toward a drop (10 passes). 502/503/504
+  are an outage and never drop a write.
+- FinderScreen and WorkoutLogScreen poll under repeatOnLifecycle(STARTED);
+  Concept2 checks at once on return if 15 min have passed.
+
 ## 2026-12 — Outside review, area 3: location (0.643.7, server 0.877.0)
 
 - Sos.send: AtomicBoolean in-flight guard (call timeout 20 s releases it).

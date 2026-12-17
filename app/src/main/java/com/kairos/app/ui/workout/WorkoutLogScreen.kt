@@ -1,5 +1,6 @@
 package com.kairos.app.ui.workout
 
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
@@ -126,6 +127,11 @@ fun WorkoutLogScreen(
         },
     )
     val uiAll by vm.ui.collectAsState()
+    // Concept2 only while this screen is showing (0.643.8).
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(vm, owner) {
+        owner.repeatOnLifecycle(state = androidx.lifecycle.Lifecycle.State.STARTED) { vm.pollConcept2() }
+    }
     var showDatePicker by remember { mutableStateOf(false) }
     var showAdjust by remember { mutableStateOf(false) }
     var editSport by remember { mutableStateOf<com.kairos.app.data.remote.dto.LoggedOtherDto?>(null) }

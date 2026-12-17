@@ -1,5 +1,6 @@
 package com.kairos.app.ui.places
 
+import androidx.lifecycle.repeatOnLifecycle
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -109,14 +110,18 @@ fun FinderScreen(userId: String, onBack: () -> Unit) {
     }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
 
-    // Their newest spot, every 5 seconds.
-    LaunchedEffect(userId) {
-        while (true) {
-            runCatching { container.sessionRepository.sosList() }.getOrNull()?.let { list ->
-                target = list.firstOrNull { it.userId == userId }
+    // Their newest spot, every 5 seconds, only while this screen is showing
+    // (0.643.8): it used to keep asking with the app in the background.
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(userId, owner) {
+        owner.repeatOnLifecycle(state = androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                runCatching { container.sessionRepository.sosList() }.getOrNull()?.let { list ->
+                    target = list.firstOrNull { it.userId == userId }
+                }
+                loaded = true
+                delay(5_000)
             }
-            loaded = true
-            delay(5_000)
         }
     }
     // This phone's spot.

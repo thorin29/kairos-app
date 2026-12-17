@@ -215,18 +215,28 @@ class WorkoutLogViewModel(
 
     init {
         load()
-        // Concept2 every 15 minutes while the day is open (the server asks
-        // Concept2 at most every few minutes whatever the phone does).
-        viewModelScope.launch {
-            while (true) {
-                kotlinx.coroutines.delay(15 * 60_000L)
-                checkConcept2(force = false)
-            }
+    }
+
+    /** The last Concept2 check (0.643.8). */
+    private var concept2CheckedAt = System.currentTimeMillis()
+
+    /**
+     * Concept2 every 15 minutes, run by the day screen only while it's on
+     * screen (0.643.8): it used to keep going behind other screens and with
+     * the app in the background. Back on screen after 15 minutes or more, it
+     * checks at once.
+     */
+    suspend fun pollConcept2() {
+        while (true) {
+            val wait = 15 * 60_000L - (System.currentTimeMillis() - concept2CheckedAt)
+            if (wait > 0) kotlinx.coroutines.delay(wait)
+            checkConcept2(force = false)
         }
     }
 
     /** Check Concept2 for the day; new rows reload the day (Cardio counts done). */
     fun checkConcept2(force: Boolean) {
+        concept2CheckedAt = System.currentTimeMillis()
         val d = date ?: return
         if (force) _ui.update { it.copy(concept2Checking = true) }
         viewModelScope.launch {

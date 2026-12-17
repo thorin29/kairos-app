@@ -171,11 +171,18 @@ class SyncManager(
     /** 403 refusals per queued write, and the last sign-in refusal (0.643.5). */
     private val forbidden = java.util.concurrent.ConcurrentHashMap<String, Int>()
     @Volatile private var authRefusedAt = 0L
+    /** Server errors (5xx, 408/425/429) per queued write, and when the queue
+     *  may be tried again (0.643.8): backs off from 15 s to 10 min, and a write
+     *  the server answers with 500 [SERVER_FAIL_TRIES] passes running is
+     *  dropped so the rest can go (about 45 minutes). */
+    private val serverFails = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    @Volatile private var serverRetryAt = 0L
 
     suspend fun replayAll() {
         mutex.withLock {
             val items = queue.snapshot()
             if (items.isEmpty() || !isOnline()) return
+            if (System.currentTimeMillis() < serverRetryAt) return
             _syncing.value = true
             var changedAny = false
             // As each queued create replays and returns its real id, record
@@ -227,11 +234,26 @@ class SyncManager(
                                     Log.w(TAG, "Server keeps refusing queued write ${w.method} ${w.url} (HTTP 403) — dropping")
                                     Outcome.DROP
                                 }
-                                resp.code in RETRYABLE -> {
-                                    if (resp.code == 401 || resp.code == 403) authRefusedAt = System.currentTimeMillis()
+                                resp.code == 401 || resp.code == 403 -> {
+                                    authRefusedAt = System.currentTimeMillis()
                                     Outcome.RETRY
                                 }
-                                resp.code in 500..599 -> Outcome.RETRY
+                                resp.code in RETRYABLE || resp.code in 500..599 -> {
+                                    val n = serverFails.merge(w.id, 1, Int::plus) ?: 1
+                                    // Only a 500 (the server answered and choked on this
+                                    // write) can drop it; 502/503/504 is the server being
+                                    // down or restarting, and only backs off.
+                                    if (resp.code == 500 && n >= SERVER_FAIL_TRIES) {
+                                        serverFails.remove(w.id)
+                                        serverRetryAt = 0L
+                                        Log.w(TAG, "Server keeps failing queued write ${w.method} ${w.url} (HTTP ${resp.code}) — dropping")
+                                        Outcome.DROP
+                                    } else {
+                                        val wait = (RETRY_INTERVAL_MS shl (n - 1).coerceAtMost(6)).coerceAtMost(SERVER_RETRY_MAX_MS)
+                                        serverRetryAt = System.currentTimeMillis() + wait
+                                        Outcome.RETRY
+                                    }
+                                }
                                 resp.code in 400..499 -> {
                                     Log.w(
                                         TAG,
@@ -250,6 +272,8 @@ class SyncManager(
                         Outcome.DONE -> {
                             authRefusedAt = 0L
                             forbidden.remove(w.id)
+                            serverFails.remove(w.id)
+                            serverRetryAt = 0L
                             val real = createdRealId
                             if (w.clientId != null && real != null) {
                                 val tempId = "temp-${w.clientId}"
@@ -299,6 +323,9 @@ class SyncManager(
 
         /** Passes a write may be refused with 403 before it's dropped (0.643.5). */
         const val FORBIDDEN_TRIES = 5
+        /** Passes a write may fail with a server error before it's dropped (0.643.8). */
+        const val SERVER_FAIL_TRIES = 10
+        const val SERVER_RETRY_MAX_MS = 10 * 60_000L
 
         /** How often a queue refused for sign-in is tried again (0.643.5). */
         const val AUTH_RETRY_MS = 5 * 60_000L

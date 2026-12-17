@@ -1,4 +1,9 @@
 # Changelog
+## 0.643.8
+
+- A saved change the server keeps failing no longer holds up everything queued behind it: tries back off to every 10 minutes, and one the server errors on (500) for about 45 minutes is dropped. A server that's down or restarting is never a reason to drop.
+- The Find screen and the workout day's Concept2 check only run while they're on screen.
+
 ## 0.643.7
 
 - An SOS on a weak signal is sent once at a time, so the family is alerted once.
