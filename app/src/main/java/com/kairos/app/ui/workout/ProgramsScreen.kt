@@ -162,6 +162,8 @@ fun ProgramsScreen(
     // Plan what's next (0.642, server 0.875): its pop-up, and a program set up
     // to start when the cycle ends (the setup's Start reads "Plan it").
     var planOpen by remember { mutableStateOf(false) }
+    // Next cycle's lifts (0.644.0), from Plan what's next.
+    var liftsOpen by remember { mutableStateOf(false) }
     var planAsked by remember { mutableStateOf(false) }
     var planning by remember { mutableStateOf(false) }
     var built by remember {
@@ -680,6 +682,25 @@ fun ProgramsScreen(
                 planOpen = false
                 planning = true
                 picking = true
+            },
+            onLifts = data?.choices?.firstOrNull { it.key == active.key }
+                ?.takeIf { c -> data?.setup != null && c.days.any { d -> d.roles.any { !it.main } } }
+                ?.let { { planOpen = false; liftsOpen = true } },
+        )
+    }
+    val liftsChoice = data?.choices?.firstOrNull { it.key == active?.key }
+    val liftsSetup = data?.setup
+    if (liftsOpen && active != null && active.endsOn != null && liftsChoice != null && liftsSetup != null) {
+        NextLiftsDialog(
+            info = active,
+            choice = liftsChoice,
+            setup = liftsSetup,
+            busy = busy,
+            onBack = { liftsOpen = false; planOpen = true },
+            onClose = { liftsOpen = false },
+            onSave = { lifts ->
+                liftsOpen = false
+                act(block = { session.planNext(programId = active.id.ifBlank { null }, kind = "continue", lifts = lifts) })
             },
         )
     }
@@ -1989,6 +2010,98 @@ private fun PickedInfo(name: String, about: String?) {
     if (open) MovementInfoDialog(name = name, about = about, onDismiss = { open = false })
 }
 
+/**
+ * Next cycle's companion lifts (0.644.0, server 0.879): each companion slot
+ * with the same choices as the setup, main lifts shown but fixed. Saved as
+ * the plan to continue; they go into the plan when this cycle ends.
+ */
+@Composable
+private fun NextLiftsDialog(
+    info: ProgramInfoDto,
+    choice: ProgramChoiceDto,
+    setup: com.kairos.app.data.remote.dto.CurrentSetupDto,
+    busy: Boolean,
+    onBack: () -> Unit,
+    onClose: () -> Unit,
+    onSave: (com.kairos.app.data.remote.dto.NextLiftsDto?) -> Unit,
+) {
+    val had = if (info.next?.kind == "continue") info.next?.lifts else null
+    val picks = remember { mutableStateMapOf<String, String>().apply { putAll(had?.picks ?: emptyMap()) } }
+    val schemes = remember { mutableStateMapOf<String, String>().apply { putAll(had?.schemes ?: emptyMap()) } }
+    fun isChanged(k: String) = (picks[k] != null && picks[k] != setup.picks[k]) || schemes[k] != null
+    val starts = info.endsOn?.let { planDayDate(planDayAfter(it)) } ?: ""
+    AnimatedDialog(
+        onDismissRequest = onClose,
+        title = "Lifts for cycle ${info.cycle + 1}",
+        dismissButton = { TextButton(enabled = !busy, onClick = { onSave(null) }) { Text("Keep as is") } },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                val keys = (picks.keys + schemes.keys).filter { isChanged(it) }.toSet()
+                val p = keys.associateWith { k -> picks[k] ?: setup.picks[k].orEmpty() }.filterValues { it.isNotBlank() }
+                val sc = schemes.filterKeys { it in p.keys }
+                onSave(if (p.isEmpty()) null else com.kairos.app.data.remote.dto.NextLiftsDto(picks = p, schemes = sc))
+            }) { Text("Save for cycle ${info.cycle + 1}") }
+        },
+    ) {
+        Column(
+            Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                "Main lifts and training maxes stay. Changes start $starts.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onClick = onBack) { Text("Back") }
+            choice.days.indices
+                .filter { it < setup.days.size }
+                .sortedWith(compareBy<Int>({ setup.days[it] }, { it }))
+                .forEach { i ->
+                    val d = choice.days[i]
+                    val companions = d.roles.filter { !it.main && setup.picks["$i:${it.key}"] != null }
+                    if (companions.isEmpty()) return@forEach
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("${d.name} · ${WEEKDAYS[setup.days[i]]}", style = MaterialTheme.typography.titleSmall)
+                        d.roles.filter { it.main }.forEach { r ->
+                            val id = setup.picks["$i:${r.key}"]
+                            val n = r.options.firstOrNull { it.id == id }?.name
+                            if (n != null) {
+                                Text("Main: $n", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        companions.forEach { r ->
+                            val k = "$i:${r.key}"
+                            val now = setup.picks[k].orEmpty()
+                            val value = picks[k] ?: now
+                            CompanionRow(
+                                label = if (isChanged(k)) "${r.label} \u00b7 changed" else r.label,
+                                options = r.options.map { it.id to (if (it.add) "${it.name} \u00b7 new" else it.name) },
+                                timedIds = r.options.filter { it.timed }.map { it.id }.toSet(),
+                                abouts = r.options.associate { it.id to (it.name to it.about) },
+                                value = value,
+                                scheme = schemes[k] ?: setup.schemes[k] ?: r.scheme,
+                                onPick = { id ->
+                                    if (id.isBlank() || id == now) {
+                                        picks.remove(k)
+                                    } else {
+                                        picks[k] = id
+                                    }
+                                },
+                                onScheme = { s ->
+                                    if (s == (setup.schemes[k] ?: r.scheme)) {
+                                        schemes.remove(k)
+                                    } else {
+                                        schemes[k] = s
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+        }
+    }
+}
+
 /** A companion lift: what kind it is, its movement, its sets (Time for a
  *  timed one), and remove. */
 @Composable
@@ -2002,7 +2115,8 @@ private fun CompanionRow(
     scheme: String,
     onPick: (String) -> Unit,
     onScheme: (String) -> Unit,
-    onRemove: () -> Unit,
+    /** Null (next cycle's lifts, 0.644.0): a slot can't be left out there. */
+    onRemove: (() -> Unit)? = null,
 ) {
     val schemeOptions = if (COMPANION_SCHEMES.any { it.first == scheme }) COMPANION_SCHEMES else listOf(scheme to schemeText(scheme)) + COMPANION_SCHEMES
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -2038,8 +2152,10 @@ private fun CompanionRow(
                     compact = true,
                 )
             }
-            IconButton(onClick = onRemove) {
-                Icon(KairosIcons.Close, contentDescription = "Remove $label", modifier = Modifier.size(18.dp))
+            if (onRemove != null) {
+                IconButton(onClick = onRemove) {
+                    Icon(KairosIcons.Close, contentDescription = "Remove $label", modifier = Modifier.size(18.dp))
+                }
             }
         }
     }

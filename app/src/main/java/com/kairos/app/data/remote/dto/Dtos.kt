@@ -1204,11 +1204,27 @@ data class ProgramInfoDto(
 
 /** What's planned after a cycle (server 0.875+): kind "continue" or "switch". */
 @Serializable
-data class ProgramNextDto(val kind: String = "", val key: String = "", val name: String = "")
+data class ProgramNextDto(
+    val kind: String = "",
+    val key: String = "",
+    val name: String = "",
+    /** Next cycle's changed companion lifts, with "continue" (server 0.879+). */
+    val lifts: NextLiftsDto? = null,
+)
 
-/** POST workouts/programs/plan (server 0.875+): kind "continue" or "clear". */
+/** Companion lifts changed for the next cycle (server 0.879+), by slot
+ *  "<day index>:<role key>": the movement id ("lib:<key>" adds from the
+ *  library), and its sets when changed. */
 @Serializable
-data class PlanNextRequest(val programId: String? = null, val kind: String)
+data class NextLiftsDto(
+    val picks: Map<String, String> = emptyMap(),
+    val schemes: Map<String, String> = emptyMap(),
+)
+
+/** POST workouts/programs/plan (server 0.875+): kind "continue" or "clear";
+ *  `lifts` with "continue" (server 0.879+). */
+@Serializable
+data class PlanNextRequest(val programId: String? = null, val kind: String, val lifts: NextLiftsDto? = null)
 
 @Serializable
 data class MaxTestDto(

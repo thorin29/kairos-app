@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Next cycle's lifts (0.644.0, server 0.879.0)
+
+- NextLiftsDialog in ProgramsScreen.kt (it reuses CompanionRow, now with an
+  optional remove). Only slots that have a lift now; main lifts shown, fixed.
+- Saved through programs/plan { kind: "continue", lifts }; "Keep as is" saves
+  plain continue. The server checks each choice against the slot's options.
+
 ## 2026-12 — 0.643.9: back-off gates only the background poll
 
 - 0.643.8 put the server-error back-off in replayAll, so the server coming back

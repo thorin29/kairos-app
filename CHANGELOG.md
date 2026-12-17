@@ -1,4 +1,8 @@
 # Changelog
+## 0.644.0
+
+- Plan what's next: under Continue, Change lifts picks next cycle's companion lifts (and their sets), with the same choices as the setup. Main lifts, days and training maxes stay. The program card shows "Next: cycle 2 · 2 lifts changed". Needs server 0.879.0.
+
 ## 0.643.9
 
 - A queued change goes out as soon as the server is back, or the network returns, instead of waiting out the retry back-off from 0.643.8. Only the background check waits.

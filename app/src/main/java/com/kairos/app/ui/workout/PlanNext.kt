@@ -42,6 +42,12 @@ internal fun planDayAfter(iso: String): String = try {
     iso
 }
 
+/** " · 2 lifts changed" for next cycle's lift changes (0.644.0), else "". */
+internal fun liftsNote(lifts: com.kairos.app.data.remote.dto.NextLiftsDto?): String {
+    val n = lifts?.picks?.size ?: 0
+    return if (n > 0) " \u00b7 $n ${if (n == 1) "lift" else "lifts"} changed" else ""
+}
+
 /** The program card's plan line: the last week's "Plan what's next", or what's planned with Change. */
 @Composable
 internal fun PlanNextLine(info: ProgramInfoDto, onPlan: () -> Unit) {
@@ -68,7 +74,7 @@ internal fun PlanNextLine(info: ProgramInfoDto, onPlan: () -> Unit) {
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Next: " + if (next.kind == "continue") "cycle ${info.cycle + 1}" else next.name,
+                        "Next: " + if (next.kind == "continue") "cycle ${info.cycle + 1}" + liftsNote(lifts = next.lifts) else next.name,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -112,6 +118,8 @@ internal fun PlanNextDialog(
     onDeload: () -> Unit,
     onMaxTestWeek: () -> Unit,
     onSwitch: () -> Unit,
+    /** Next cycle's companion lifts (0.644.0); null when the program has none. */
+    onLifts: (() -> Unit)? = null,
 ) {
     val ends = info.endsOn ?: ""
     val next = info.next
@@ -137,6 +145,19 @@ internal fun PlanNextDialog(
                 enabled = !busy,
                 onClick = onContinue,
             )
+            if (onLifts != null) {
+                val changed = if (next?.kind == "continue") next.lifts?.picks?.size ?: 0 else 0
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (changed > 0) {
+                        Text(
+                            "$changed ${if (changed == 1) "lift" else "lifts"} changed",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(enabled = !busy, onClick = onLifts) { Text("Change lifts") }
+                }
+            }
             PlanChoice(
                 title = "Max test week",
                 sub = "Find your 1-rep maxes, then pick a program",
