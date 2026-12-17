@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-12 — Get ready on the timer face (0.643.4, server 0.876.12)
+
+- SidesTimer and ConditioningTimer show Get ready chips while idle (the
+  same setting as ⚙); SidesTimer adds Time to switch sides only when
+  `sides`. Holds were already timed a set (or side pair) at a time.
+
 ## 2026-12 — Backdated pauses (0.643.3, server 0.876.7)
 
 - The pause calendar opens 30 days back; a range ending before today is

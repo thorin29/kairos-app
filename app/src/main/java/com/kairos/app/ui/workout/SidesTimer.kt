@@ -234,6 +234,16 @@ internal fun SidesTimer(
             buttons = buttons,
             onBack = onClose,
         ) { ink ->
+            if (phase == "idle") {
+                // On the face, like every timer (0.643.4): the get-ready, and
+                // the time to switch for a side-at-a-time hold only.
+                Text("Get ready", color = ink.soft, fontSize = 13.sp)
+                SecondChips(options = TIMER_LEADS, value = settings.lead, ink = ink) { settings.saveLead(it) }
+                if (sides) {
+                    Text("Time to switch sides", color = ink.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+                    SecondChips(options = SWITCH_TIMES, value = gap, ink = ink) { settings.saveSwitchTime(it) }
+                }
+            }
             if (count > 0) {
                 Text(
                     times.mapIndexed { i, t -> "${side(i)} ${clockText(t)}" }.joinToString(" \u00b7 "),

@@ -1,4 +1,8 @@
 # Changelog
+## 0.643.4
+
+- Hold and conditioning timers show Get ready on their own screen before Start (like the warm-up timer); side-at-a-time holds also show the time to switch sides.
+
 ## 0.643.3
 
 - Pause workouts: a pause can start up to 30 days back ("Add pause"), for when you were sick and didn't pause. Past ones are listed with Remove. With server 0.876.7, a program's weeks hold through a pause.

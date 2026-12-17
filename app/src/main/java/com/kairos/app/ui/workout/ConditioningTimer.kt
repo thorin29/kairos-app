@@ -391,6 +391,11 @@ internal fun ConditioningTimer(
             buttons = buttons,
             onBack = onClose,
         ) { ink ->
+            if (phase == "idle") {
+                // The get-ready on the face, like every timer (0.643.4).
+                Text("Get ready", color = ink.soft, fontSize = 13.sp)
+                SecondChips(options = TIMER_LEADS, value = settings.lead, ink = ink) { settings.saveLead(it) }
+            }
             if (workout.movements.isNotEmpty() && !showsList) {
                 Column(
                     Modifier
