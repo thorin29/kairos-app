@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12 — Reading history and Log a passage (0.648.0, server 0.886.0)
+
+- The tracker payload gained `totals` (chapters, books) with defaults, so an
+  older server still parses. A person's tracker now counts the family's
+  reading and imported history toward times read; the bars are unchanged.
+- "Log a passage" posts `reading/log` with a fresh clientId, online only like
+  the other tracker actions, and shows the returned tracker.
+
 ## 2026-12 — Old-server fallbacks dropped (0.647.0, server 0.884.0)
 
 - Server 0.884.0 serves only this build and newer (MIN_CLIENT_BUILD 768) and

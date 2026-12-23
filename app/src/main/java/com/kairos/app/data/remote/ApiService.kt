@@ -678,6 +678,11 @@ interface ApiService {
         @Body body: com.kairos.app.data.remote.dto.TrackerActionRequest,
     ): Response<com.kairos.app.data.remote.dto.TrackerDto>
 
+    @POST("reading/log")
+    suspend fun logReading(
+        @Body body: com.kairos.app.data.remote.dto.LogReadingRequest,
+    ): Response<com.kairos.app.data.remote.dto.TrackerDto>
+
     @POST("reading/plan/add")
     suspend fun addReadings(
         @Body body: com.kairos.app.data.remote.dto.AddReadingsRequest,

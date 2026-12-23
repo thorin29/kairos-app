@@ -137,6 +137,13 @@ fun TrackerSection(tracker: TrackerDto, onOpenBooks: () -> Unit, onStartOver: ((
                 androidx.compose.material3.TextButton(onClick = onStartOver) { Text("Start over") }
             }
         }
+        if (tracker.totals.chapters > 0) {
+            Text(
+                "%,d books \u00b7 %,d chapters read".format(tracker.totals.books, tracker.totals.chapters),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
 
         OutlinedCard(onClick = onOpenBooks, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

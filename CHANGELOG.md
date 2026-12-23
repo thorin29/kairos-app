@@ -1,4 +1,7 @@
 # Changelog
+## 0.648.0
+
+- Bible: your progress shows lifetime totals (books and chapters read), counting the family plan and any reading history. Log reading has "Log a passage" for something read outside any plan, on any day: it counts toward times read and never changes your plan. Needs server 0.886.0.
 ## 0.647.0
 
 - Simpler underneath: the old-server fallbacks went (the single-plan workout payload, the one-time task reminder, the co-op carried goal, the companion's egg cap, the chores tally) and the lighter-day answers the server no longer offers. Server 0.884.0 requires this build or newer.

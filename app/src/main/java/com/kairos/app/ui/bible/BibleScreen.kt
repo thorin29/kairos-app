@@ -209,6 +209,8 @@ fun BibleScreen(onOpenDrawer: () -> Unit, refreshKey: Int = 0) {
             PlanWizard(vm, null, today, ui.busy, onDone = { personalSub = null })
         }
         PersonalSub.LOG -> if (personal != null) PersonalSubPage("Log reading", onBack = { personalSub = null }) {
+            LogPassageCard(vm = vm, today = today, busy = ui.busy)
+            Spacer(Modifier.height(16.dp))
             ui.myTracker?.let { t ->
                 ManualRunRow(manual = t.manual, busy = ui.busy, onReset = { confirmReset = true })
                 Spacer(Modifier.height(12.dp))

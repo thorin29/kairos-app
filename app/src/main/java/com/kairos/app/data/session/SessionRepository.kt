@@ -1534,6 +1534,18 @@ class SessionRepository(
             )
         }
 
+    /** "Log a reading" (0.886.0): answers with this person's tracker. */
+    suspend fun logReading(passage: String, dateISO: String): com.kairos.app.data.remote.dto.TrackerDto =
+        runAuthed {
+            requireService().logReading(
+                com.kairos.app.data.remote.dto.LogReadingRequest(
+                    passage = passage,
+                    date = dateISO,
+                    clientId = java.util.UUID.randomUUID().toString(),
+                ),
+            )
+        }
+
     suspend fun resetManualReading(scope: String): com.kairos.app.data.remote.dto.TrackerDto =
         runAuthed {
             requireService().readingTrackerAction(
@@ -1691,6 +1703,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 768
+        const val CLIENT_BUILD = 769
     }
 }

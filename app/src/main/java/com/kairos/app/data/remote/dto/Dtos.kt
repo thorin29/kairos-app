@@ -3034,8 +3034,17 @@ data class TrackerDto(
     val milestones: List<MilestoneDto> = emptyList(),
     val bests: List<BestDto> = emptyList(),
     val plansCompleted: Int = 0,
+    /** Lifetime (0.886.0): every chapter read and whole books read. */
+    val totals: TrackerTotalsDto = TrackerTotalsDto(),
     val manual: ManualRunDto = ManualRunDto(),
 )
+
+@Serializable
+data class TrackerTotalsDto(val chapters: Int = 0, val books: Int = 0)
+
+/** "Log a reading" (0.886.0): a passage read outside any plan. */
+@Serializable
+data class LogReadingRequest(val passage: String, val date: String, val clientId: String)
 
 @Serializable
 data class TrackerActionRequest(val scope: String, val action: String)

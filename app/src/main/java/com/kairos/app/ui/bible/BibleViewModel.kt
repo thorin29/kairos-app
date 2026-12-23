@@ -120,6 +120,24 @@ class BibleViewModel(
         }
     }
 
+    /** "Log a reading" (0.886.0): a passage read outside any plan. Counts
+     *  toward times read; never moves a plan. Online only, like the tracker.
+     *  Calls back with an error message, or null when it was logged. */
+    fun logReading(passage: String, dateISO: String, onDone: (String?) -> Unit) {
+        if (_ui.value.busy) return
+        _ui.update { it.copy(busy = true, actionError = null) }
+        viewModelScope.launch {
+            try {
+                val t = session.logReading(passage = passage, dateISO = dateISO)
+                _ui.update { it.copy(busy = false, myTracker = t, savedTick = it.savedTick + 1) }
+                onDone(null)
+            } catch (e: ApiException) {
+                _ui.update { it.copy(busy = false) }
+                onDone(e.error.message)
+            }
+        }
+    }
+
     /** End this person's manual reading: marks stay counted, the checklist clears. */
     fun resetManual() {
         if (_ui.value.busy) return
