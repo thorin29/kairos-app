@@ -1,5 +1,27 @@
 # Decisions
 
+## 2026-12 — Missed workouts as their own entries; a second warm-up (0.645.0, server 0.882.0)
+
+- A missed day's lifts were tinted sections under today's workout, so the
+  day's list (which counted only today's) gave no sign of them. Each missed
+  day is now a DayBlockUi of its own ("late:<date>", LateDayUi), first in the
+  list, tinted with the overdue red: day label, name, parts, progress. Opened,
+  it shows that day's sections only; today's plan view no longer draws them.
+  Built from the overdue blocks the server already sends, so no server change
+  for this part.
+- Warm-up and cardio stay one per day: overdue days only ever carried their
+  lifts. No note about it on the page (the owner didn't want one).
+- Routines → Warm-up gets "Add to today" (a day extra of kind "warmup", server
+  0.882.0) beside Start, for a second warm-up with its own card.
+
+## 2026-12 — Ice time section header fits (0.644.1)
+
+- An open section shows its name, its session count and "Sign up ↗" on one
+  row. With a long name ("Youth open hockey") on a phone the count got the
+  leftover sliver and broke a letter or two per line. The count now never
+  wraps, and the name gives way instead: it takes the room that's left and
+  wraps to a second line (ellipsis past that).
+
 ## 2026-12 — Next cycle's lifts (0.644.0, server 0.879.0)
 
 - NextLiftsDialog in ProgramsScreen.kt (it reuses CompanionRow, now with an

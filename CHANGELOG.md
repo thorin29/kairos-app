@@ -1,4 +1,11 @@
 # Changelog
+## 0.645.0
+
+- Log workout: a missed workout is its own entry above today's, tinted red ("Mon Dec 21 · logging late"), with its parts and progress, and counted in the day's workouts. Opening it shows only that day's lifts; today's workout no longer has them underneath.
+- Routines: Warm-up can be added to today as a second warm-up with its own card (Start still runs one right away). Needs server 0.882.0.
+## 0.644.1
+
+- Ice time: a section's session count stays on one line next to "Sign up"; a long section name wraps to a second line instead of the count breaking letter by letter.
 ## 0.644.0
 
 - Plan what's next: under Continue, Change lifts picks next cycle's companion lifts (and their sets), with the same choices as the setup. Main lifts, days and training maxes stay. The program card shows "Next: cycle 2 · 2 lifts changed". Needs server 0.879.0.

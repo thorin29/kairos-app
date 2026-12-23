@@ -152,7 +152,8 @@ private data class RoutinePick(val id: String, val name: String, val sub: String
 
 /**
  * Routines (v0.585): warm-ups, mobility, stretching and isometrics in one
- * place. A warm-up starts its timer now; the others are added to today.
+ * place. Each can be added to today (a warm-up since 0.645.0, as a second
+ * one); a warm-up can also just start now.
  */
 @Composable
 internal fun RoutinesPage(onAdd: (kind: String, id: String) -> Unit, onBack: () -> Unit) {
@@ -210,16 +211,21 @@ internal fun RoutinesPage(onAdd: (kind: String, id: String) -> Unit, onBack: () 
                             Text(r.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
                             if (r.sub.isNotBlank()) Text(r.sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
+                        // A warm-up can start now, or be added to today as a
+                        // second one with its own card (0.645.0).
                         val startNow = kind == "warmup" && r.steps.any { it.kind == "TIME" && (it.seconds ?: 0) > 0 }
-                        com.kairos.app.ui.common.AccentOutlinedButton(onClick = { if (kind == "warmup") running = r else onAdd(kind, r.id) }, enabled = kind != "warmup" || startNow) {
-                            Text(if (kind == "warmup") "Start" else "Add to today")
+                        if (startNow) {
+                            androidx.compose.material3.TextButton(onClick = { running = r }) { Text("Start") }
+                        }
+                        com.kairos.app.ui.common.AccentOutlinedButton(onClick = { onAdd(kind, r.id) }) {
+                            Text("Add to today")
                         }
                     }
                 }
             }
         }
         Text(
-            "Warm-ups start now. Mobility, stretching and isometrics are added to today. Editing routines stays on the Workouts page.",
+            "Added to today shows as its own card. Editing routines stays on the Workouts page.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

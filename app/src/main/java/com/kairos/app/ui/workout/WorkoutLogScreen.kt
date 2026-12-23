@@ -300,7 +300,29 @@ fun WorkoutLogScreen(
                         hasPlan -> listOf(DayBlockUi(key = "plan", time = ui.workoutTime?.time))
                         else -> emptyList()
                     }
-                    val dayBlocks = orderDayBlocks(
+                    // Missed days (0.645.0): each its own entry above today's, so
+                    // today's workout is only today's. Only their lifts come
+                    // along; their warm-up and cardio stayed with their day.
+                    val lateBlocks = if (ui.date == today) {
+                        overdueBlocks.filter { !it.date.isNullOrBlank() }.groupBy { it.date!! }.toSortedMap().map { (d, bs) ->
+                            val (done, total) = dayProgress(bs)
+                            DayBlockUi(
+                                key = "late:$d",
+                                time = null,
+                                late = LateDayUi(
+                                    date = d,
+                                    label = lateLabel(d),
+                                    title = bs.map { it.name }.distinct().joinToString(" \u00b7 ").ifBlank { "Workout" },
+                                    parts = daySections(bs).map { it.title },
+                                    done = done,
+                                    total = total,
+                                ),
+                            )
+                        }
+                    } else {
+                        emptyList()
+                    }
+                    val dayBlocks = lateBlocks + orderDayBlocks(
                         planBlocks +
                             ui.sports.map { DayBlockUi(key = it.eventId, time = it.start, sport = it) } +
                             // Tracked walks, runs, rucks and hikes (v0.585), done.
@@ -409,6 +431,31 @@ fun WorkoutLogScreen(
                             onAnswer = { id, went -> vm.answerSport(eventId = id, went = went) },
                         )
                         if (!future) additional()
+                        return@Column
+                    }
+                    // A missed day's workout, opened from the list (0.645.0).
+                    val openLate = dayBlocks.firstOrNull { it.key == view }?.late
+                    if (openLate != null) {
+                        Column {
+                            Text(
+                                "${openLate.label} \u00b7 logging late",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                            Text(openLate.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        }
+                        daySections(overdueBlocks.filter { it.date == openLate.date }).forEach { section ->
+                            DaySectionView(
+                                label = section.title,
+                                section = section,
+                                overdue = true,
+                                vm = vm,
+                                onOpenCalculatorFor = openCalc,
+                                onOpenSets = openSets,
+                                onOpenCore = openCore,
+                            )
+                        }
                         return@Column
                     }
                     val openSport = ui.sports.firstOrNull { it.eventId == view }
@@ -633,21 +680,8 @@ fun WorkoutLogScreen(
                         )
                     }
 
-                    // Past days still open: the same sections, tinted, each
-                    // labelled with its day.
-                    overdueBlocks.groupBy { it.date ?: "" }.forEach { (d, blocks) ->
-                        daySections(blocks).forEach { section ->
-                            DaySectionView(
-                                label = "${shortDay(d)} \u00b7 ${section.title}",
-                                section = section,
-                                overdue = true,
-                                vm = vm,
-                                onOpenCalculatorFor = openCalc,
-                                onOpenSets = openSets,
-                                onOpenCore = openCore,
-                            )
-                        }
-                    }
+                    // Past days still open are their own entries on the day's
+                    // list now (0.645.0), not sections under today's.
 
                     val simpleKinds = buildSet {
                         ui.simple.forEach { add(simpleSection(it.category)) }
@@ -1223,11 +1257,10 @@ private fun dayProgress(blocks: List<WorkoutBlock>): Pair<Int, Int> {
     return done to total
 }
 
-/** "2026-10-29" -> "Thu 10/29". */
-private fun shortDay(iso: String): String = try {
+/** "2026-12-21" -> "Mon Dec 21" (0.645.0). */
+private fun lateLabel(iso: String): String = try {
     val d = LocalDate.parse(iso)
-    d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault()) +
-        " ${d.monthValue}/${d.dayOfMonth}"
+    d.format(java.time.format.DateTimeFormatter.ofPattern("EEE MMM d", java.util.Locale.US))
 } catch (_: Exception) {
     iso
 }
