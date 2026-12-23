@@ -547,14 +547,10 @@ data class WorkoutBlockDto(
 data class WorkoutPlanDto(
     val date: String,
     val loggable: Boolean = false,
-    // All of the day's planned workouts (Core, Arms, ...). Legacy single fields
-    // below remain for older payloads.
+    // All of the day's planned workouts (Core, Arms, ...).
     val workouts: List<WorkoutBlockDto> = emptyList(),
     // Past days whose workout is still pending, each with its own plan.
     val overdue: List<OverdueWorkoutDto> = emptyList(),
-    val plannedWorkoutId: String? = null,
-    val name: String? = null,
-    val exercises: List<PlannedMovementDto> = emptyList(),
     /** "Chest · Legs · Arms": the same title the web's day page shows. */
     val title: String = "",
     /** The last 8 days for the week strip (server 0.608+). */
@@ -3228,7 +3224,6 @@ data class AlwaysOpenWeeklyDto(
 @Serializable
 data class PoolBlockDto(
     val chores: List<PoolChoreDto> = emptyList(),
-    val tally: List<PoolTallyDto> = emptyList(),
     val alwaysOpenWeekly: List<AlwaysOpenWeeklyDto> = emptyList(),
 )
 
@@ -3854,7 +3849,6 @@ data class CharCompanionDto(
     val shiny: Boolean = false,
     val incubationPct: Int = 0,
     val eggReady: Boolean = false,
-    val eggCapped: Boolean = false,
     val luck: Double = 0.0,
     val image: String = "",
     val color: String = "#94a3b8",
@@ -3945,7 +3939,6 @@ data class CoopDto(
      *  Appended at the END and nullable: an older server simply omits it and
      *  this decodes as null rather than failing. Its gate is its OWN month's,
      *  not [gateMet] — September's goal is judged on September. */
-    val carried: CarriedGoalDto? = null,
     /** While no goal is chosen: "vote" (I haven't voted this month), "pick" (a
      *  parent/admin — choosing is their job), or null (nothing to nudge). The
      *  server's coopHomeNudge decides, the same rule as the web banner. */
@@ -4016,17 +4009,6 @@ data class PlanCoopRequest(
     val date: String,
     val time: String?,
     val addToCalendar: Boolean,
-)
-
-/** The unfinished goal from a previous month, carrying its own month and gate. */
-@Serializable
-data class CarriedGoalDto(
-    val id: String = "",
-    val title: String = "",
-    val detail: String? = null,
-    val seasonLabel: String = "",
-    val gateMet: Boolean = false,
-    val childrenMeeting: Int = 0,
 )
 
 @Serializable
@@ -4291,7 +4273,6 @@ data class UpcomingTaskDto(
     val id: String = "",
     val title: String = "",
     val dueISO: String = "",
-    val minute: Int = 0,
     /** v0.607: due time (null = whole day), its instant, and alert instants. */
     val dueMinute: Int? = null,
     val dueMs: Long = 0,

@@ -1,5 +1,18 @@
 # Decisions
 
+## 2026-12 — Old-server fallbacks dropped (0.647.0, server 0.884.0)
+
+- Server 0.884.0 serves only this build and newer (MIN_CLIENT_BUILD 768) and
+  stopped sending what only older apps read, so the app dropped its matching
+  fallbacks: the single-plan workout fields (`workouts` is always the list),
+  `UpcomingTaskDto.minute` and its one-time-reminder fallback (an old
+  reminder arrives among `alerts`), `CoopDto.carried`, `eggCapped`, the
+  chores `tally`, and the offline overlay for the "light"/"ease" answers of
+  cards that went. An older build gets `update_required` as a 503, so its
+  queued changes wait for the update instead of being dropped.
+- Release order: this app first (it works with the older server), then the
+  server.
+
 ## 2026-12 — Swap day (0.646.0, server 0.883.0)
 
 - Trading days was only offered by the game card. Swap day sits with Rest /

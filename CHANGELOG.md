@@ -1,4 +1,7 @@
 # Changelog
+## 0.647.0
+
+- Simpler underneath: the old-server fallbacks went (the single-plan workout payload, the one-time task reminder, the co-op carried goal, the companion's egg cap, the chores tally) and the lighter-day answers the server no longer offers. Server 0.884.0 requires this build or newer.
 ## 0.646.0
 
 - Swap day: today's workout page has Swap day, listing the later days this week not yet logged with their workouts (a game day marked). Picking one trades the two days for this week only; "Swapped with … · Undo" puts them back. Works on a rest day too. Needs server 0.883.0.

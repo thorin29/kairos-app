@@ -73,7 +73,7 @@ object NotificationScheduler {
             val today = java.time.LocalDate.now().toString()
             for (t in upcoming.tasks) {
                 val timed = t.dueMinute != null
-                val alerts = t.alerts.ifEmpty { listOfNotNull(legacyAt(dueISO = t.dueISO, minute = t.minute)) }
+                val alerts = t.alerts
                 val base = Alarm(
                     at = 0,
                     title = t.title,
@@ -123,16 +123,6 @@ object NotificationScheduler {
         val allDay: Boolean = false,
         val dueISO: String? = null,
     )
-
-    /** An old server's task (no alert list): one time on the due day. */
-    private fun legacyAt(dueISO: String, minute: Int): Long? = try {
-        java.time.LocalDate.parse(dueISO)
-            .atTime(minute / 60, minute % 60)
-            .atZone(java.time.ZoneId.systemDefault())
-            .toInstant().toEpochMilli()
-    } catch (_: Exception) {
-        null
-    }
 
     private fun post(context: Context, code: Int, a: Alarm) {
         val text = describe(a.kind, a.targetMs, a.allDay, a.dueISO, a.location)

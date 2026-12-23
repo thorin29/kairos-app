@@ -305,20 +305,7 @@ class WorkoutLogViewModel(
      *  Room seed and the live fetch. */
     private fun applyPlan(plan: WorkoutPlanDto) {
         date = plan.date
-        val src: List<WorkoutBlockDto> = when {
-            plan.workouts.isNotEmpty() -> plan.workouts
-            plan.plannedWorkoutId != null -> listOf(
-                // Named arguments on purpose: this is the legacy single-plan
-                // payload, and a new field in the middle of the DTO silently
-                // reassigns positional ones.
-                WorkoutBlockDto(
-                    plannedWorkoutId = plan.plannedWorkoutId,
-                    name = plan.name ?: "Workout",
-                    exercises = plan.exercises,
-                ),
-            )
-            else -> emptyList()
-        }
+        val src: List<WorkoutBlockDto> = plan.workouts
         fun toBlock(b: WorkoutBlockDto, blockKey: String, day: String?, overdue: Boolean) =
             WorkoutBlock(
                 plannedWorkoutId = b.plannedWorkoutId,
@@ -835,20 +822,10 @@ class WorkoutLogViewModel(
         var out = plan
         for (w in pending) {
             if (w.url.substringAfter("/api/v1/", "").substringBefore("?") == "workouts/suggestion") {
-                // An answer still queued offline: the card stays hidden, and a
-                // lighter day shows as chosen.
+                // An answer still queued offline: the card stays hidden.
                 parse(w.body, com.kairos.app.data.remote.dto.SuggestionAnswerRequest.serializer())
                     ?.takeIf { it.date == out.date && it.slot.isEmpty() }
-                    ?.let { a ->
-                        out = out.copy(
-                            suggestion = out.suggestion?.takeIf { it.key != a.key },
-                            light = when (a.answer) {
-                                "light" -> 0.8
-                                "ease" -> 0.9
-                                else -> out.light
-                            },
-                        )
-                    }
+                    ?.let { a -> out = out.copy(suggestion = out.suggestion?.takeIf { it.key != a.key }) }
                 continue
             }
             if (w.url.substringAfter("/api/v1/", "").substringBefore("?") == "workouts/sets") {
