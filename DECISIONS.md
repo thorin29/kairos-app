@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.650.0 — Pyramid timer
+
+The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {hold, side}` marks a pyramid movement; the Core day screen swaps Timer for Start and runs PyramidTimer over the day's pyramid movements, round by round, with the same steps as the web (pyramidSteps, pyramidDone ported). Reset and round rest are remembered on the phone (kairos_pyramid prefs). The rungs come from the server's targets, so progression stays server-side.
+
 ## 2026-12 — Choose a plan (0.649.0, server 0.887.0)
 
 - The library and the layout live on the server (`reading/library`); the

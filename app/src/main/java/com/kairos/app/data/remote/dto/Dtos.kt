@@ -1121,6 +1121,17 @@ data class MovementLogDto(
     val bar: String? = null,
     /** A weighted hold's newest weight on any earlier day (server 0.864+). */
     val holdWeight: Double? = null,
+    /** Pyramid holds (server 0.888+): each rep's seconds and how the sides go;
+     *  null when not a pyramid. */
+    val pyramid: MovementPyramidDto? = null,
+)
+
+/** A pyramid movement (server 0.888+), the McGill Big 3 way. */
+@Serializable
+data class MovementPyramidDto(
+    val hold: Int = 10,
+    /** "each" (left and right every rep), "legs" (switch the bent knee halfway) or null. */
+    val side: String? = null,
 )
 
 /** A suggestion: what, why, and the choices. Never applied on its own. */

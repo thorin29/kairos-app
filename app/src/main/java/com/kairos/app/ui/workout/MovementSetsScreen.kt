@@ -1309,6 +1309,9 @@ fun CoreWorkoutScreen(
     val allDone = states.all { it.done }
     val allSkipped = states.isNotEmpty() && states.all { it.skipped }
     val timed = moves.any { it.metric == "DURATION" }
+    // Pyramid holds (0.650): the McGill Big 3, round by round with its own timer.
+    val pyramidAt = moves.indices.filter { j -> states[j].pyramidHold != null }
+    var guided by remember { mutableStateOf(false) }
     LaunchedEffect(finishing, allDone) { if (finishing && allDone) onDone() }
     // Log logs what's typed; Back keeps it as a draft (v0.475).
     val finish = { logTyped: Boolean ->
@@ -1383,7 +1386,14 @@ fun CoreWorkoutScreen(
                             val want = !allSkipped
                             vms.forEachIndexed { i, vm -> if (states[i].skipped != want) vm.toggleSkip() }
                         }
-                        WorkoutActionTile(
+                        if (pyramidAt.isNotEmpty()) WorkoutActionTile(
+                            icon = KairosIcons.Timer,
+                            label = "Start",
+                            modifier = Modifier.weight(1f),
+                            highlighted = !allSkipped,
+                            enabled = !allSkipped,
+                            fixedHeight = 64.dp,
+                        ) { guided = true } else WorkoutActionTile(
                             icon = KairosIcons.Timer,
                             label = "Timer",
                             modifier = Modifier.weight(1f),
@@ -1438,6 +1448,23 @@ fun CoreWorkoutScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (pyramidAt.isNotEmpty() && !allSkipped) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text("Round by round", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Every rep is a ${states[pyramidAt.first()].pyramidHold}-second hold. Do each movement at its first number, " +
+                                "then each at the second, then the third. Start runs it for you.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             moves.forEachIndexed { i, m ->
                 CoreMoveSection(
                     vm = vms[i],
@@ -1468,6 +1495,22 @@ fun CoreWorkoutScreen(
                 }
             }
         }
+    }
+    if (guided) {
+        val list = pyramidAt.filter { j -> !states[j].skipped }
+        PyramidTimer(
+            title = title.removePrefix("Core · "),
+            moves = list.map { j ->
+                PyramidMove(
+                    name = states[j].doingName ?: moves[j].name,
+                    rungs = states[j].pyramidRungs,
+                    side = states[j].pyramidSide,
+                )
+            },
+            hold = list.firstNotNullOfOrNull { j -> states[j].pyramidHold } ?: 10,
+            onDone = { done -> list.forEachIndexed { k, j -> vms[j].fillReps(done.getOrNull(k) ?: emptyList()) } },
+            onClose = { guided = false },
+        )
     }
     timing?.let { (i, keys) ->
         val shownName = states[i].doingName ?: moves[i].name

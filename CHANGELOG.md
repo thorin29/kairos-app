@@ -1,4 +1,8 @@
 # Changelog
+
+## 0.650.0
+
+- McGill Big 3, done McGill's way (needs web 0.888.0): every rep is a 10-second hold in a 6-4-2 pyramid, round by round. Start on the core day runs it: each hold counted down (curl-up left knee bent then right; side plank and bird dog left and right in turn), a short reset between holds, a rest between rounds, and the holds done fill the sets. Stop any time and what you held is kept.
 ## 0.649.0
 
 - Bible: Choose a plan. Pick a ready-made reading plan (Chronological, Order of Writing, Straight Through, Daily Genre, Four Tracks, Whole Bible in 5½ Months, Monthly New Testament), who it's for (parents can start one for the family), a start date and reading days. Dropping a day asks whether to extend the schedule or stay within it. Needs server 0.887.0.

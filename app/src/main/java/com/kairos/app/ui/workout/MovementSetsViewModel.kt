@@ -88,6 +88,11 @@ data class MovementSetsUi(
     val bar: String? = null,
     /** How last time felt (server 0.862+): EASY, SOLID, HARD, TOO_HARD. */
     val lastEffort: String? = null,
+    /** Pyramid holds (server 0.888+): each rep's seconds, how the sides go,
+     *  and today's rungs (6-4-2). Null hold: not a pyramid. */
+    val pyramidHold: Int? = null,
+    val pyramidSide: String? = null,
+    val pyramidRungs: List<Int> = emptyList(),
 )
 
 /**
@@ -152,6 +157,9 @@ class MovementSetsViewModel(
                     holdUnit = log.holdUnit,
                     sides = log.sides,
                     bar = log.bar,
+                    pyramidHold = log.pyramid?.hold,
+                    pyramidSide = log.pyramid?.side,
+                    pyramidRungs = if (log.pyramid != null) log.target?.sets?.map { t -> t.reps } ?: emptyList() else emptyList(),
                     targetTitle = log.target?.title ?: "",
                     targetUp = log.target?.up.orEmpty(),
                     lastSets = last,
@@ -463,6 +471,17 @@ class MovementSetsViewModel(
             u.copy(rows = u.rows.map { r ->
                 val i = keys.indexOf(r.key)
                 if (i in values.indices) r.copy(s = values[i].toString(), saved = false) else r
+            })
+        }
+    }
+
+    /** The guided pyramid's reps (0.650) into the sets in order; null leaves
+     *  a set open, and a ticked set keeps what it has. */
+    fun fillReps(values: List<Int?>) {
+        _ui.update { u ->
+            u.copy(rows = u.rows.mapIndexed { i, r ->
+                val v = values.getOrNull(i)
+                if (v != null && !r.saved) r.copy(r = v.toString(), saved = false) else r
             })
         }
     }
