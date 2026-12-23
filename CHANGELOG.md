@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.652.0
+
+- McGill Big 3 runs one exercise at a time (needs web 0.890.0): curl-up 6, 4, 2 switching the bent knee every hold, then side plank (the set on one side, then the other), then bird dog (switching sides every hold). Start begins at your first open set, the timer face says less, and McGill sets have no remove or Add set.
+- Fixes 0.651.0's build: its Other training label clashed with a name on the Programs screen.
+
 ## 0.651.0
 
 - Workout days shows only the lift groups: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on Progress they're together under Other training, after the lift groups.

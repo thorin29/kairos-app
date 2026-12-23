@@ -532,6 +532,8 @@ private fun SetCard(
     /** The second side of a pair (0.634): the pair's timer is on the first row. */
     pairSecond: Boolean = false,
     shape: androidx.compose.ui.graphics.Shape = CardDefaults.outlinedShape,
+    /** A pyramid's set (0.652): its sets are the rungs, so no remove. */
+    fixed: Boolean = false,
 ) {
     OutlinedCard(
         Modifier.fillMaxWidth(),
@@ -642,7 +644,7 @@ private fun SetCard(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                if (onTimer != null || pairSecond) {
+                if (fixed) Box(Modifier.size(36.dp)) else if (onTimer != null || pairSecond) {
                     Box(
                         Modifier
                             .size(36.dp)
@@ -1455,10 +1457,10 @@ fun CoreWorkoutScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Text("Round by round", style = MaterialTheme.typography.titleSmall)
+                        Text("One exercise at a time", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Every rep is a ${states[pyramidAt.first()].pyramidHold}-second hold. Do each movement at its first number, " +
-                                "then each at the second, then the third. Start runs it for you.",
+                            "Every rep is a ${states[pyramidAt.first()].pyramidHold}-second hold: 6, then 4, then 2, then the next exercise. " +
+                                "Start runs it from your first open set.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1497,13 +1499,16 @@ fun CoreWorkoutScreen(
         }
     }
     if (guided) {
-        val list = pyramidAt.filter { j -> !states[j].skipped }
+        val list = pyramidAt.filter { j ->
+            !states[j].skipped && states[j].pyramidRungs.indices.any { k -> states[j].rows.getOrNull(k)?.saved != true }
+        }
         PyramidTimer(
             title = title.removePrefix("Core · "),
             moves = list.map { j ->
                 PyramidMove(
                     name = states[j].doingName ?: moves[j].name,
-                    rungs = states[j].pyramidRungs,
+                    // A ticked set is 0: the timer starts at the first open one (0.652).
+                    rungs = states[j].pyramidRungs.mapIndexed { k, n -> if (states[j].rows.getOrNull(k)?.saved == true) 0 else n },
                     side = states[j].pyramidSide,
                 )
             },
@@ -1616,6 +1621,7 @@ private fun CoreMoveSection(
                     onTimer = if (metric == "DURATION" && !preview && !second) ({ onTimer(vm.timerKeys(r.key)) }) else null,
                     pairSecond = second,
                     shape = pairShape(sides = ui.sides, i = i, size = ui.rows.size),
+                    fixed = ui.pyramidHold != null,
                 )
             }
             // A side-at-a-time movement's two sides are one set (0.634): one
@@ -1630,7 +1636,8 @@ private fun CoreMoveSection(
             } else {
                 ui.rows.indices.forEach { i -> card(i) }
             }
-            if (!preview) PillButton(label = "Add set", icon = true) { vm.addSet() }
+            // A pyramid's sets are its rungs (0.652): none added.
+            if (!preview && ui.pyramidHold == null) PillButton(label = "Add set", icon = true) { vm.addSet() }
         }
     }
     ui.confirmKey?.let { k ->

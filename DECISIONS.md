@@ -1,5 +1,11 @@
 # Decisions
 
+## 0.652.0 — Pyramid timer: one exercise at a time
+
+Mirrors web 0.890.0: pyramidSteps runs each movement's open sets in turn, with sides "alternate" (curl-up), "each" (bird dog) and "block" (side plank); a ticked set's rung goes in as 0 so the timer starts at the first open set; the face shows Hold / Reset / Switch sides / Rest and short rows. SetCard's `fixed` drops remove on a pyramid's sets, and Add set is hidden.
+
+0.651.0 didn't build: DayGroups.kt's `internal OTHER_LABEL` clashed with ProgramsScreen.kt's `private OTHER_LABEL` in the same package (Kotlin treats both as top-level in `ui.workout`). Renamed to `OTHER_TRAINING_LABEL`; checked every new top-level name in DayGroups.kt and PyramidTimer.kt against the package.
+
 ## 0.651.0 — Workout days: lift groups only
 
 Same rules as web 0.889.0 (DayGroups.kt mirrors src/lib/workouts/day-groups.ts): the grid keys a day by dayGroupOf (the eight lift groups, Lower back as Back) and skips anything else; Progress puts every ungrouped movement in one Other training block, last, and merges the body's and the unreachable movements' blocks by key so a group never shows twice.

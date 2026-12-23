@@ -17,5 +17,5 @@ internal fun dayGroupOf(group: String?): String? = when {
 
 /** The progress block a movement sits in: its day group, else Other training. */
 internal const val OTHER_BLOCK = "__other"
-internal const val OTHER_LABEL = "Other training"
+internal const val OTHER_TRAINING_LABEL = "Other training"
 internal fun blockOf(group: String?): String = dayGroupOf(group) ?: OTHER_BLOCK

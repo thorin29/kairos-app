@@ -21,9 +21,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.delay
 
-/** One movement of a pyramid (0.650): its name, today's rungs, and how the
- *  sides go — "each" (left and right every rep), "legs" (the curl-up's bent
- *  knee switched halfway) or null. */
+/** One movement of a pyramid (0.650): its name, today's rungs (0 for a set
+ *  already ticked, which the timer skips: 0.652), and how its holds go
+ *  (0.652, owner) — "alternate" (one hold at a time, switching every hold:
+ *  the curl-up's bent knee), "each" (both sides every rep, switching every
+ *  hold: bird dog), "block" (the set on one side, then the other: side
+ *  plank) or null. */
 internal data class PyramidMove(val name: String, val rungs: List<Int>, val side: String?)
 
 /** One step of the guided pyramid: a hold, or a reset / rest between. */
@@ -35,7 +38,7 @@ internal data class PyramidStep(
     val rep: Int = 0,
     val of: Int = 0,
     val side: String? = null,
-    /** A rest's kind: "holds", "moves" or "rounds". */
+    /** A rest's kind: "holds", "sides" or "sets". */
     val between: String = "",
 )
 
@@ -43,63 +46,67 @@ internal val PYRAMID_RESETS = listOf(3, 5, 10)
 internal val PYRAMID_ROUND_RESTS = listOf(15, 30, 45, 60)
 
 /**
- * The steps, round by round (the web's pyramidSteps): each movement's holds
- * at that round's rung, a short reset between holds and movements, a longer
- * rest between rounds. A side at a time alternates left and right each rep.
+ * The steps, one movement at a time (the web's pyramidSteps, 0.652): each of
+ * its open sets in turn, a short reset between holds, a longer rest between
+ * sets and before the next movement.
  */
 internal fun pyramidSteps(moves: List<PyramidMove>, hold: Int, reset: Int, roundRest: Int, rightFirst: Boolean): List<PyramidStep> {
-    val rounds = moves.maxOfOrNull { it.rungs.size } ?: 0
     val a = if (rightFirst) "Right" else "Left"
     val b = if (rightFirst) "Left" else "Right"
     val out = mutableListOf<PyramidStep>()
-    for (round in 0 until rounds) {
-        var firstInRound = true
-        moves.forEachIndexed { move, m ->
-            val of = m.rungs.getOrNull(round) ?: 0
+    moves.forEachIndexed { move, m ->
+        m.rungs.forEachIndexed { round, of ->
             if (of <= 0) return@forEachIndexed
-            if (!firstInRound) out.add(PyramidStep(hold = false, seconds = reset, between = "moves"))
-            firstInRound = false
+            if (out.isNotEmpty()) out.add(PyramidStep(hold = false, seconds = roundRest, between = "sets"))
             val holds = mutableListOf<Pair<Int, String?>>()
-            for (rep in 1..of) {
-                when (m.side) {
-                    "each" -> {
-                        holds.add(rep to a)
-                        holds.add(rep to b)
-                    }
-                    "legs" -> holds.add(rep to "${if (rep <= (of + 1) / 2) a else b} knee bent")
-                    else -> holds.add(rep to null)
+            when (m.side) {
+                "alternate" -> for (rep in 1..of) holds.add(rep to "${if (rep % 2 == 1) a else b} knee")
+                "each" -> for (rep in 1..of) {
+                    holds.add(rep to a)
+                    holds.add(rep to b)
                 }
+                "block" -> {
+                    for (rep in 1..of) holds.add(rep to a)
+                    for (rep in 1..of) holds.add(rep to b)
+                }
+                else -> for (rep in 1..of) holds.add(rep to null)
             }
             holds.forEachIndexed { i, (rep, side) ->
-                if (i > 0) out.add(PyramidStep(hold = false, seconds = reset, between = "holds"))
+                if (i > 0) {
+                    val switching = m.side == "block" && i == of
+                    out.add(PyramidStep(hold = false, seconds = reset, between = if (switching) "sides" else "holds"))
+                }
                 out.add(PyramidStep(hold = true, seconds = hold, move = move, round = round, rep = rep, of = of, side = side))
             }
         }
-        if (round < rounds - 1 && !firstInRound) out.add(PyramidStep(hold = false, seconds = roundRest, between = "rounds"))
     }
     return out
 }
 
-/** Reps done per movement and round from the first [finished] steps; a rep
- *  a side at a time counts once both sides are held; a round not reached is null. */
+/** Reps done per movement and set from the first [finished] steps; a rep on
+ *  both sides counts once both are held (the fewer of the two); a set not
+ *  reached is null, so done sets aren't touched. */
 internal fun pyramidDone(moves: List<PyramidMove>, steps: List<PyramidStep>, finished: Int): List<List<Int?>> {
-    val counts = HashMap<Pair<Int, Int>, Int>()
+    val counts = HashMap<Pair<Int, Int>, HashMap<String, Int>>()
     steps.take(finished).filter { it.hold }.forEach { s ->
-        val k = s.move to s.round
-        counts[k] = (counts[k] ?: 0) + 1
+        val bySide = counts.getOrPut(s.move to s.round) { HashMap() }
+        bySide[s.side ?: ""] = (bySide[s.side ?: ""] ?: 0) + 1
     }
     return moves.mapIndexed { move, m ->
         m.rungs.indices.map { round ->
-            counts[move to round]?.let { n -> if (m.side == "each") n / 2 else n }
+            counts[move to round]?.let { bySide ->
+                if (m.side == "each" || m.side == "block") (if (bySide.size < 2) 0 else bySide.values.minOf { it }) else bySide.values.sum()
+            }
         }
     }
 }
 
 /**
- * The guided pyramid (0.650), the McGill Big 3 way: round by round, every
- * movement's holds at that round's rung, counted down — a hold, a short
- * reset, the next hold, left and right in turn — then a rest before the next
- * round. Stop any time: the holds finished fill the sets, the rest stay open.
+ * The guided pyramid (0.650), the McGill Big 3 way, one movement at a time
+ * (0.652): each open set's holds counted down — a hold, a short reset, the
+ * next hold, sides as the movement goes — then a rest before the next set.
+ * It starts at the first open set. Stop any time: the holds finished fill
+ * the sets, the rest stay open.
  */
 @Composable
 internal fun PyramidTimer(
@@ -119,7 +126,6 @@ internal fun PyramidTimer(
         pyramidSteps(moves = moves, hold = hold, reset = reset, roundRest = roundRest, rightFirst = settings.rightFirst)
     }
     val holdsTotal = steps.count { it.hold }
-    val rounds = moves.maxOfOrNull { it.rungs.size } ?: 0
 
     // idle, lead, run, paused, done
     var phase by remember { mutableStateOf("idle") }
@@ -135,8 +141,12 @@ internal fun PyramidTimer(
         TimerLive.clear(context)
         onDone(pyramidDone(moves = moves, steps = steps, finished = finished))
     }
-    fun describe(s: PyramidStep?): String? =
-        if (s == null || !s.hold) null else "${moves[s.move].name} ${s.rep} of ${s.of}" + (s.side?.let { " \u00b7 $it" } ?: "")
+    // In few words (0.652): "Right knee bent · 2 of 4", "Left · 3 of 6".
+    fun describe(s: PyramidStep?, withMove: Boolean = false): String? =
+        if (s == null || !s.hold) null
+        else (if (withMove) "${moves[s.move].name} \u00b7 " else "") +
+            (s.side?.let { "$it${if (moves[s.move].side == "alternate") " bent" else ""} \u00b7 " } ?: "") +
+            "${s.rep} of ${s.of}"
     fun publish() {
         if (phase == "idle" || phase == "done") {
             TimerLive.clear(context)
@@ -149,8 +159,9 @@ internal fun PyramidTimer(
                 title = title,
                 status = when {
                     phase == "lead" -> "Get ready"
-                    s?.hold == true -> describe(s) ?: "Hold"
-                    s?.between == "rounds" -> "Rest"
+                    s?.hold == true -> describe(s, withMove = true) ?: "Hold"
+                    s?.between == "sets" -> "Rest"
+                    s?.between == "sides" -> "Switch sides"
                     else -> "Reset"
                 },
                 clock = clockText(remaining()),
@@ -193,9 +204,8 @@ internal fun PyramidTimer(
     val step = if (phase == "run" || phase == "paused") steps.getOrNull(at) else null
     val holdStep = step?.takeIf { it.hold }
     val nextHold = steps.drop(if (step == null) 0 else at + (if (step.hold) 1 else 0)).firstOrNull { it.hold }
-    val round = (holdStep ?: nextHold)?.round ?: 0
+    val cur = holdStep ?: nextHold
     val holdsDone = steps.take(if (step != null) at else if (phase == "done") steps.size else 0).count { it.hold }
-    val sameRung = moves.map { it.rungs.getOrNull(round) ?: 0 }.distinct().size == 1
     val stop = { finish(finished = if (phase == "idle" || phase == "lead") 0 else at) }
 
     val buttons = when (phase) {
@@ -234,13 +244,12 @@ internal fun PyramidTimer(
     Dialog(onDismissRequest = { if (phase == "idle" || phase == "done") onClose() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         TimerFace(
             family = false,
-            caption = if (phase == "done") "$holdsDone of $holdsTotal holds"
-            else "Round ${round + 1} of $rounds" + if (sameRung) " \u00b7 ${moves.firstOrNull()?.rungs?.getOrNull(round) ?: 0} each" else "",
-            heading = when {
-                holdStep != null -> moves[holdStep.move].name
-                step != null && nextHold != null -> "Next: ${moves[nextHold.move].name}"
+            caption = when {
+                phase == "done" -> "$holdsDone of $holdsTotal holds"
+                cur != null -> "Set ${cur.round + 1} of ${moves[cur.move].rungs.size} \u00b7 ${cur.of} holds"
                 else -> title
             },
+            heading = cur?.let { moves[it.move].name } ?: title,
             clock = clockText(shown),
             state = when {
                 phase == "idle" -> TimerState.IDLE
@@ -255,8 +264,9 @@ internal fun PyramidTimer(
                 phase == "lead" -> "Get ready"
                 phase == "done" -> "Done"
                 phase == "paused" -> "Paused"
-                holdStep != null -> "Hold" + (holdStep.side?.let { " \u00b7 $it" } ?: "")
-                step?.between == "rounds" -> "Rest"
+                holdStep != null -> "Hold"
+                step?.between == "sets" -> "Rest"
+                step?.between == "sides" -> "Switch sides"
                 else -> "Reset"
             },
             progress = when (phase) {
@@ -266,15 +276,14 @@ internal fun PyramidTimer(
             },
             bar = holdsDone to holdsTotal,
             now = describe(holdStep),
-            next = describe(nextHold?.takeIf { it !== holdStep }),
+            next = describe(nextHold?.takeIf { it !== holdStep }, withMove = nextHold != null && nextHold.move != cur?.move),
             buttons = buttons,
             onBack = { if (phase == "idle" || phase == "done") onClose() else stop() },
         ) { ink ->
             if (phase == "idle") {
                 val total = steps.sumOf { it.seconds }
-                val rungs = moves.map { it.rungs.joinToString("-") }.distinct()
                 Text(
-                    (if (rungs.size == 1) "${rungs[0]} \u00b7 " else "") + "$hold s holds \u00b7 about ${(total + 30) / 60} min",
+                    "$hold s holds \u00b7 about ${(total + 30) / 60} min",
                     color = ink.soft,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(bottom = 10.dp),
@@ -286,7 +295,7 @@ internal fun PyramidTimer(
                     reset = v
                     prefs.edit().putInt("reset", v).apply()
                 }
-                Text("Rest between rounds", color = ink.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
+                Text("Rest between sets", color = ink.soft, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
                 SecondChips(options = PYRAMID_ROUND_RESTS, value = roundRest, ink = ink) { v ->
                     roundRest = v
                     prefs.edit().putInt("round", v).apply()

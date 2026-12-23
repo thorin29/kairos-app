@@ -173,7 +173,7 @@ fun WorkoutChart(
         .map { (key, group) ->
             Triple(
                 key,
-                if (key == OTHER_BLOCK) OTHER_LABEL else muscleLabelFor(key),
+                if (key == OTHER_BLOCK) OTHER_TRAINING_LABEL else muscleLabelFor(key),
                 group.sortedBy { it.name.lowercase() },
             )
         }
