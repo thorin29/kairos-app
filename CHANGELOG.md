@@ -1,4 +1,8 @@
 # Changelog
+## 0.649.0
+
+- Bible: Choose a plan. Pick a ready-made reading plan (Chronological, Order of Writing, Straight Through, Daily Genre, Four Tracks, Whole Bible in 5½ Months, Monthly New Testament), who it's for (parents can start one for the family), a start date and reading days. Dropping a day asks whether to extend the schedule or stay within it. Needs server 0.887.0.
+
 ## 0.648.0
 
 - Bible: your progress shows lifetime totals (books and chapters read), counting the family plan and any reading history. Log reading has "Log a passage" for something read outside any plan, on any day: it counts toward times read and never changes your plan. Needs server 0.886.0.

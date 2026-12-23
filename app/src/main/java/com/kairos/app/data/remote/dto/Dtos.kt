@@ -3042,6 +3042,45 @@ data class TrackerDto(
 @Serializable
 data class TrackerTotalsDto(val chapters: Int = 0, val books: Int = 0)
 
+/** The plan library (0.887.0): ready-made plans to pick and start. */
+@Serializable
+data class LibraryDto(val plans: List<LibraryPlanDto> = emptyList(), val canFamily: Boolean = false)
+
+/** `fit`: "both" (extend or stay), "weekly" or "monthly" (stay only). */
+@Serializable
+data class LibraryPlanDto(
+    val key: String,
+    val name: String,
+    val blurb: String = "",
+    val kind: String = "bible",
+    val fit: String = "both",
+    val length: String = "",
+    val perDay: Double = 0.0,
+)
+
+@Serializable
+data class LibraryStartRequest(
+    val key: String,
+    val scope: String,
+    val startISO: String,
+    val weekdays: List<Int>,
+    val fit: String,
+    val preview: Boolean = false,
+)
+
+@Serializable
+data class LibraryFitDto(val endISO: String = "", val perDay: Double = 0.0)
+
+@Serializable
+data class LibraryPreviewDto(
+    val asWritten: LibraryFitDto = LibraryFitDto(),
+    val extend: LibraryFitDto = LibraryFitDto(),
+    val stay: LibraryFitDto = LibraryFitDto(),
+)
+
+@Serializable
+data class LibraryStartedDto(val endISO: String? = null)
+
 /** "Log a reading" (0.886.0): a passage read outside any plan. */
 @Serializable
 data class LogReadingRequest(val passage: String, val date: String, val clientId: String)

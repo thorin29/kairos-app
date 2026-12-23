@@ -1534,6 +1534,20 @@ class SessionRepository(
             )
         }
 
+    /** The plan library (0.887.0). */
+    suspend fun readingLibrary(): com.kairos.app.data.remote.dto.LibraryDto =
+        runAuthed { requireService().readingLibrary() }
+
+    suspend fun previewLibraryPlan(
+        body: com.kairos.app.data.remote.dto.LibraryStartRequest,
+    ): com.kairos.app.data.remote.dto.LibraryPreviewDto =
+        runAuthed { requireService().previewLibraryPlan(body.copy(preview = true)) }
+
+    suspend fun startLibraryPlan(
+        body: com.kairos.app.data.remote.dto.LibraryStartRequest,
+    ): com.kairos.app.data.remote.dto.LibraryStartedDto =
+        runAuthed { requireService().startLibraryPlan(body.copy(preview = false)) }
+
     /** "Log a reading" (0.886.0): answers with this person's tracker. */
     suspend fun logReading(passage: String, dateISO: String): com.kairos.app.data.remote.dto.TrackerDto =
         runAuthed {
@@ -1703,6 +1717,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 769
+        const val CLIENT_BUILD = 770
     }
 }

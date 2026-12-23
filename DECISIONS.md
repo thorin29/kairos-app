@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-12 — Choose a plan (0.649.0, server 0.887.0)
+
+- The library and the layout live on the server (`reading/library`); the
+  phone asks it for a preview (end dates, chapters a day) as the start date
+  and days change, and starts the plan there. Online only, like the other
+  plan changes; a started plan reloads the Bible page.
+
 ## 2026-12 — Reading history and Log a passage (0.648.0, server 0.886.0)
 
 - The tracker payload gained `totals` (chapters, books) with defaults, so an

@@ -195,6 +195,36 @@ class BibleViewModel(
             null
         }
 
+    /** The plan library (0.887.0). Null when it couldn't be loaded. */
+    suspend fun library(): com.kairos.app.data.remote.dto.LibraryDto? =
+        try {
+            session.readingLibrary()
+        } catch (e: ApiException) {
+            _ui.update { it.copy(actionError = e.error.message) }
+            null
+        }
+
+    suspend fun previewLibrary(
+        body: com.kairos.app.data.remote.dto.LibraryStartRequest,
+    ): com.kairos.app.data.remote.dto.LibraryPreviewDto? =
+        try {
+            session.previewLibraryPlan(body)
+        } catch (e: ApiException) {
+            null
+        }
+
+    /** Start a library plan; true when it saved. Reloads the Bible page. */
+    suspend fun startLibrary(body: com.kairos.app.data.remote.dto.LibraryStartRequest): Boolean =
+        try {
+            session.startLibraryPlan(body)
+            _ui.update { u -> u.copy(savedTick = u.savedTick + 1) }
+            load()
+            true
+        } catch (e: ApiException) {
+            _ui.update { it.copy(actionError = e.error.message) }
+            false
+        }
+
     suspend fun exportPlan(mine: Boolean): com.kairos.app.data.remote.dto.ExportPlanDto? =
         try {
             session.exportReadingPlan(if (mine) "mine" else "family")

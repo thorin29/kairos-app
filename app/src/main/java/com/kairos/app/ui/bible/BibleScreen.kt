@@ -184,6 +184,7 @@ fun BibleScreen(onOpenDrawer: () -> Unit, refreshKey: Int = 0) {
                                 vm, ui,
                                 onCreateEdit = { personalSub = PersonalSub.PLAN },
                                 onLog = { personalSub = PersonalSub.LOG },
+                                onChoose = { personalSub = PersonalSub.CHOOSE },
                                 actions = actions,
                             )
                         }
@@ -207,6 +208,9 @@ fun BibleScreen(onOpenDrawer: () -> Unit, refreshKey: Int = 0) {
         }
         PersonalSub.NEW_PLAN -> if (personal != null) PersonalSubPage("New plan", onBack = { personalSub = null }) {
             PlanWizard(vm, null, today, ui.busy, onDone = { personalSub = null })
+        }
+        PersonalSub.CHOOSE -> PersonalSubPage("Choose a plan", onBack = { personalSub = null }) {
+            ChoosePlanPage(vm = vm, today = today, onDone = { personalSub = null })
         }
         PersonalSub.LOG -> if (personal != null) PersonalSubPage("Log reading", onBack = { personalSub = null }) {
             LogPassageCard(vm = vm, today = today, busy = ui.busy)
@@ -267,7 +271,7 @@ fun BibleScreen(onOpenDrawer: () -> Unit, refreshKey: Int = 0) {
 }
 
 private enum class PersonalSub {
-    PLAN, NEW_PLAN, LOG, ADD_FAMILY, ADD_MINE, IMPORT_MINE, BOOKS_FAMILY, BOOKS_MINE, START_OVER_FAMILY, START_OVER_MINE,
+    PLAN, NEW_PLAN, CHOOSE, LOG, ADD_FAMILY, ADD_MINE, IMPORT_MINE, BOOKS_FAMILY, BOOKS_MINE, START_OVER_FAMILY, START_OVER_MINE,
 }
 
 /** Outlined buttons on a white surface, so they stand out from the page. */
@@ -463,6 +467,7 @@ private fun PersonalContent(
     ui: BibleUiState,
     onCreateEdit: () -> Unit,
     onLog: () -> Unit,
+    onChoose: () -> Unit,
     actions: PlanActions,
 ) {
     val data = ui.data ?: return
@@ -499,6 +504,7 @@ private fun PersonalContent(
                 Text("Import / export")
             }
         }
+        OutlinedButton(onClick = onChoose, colors = whiteButton(), modifier = Modifier.fillMaxWidth()) { Text("Choose a plan") }
     }
     val tracker = ui.myTracker
     if (tracker != null) {

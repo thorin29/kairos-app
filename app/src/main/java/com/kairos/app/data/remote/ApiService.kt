@@ -678,6 +678,19 @@ interface ApiService {
         @Body body: com.kairos.app.data.remote.dto.TrackerActionRequest,
     ): Response<com.kairos.app.data.remote.dto.TrackerDto>
 
+    @GET("reading/library")
+    suspend fun readingLibrary(): Response<com.kairos.app.data.remote.dto.LibraryDto>
+
+    @POST("reading/library")
+    suspend fun previewLibraryPlan(
+        @Body body: com.kairos.app.data.remote.dto.LibraryStartRequest,
+    ): Response<com.kairos.app.data.remote.dto.LibraryPreviewDto>
+
+    @POST("reading/library")
+    suspend fun startLibraryPlan(
+        @Body body: com.kairos.app.data.remote.dto.LibraryStartRequest,
+    ): Response<com.kairos.app.data.remote.dto.LibraryStartedDto>
+
     @POST("reading/log")
     suspend fun logReading(
         @Body body: com.kairos.app.data.remote.dto.LogReadingRequest,
