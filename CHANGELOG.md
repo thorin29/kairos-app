@@ -1,4 +1,7 @@
 # Changelog
+## 0.646.0
+
+- Swap day: today's workout page has Swap day, listing the later days this week not yet logged with their workouts (a game day marked). Picking one trades the two days for this week only; "Swapped with … · Undo" puts them back. Works on a rest day too. Needs server 0.883.0.
 ## 0.645.0
 
 - Log workout: a missed workout is its own entry above today's, tinted red ("Mon Dec 21 · logging late"), with its parts and progress, and counted in the day's workouts. Opening it shows only that day's lifts; today's workout no longer has them underneath.

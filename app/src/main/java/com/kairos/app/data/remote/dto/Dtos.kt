@@ -809,6 +809,24 @@ data class AddDayExtraRequest(val date: String, val kind: String, val ref: Strin
 @Serializable
 data class DayExtraIdRequest(val id: String)
 
+/** GET workouts/swap (server 0.883.0): today's Swap day choices. */
+@Serializable
+data class SwapOptionsDto(val canSwap: Boolean = false, val options: List<SwapOptionDto> = emptyList())
+
+@Serializable
+data class SwapOptionDto(
+    val dow: Int,
+    val date: String,
+    /** "Wed". */
+    val label: String,
+    val title: String,
+    val game: Boolean = false,
+)
+
+/** POST workouts/swap: one of the options' weekdays (0 = Sunday). */
+@Serializable
+data class SwapDayRequest(val withDow: Int)
+
 @Serializable
 data class CardioConcept2Dto(
     val resultId: String = "",

@@ -134,6 +134,7 @@ fun WorkoutLogScreen(
     }
     var showDatePicker by remember { mutableStateOf(false) }
     var showAdjust by remember { mutableStateOf(false) }
+    var showSwap by remember { mutableStateOf(false) }
     var editSport by remember { mutableStateOf<com.kairos.app.data.remote.dto.LoggedOtherDto?>(null) }
     // Which of the day's workouts is open (v0.538): null lets the day decide,
     // "list" is Today's workouts, "plan" the planned workout, else a sport.
@@ -594,8 +595,14 @@ fun WorkoutLogScreen(
                     val canRest = ui.date != null && !future && !ui.loggedAny && !ui.rested && !ui.restPlanned && !ui.loading
                     // Adjust today (v0.468; was Go light): today only, until it's chosen.
                     val canAdjust = ui.date == today && !ui.rested && !ui.restPlanned && !ui.loading && ui.adjusted == null
-                    if (canRest || canAdjust) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Swap day (0.646.0): today with a later day this week, a rest day too.
+                    val canSwap = ui.date == today && !ui.loading && ui.swappedWith == null && ui.swapOptions.isNotEmpty()
+                    if (canRest || canAdjust || canSwap) {
+                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                        androidx.compose.foundation.layout.FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             if (canRest) {
                                 AccentOutlinedButton(onClick = { vm.restDay() }, enabled = !ui.saving) {
                                     Icon(KairosIcons.Moon, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -607,7 +614,22 @@ fun WorkoutLogScreen(
                                     Text("Adjust today")
                                 }
                             }
+                            if (canSwap) {
+                                AccentOutlinedButton(onClick = { showSwap = true }, enabled = !ui.saving) {
+                                    Text("Swap day")
+                                }
+                            }
                         }
+                    }
+                    if (showSwap) {
+                        SwapDayDialog(
+                            options = ui.swapOptions,
+                            onPick = { dow ->
+                                showSwap = false
+                                vm.swapDay(withDow = dow)
+                            },
+                            onDismiss = { showSwap = false },
+                        )
                     }
                     editSport?.let { g ->
                         val sp = g.sport
@@ -2442,4 +2464,64 @@ private fun trackedMinutes(iso: String?): Int? = iso?.let {
         val t = java.time.Instant.parse(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
         t.hour * 60 + t.minute
     }.getOrNull()
+}
+
+/** Swap day (0.646.0): the later days this week to trade today with. */
+@Composable
+private fun SwapDayDialog(
+    options: List<com.kairos.app.data.remote.dto.SwapOptionDto>,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Swap today with") },
+        text = {
+            Column {
+                Text(
+                    "This week only. Next week goes back to your plan.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                options.forEach { o ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onPick(o.dow) }
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            o.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.width(40.dp),
+                        )
+                        Text(
+                            o.title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (o.game) {
+                            Text(
+                                "Game",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.tertiary,
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

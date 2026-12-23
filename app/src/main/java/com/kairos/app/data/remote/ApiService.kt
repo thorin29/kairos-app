@@ -405,6 +405,12 @@ interface ApiService {
     @POST("workouts/extras")
     suspend fun addDayExtra(@Body body: com.kairos.app.data.remote.dto.AddDayExtraRequest): Response<WorkoutAckDto>
 
+    @GET("workouts/swap")
+    suspend fun swapOptions(): Response<com.kairos.app.data.remote.dto.SwapOptionsDto>
+
+    @POST("workouts/swap")
+    suspend fun swapDay(@Body body: com.kairos.app.data.remote.dto.SwapDayRequest): Response<WorkoutAckDto>
+
     @POST("workouts/extras/remove")
     suspend fun removeDayExtra(@Body body: com.kairos.app.data.remote.dto.DayExtraIdRequest): Response<WorkoutAckDto>
 

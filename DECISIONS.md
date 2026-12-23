@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12 — Swap day (0.646.0, server 0.883.0)
+
+- Trading days was only offered by the game card. Swap day sits with Rest /
+  skip day and Adjust today (now a FlowRow, so three fit on a phone) and
+  opens a dialog of the server's choices (GET workouts/swap): the later days
+  this week not yet logged, each with its workout and a Game mark. POST
+  workouts/swap { withDow } writes the same weekly swap the game card does;
+  Undo stays the suggestion answer. Hidden when today is logged or already
+  swapped, on any day but today, and with an older server (no choices).
+
 ## 2026-12 — Missed workouts as their own entries; a second warm-up (0.645.0, server 0.882.0)
 
 - A missed day's lifts were tinted sections under today's workout, so the

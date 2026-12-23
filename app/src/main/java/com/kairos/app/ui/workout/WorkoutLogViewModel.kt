@@ -142,6 +142,8 @@ data class WorkoutLogUiState(
     val sore: List<String> = emptyList(),
     /** The weekday this day traded plans with this week (server 0.677+). */
     val swappedWith: String? = null,
+    /** Swap day (0.646.0, server 0.883.0): today's choices; empty hides the button. */
+    val swapOptions: List<com.kairos.app.data.remote.dto.SwapOptionDto> = emptyList(),
     /** "Workouts paused · Sick through Fri, Nov 14" (server 0.678+). */
     val paused: String? = null,
     /** Today was made lighter: the share of the usual weights. */
@@ -280,6 +282,16 @@ class WorkoutLogViewModel(
                     checkConcept2(force = false)
                 }
                 launch { runCatching { cache.writeAs("workout", key, pid, WorkoutPlanDto.serializer(), raw) } }
+                // Swap day's choices, today only (an older server: none).
+                val today = raw.strip?.today?.takeIf { it.isNotBlank() }
+                launch {
+                    val opts = if (today != null && raw.date == today) {
+                        runCatching { session.swapOptions() }.getOrNull()?.takeIf { it.canSwap }?.options.orEmpty()
+                    } else {
+                        emptyList()
+                    }
+                    _ui.update { it.copy(swapOptions = opts) }
+                }
             } catch (e: ApiException) {
                 _ui.update {
                     if (it.blocks.isEmpty()) it.copy(loading = false, loadError = e.error.message)
@@ -1261,6 +1273,17 @@ class WorkoutLogViewModel(
     }
 
     /** Undo this week's swap of this day with another weekday (server 0.677+). */
+    /** Swap today with a later day this week (server 0.883.0), then reload. */
+    fun swapDay(withDow: Int) {
+        viewModelScope.launch {
+            _ui.update { it.copy(saving = true) }
+            runCatching { session.swapDay(withDow = withDow) }
+                .onFailure { e -> _ui.update { it.copy(actionError = (e as? ApiException)?.error?.message ?: "Couldn't swap.") } }
+            _ui.update { it.copy(saving = false) }
+            load()
+        }
+    }
+
     fun undoDaySwap() {
         val d = _ui.value.date ?: return
         viewModelScope.launch {

@@ -950,6 +950,13 @@ class SessionRepository(
     suspend fun addDayExtra(date: String, kind: String, ref: String): WorkoutAckDto =
         runAuthed { requireService().addDayExtra(com.kairos.app.data.remote.dto.AddDayExtraRequest(date = date, kind = kind, ref = ref)) }
 
+    /** Swap day (server 0.883.0): today's choices, the later days this week. */
+    suspend fun swapOptions(): com.kairos.app.data.remote.dto.SwapOptionsDto =
+        runAuthed { requireService().swapOptions() }
+
+    suspend fun swapDay(withDow: Int): WorkoutAckDto =
+        runAuthed { requireService().swapDay(com.kairos.app.data.remote.dto.SwapDayRequest(withDow = withDow)) }
+
     suspend fun removeDayExtra(id: String): WorkoutAckDto =
         runAuthed { requireService().removeDayExtra(com.kairos.app.data.remote.dto.DayExtraIdRequest(id = id)) }
 
@@ -1684,6 +1691,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 766
+        const val CLIENT_BUILD = 767
     }
 }
