@@ -3,6 +3,7 @@
 ## 0.652.0
 
 - McGill Big 3 runs one exercise at a time (needs web 0.890.0): curl-up 6, 4, 2 switching the bent knee every hold, then side plank (the set on one side, then the other), then bird dog (switching sides every hold). Start begins at your first open set, the timer face says less, and McGill sets have no remove or Add set.
+- A timed hold done a side at a time ends with one Done button on the last side, in place of Done and Finish.
 - Fixes 0.651.0's build: its Other training label clashed with a name on the Programs screen.
 
 ## 0.651.0

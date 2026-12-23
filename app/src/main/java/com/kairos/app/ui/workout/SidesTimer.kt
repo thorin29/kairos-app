@@ -172,10 +172,11 @@ internal fun SidesTimer(
             }),
         )
         "done" -> listOf(TimerButton(label = "Close", filled = true, onClick = onClose))
-        // One hold (0.634): one button ends it.
-        else -> if (sets == 1) listOf(
-            TimerButton(label = "Done", filled = true, enabled = phase == "run", weight = 1.4f, onClick = {
-                times.add(maxOf(1, secs()))
+        // One hold (0.634), or the last side (0.652: Done and Finish did the
+        // same): one button ends it.
+        else -> if (sets == 1 || n >= sets) listOf(
+            TimerButton(label = "Done", filled = true, enabled = phase == "run" || sets > 1, weight = 1.4f, onClick = {
+                if (phase == "run") times.add(maxOf(1, secs()))
                 count = times.size
                 finish()
             }),
