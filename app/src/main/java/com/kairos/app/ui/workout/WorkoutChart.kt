@@ -166,25 +166,29 @@ fun WorkoutChart(
     val fillsBack = remember(shown, surface, summaryFills) { fillsFor(shown, surface, "back") + summaryFills }
 
     fun blocksOf(items: List<ProgressSeriesDto>) = items
-        // A movement with no muscle group is its own block, titled with its
-        // own name. A deadlift is not a back lift or a leg lift, and filing it
-        // as either charts a 300 lb hinge next to a lat pulldown. Ungrouped
-        // movements sort alphabetically among the groups: peers, not leftovers.
-        .groupBy { it.muscleGroup ?: "__mv:" + it.poolExerciseId }
+        // 0.651 (owner): the lift groups, Lower back under Back, and every
+        // movement with no group (weighted holds, slams) in one Other
+        // training block after them, instead of a block each.
+        .groupBy { blockOf(it.muscleGroup) }
         .map { (key, group) ->
             Triple(
                 key,
-                if (key.startsWith("__mv:")) group.first().name else muscleLabelFor(key),
+                if (key == OTHER_BLOCK) OTHER_LABEL else muscleLabelFor(key),
                 group.sortedBy { it.name.lowercase() },
             )
         }
-        .sortedBy { it.second.lowercase() }
+        .sortedWith(compareBy({ if (it.first == OTHER_BLOCK) 1 else 0 }, { it.second.lowercase() }))
 
     // Today's groups first, in the plan's order (a program's main lift leads),
     // then the rest A–Z (v0.429).
     val todayOrder = focusOrder
     fun rank(key: String): Int = todayOrder.indexOf(key).let { if (it < 0) todayOrder.size else it }
-    val groups = blocksOf(shown).sortedBy { rank(it.first) } + blocksOf(orphans)
+    // One block per key (0.651): the body's and the unreachable movements'
+    // can share one (Other training, Back); Other training stays last.
+    val groups = (blocksOf(shown).sortedBy { rank(it.first) } + blocksOf(orphans))
+        .groupBy { it.first }
+        .map { (key, list) -> Triple(key, list.first().second, list.flatMap { it.third }.sortedBy { it.name.lowercase() }) }
+        .sortedBy { if (it.first == OTHER_BLOCK) 1 else 0 }
 
     Column(Modifier.fillMaxWidth()) {
         if (available.isNotEmpty()) {
@@ -1270,16 +1274,16 @@ private fun ProgressSummaryCards(
     )
     // Keyed the same way the blocks are, so an ungrouped movement gets its own
     // colour and its own name in the legend rather than sharing an "Other".
-    val keyOf = { sr: ProgressSeriesDto -> sr.muscleGroup ?: "__mv:" + sr.poolExerciseId }
+    // 0.651 (owner): only the lift groups; Lower back counts as Back, and a
+    // movement with no group stays off the grid (it's under Other training).
+    val keyOf = { sr: ProgressSeriesDto -> dayGroupOf(sr.muscleGroup) }
     val gLabels = mutableMapOf<String, String>()
     series.filter { it.points.isNotEmpty() }.forEach { sr ->
-        gLabels.getOrPut(keyOf(sr)) {
-            if (sr.muscleGroup != null) muscleLabelFor(sr.muscleGroup!!) else sr.name
-        }
+        keyOf(sr)?.let { g -> gLabels.getOrPut(g) { muscleLabelFor(g) } }
     }
-    extraDays.forEach { d -> d.groups.forEach { g -> gLabels.getOrPut(g) { muscleLabelFor(g) } } }
+    extraDays.forEach { d -> d.groups.mapNotNull { dayGroupOf(it) }.forEach { g -> gLabels.getOrPut(g) { muscleLabelFor(g) } } }
     val labelOf = { g: String -> gLabels[g] ?: muscleLabelFor(g) }
-    val groupsSeen = (series.filter { it.points.isNotEmpty() }.map { keyOf(it) } + extraDays.flatMap { it.groups })
+    val groupsSeen = (series.filter { it.points.isNotEmpty() }.mapNotNull { keyOf(it) } + extraDays.flatMap { d -> d.groups.mapNotNull { dayGroupOf(it) } })
         .distinct()
         .sortedBy { labelOf(it).lowercase() }
     // The muscle group's own colour, so a square means the same thing here as
@@ -1292,7 +1296,7 @@ private fun ProgressSummaryCards(
     // What was done in each group on a day, for the tap-a-day pop-up (v0.490).
     val movesByDate = mutableMapOf<String, MutableMap<String, MutableList<String>>>()
     series.forEach { sr ->
-        val g = keyOf(sr)
+        val g = keyOf(sr) ?: return@forEach
         sr.points.forEach { p ->
             byDate.getOrPut(p.date) { mutableListOf() }.let { if (!it.contains(g)) it.add(g) }
             movesByDate.getOrPut(p.date) { mutableMapOf() }.getOrPut(g) { mutableListOf() }.let { if (!it.contains(sr.name)) it.add(sr.name) }
@@ -1300,8 +1304,10 @@ private fun ProgressSummaryCards(
     }
     var dayOpen by remember { mutableStateOf<String?>(null) }
     extraDays.forEach { d ->
+        val gs = d.groups.mapNotNull { dayGroupOf(it) }
+        if (gs.isEmpty()) return@forEach
         val list = byDate.getOrPut(d.date) { mutableListOf() }
-        d.groups.forEach { g -> if (!list.contains(g)) list.add(g) }
+        gs.forEach { g -> if (!list.contains(g)) list.add(g) }
     }
 
     // A row for each weekday the plan uses AND each weekday something was

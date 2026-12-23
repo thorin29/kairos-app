@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.651.0 — Workout days: lift groups only
+
+Same rules as web 0.889.0 (DayGroups.kt mirrors src/lib/workouts/day-groups.ts): the grid keys a day by dayGroupOf (the eight lift groups, Lower back as Back) and skips anything else; Progress puts every ungrouped movement in one Other training block, last, and merges the body's and the unreachable movements' blocks by key so a group never shows twice.
+
 ## 0.650.0 — Pyramid timer
 
 The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {hold, side}` marks a pyramid movement; the Core day screen swaps Timer for Start and runs PyramidTimer over the day's pyramid movements, round by round, with the same steps as the web (pyramidSteps, pyramidDone ported). Reset and round rest are remembered on the phone (kairos_pyramid prefs). The rungs come from the server's targets, so progression stays server-side.

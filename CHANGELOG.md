@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.651.0
+
+- Workout days shows only the lift groups: Arms, Back, Chest, Core, Deadlift, Full body, Legs, Shoulders. Lower back counts as Back. Weighted holds, slams and club swings no longer get a color each; on Progress they're together under Other training, after the lift groups.
+
 ## 0.650.0
 
 - McGill Big 3, done McGill's way (needs web 0.888.0): every rep is a 10-second hold in a 6-4-2 pyramid, round by round. Start on the core day runs it: each hold counted down (curl-up left knee bent then right; side plank and bird dog left and right in turn), a short reset between holds, a rest between rounds, and the holds done fill the sets. Stop any time and what you held is kept.
