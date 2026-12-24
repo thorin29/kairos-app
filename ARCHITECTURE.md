@@ -7,7 +7,7 @@ from source** rather than inventing its own UX.
 
 ## Stack / build
 
-- AGP 9.4.0, Gradle 9.6.0, Kotlin 2.2.21, Compose BOM 2026.09.00.
+- AGP 9.4.0, Gradle 9.9.4, Kotlin 2.2.21, Compose BOM 2026.09.00.
 - compileSdk / targetSdk 37, minSdk 26, JDK 17. `applicationId com.kairos.app`.
 - Retrofit + OkHttp + `retrofit2-kotlinx-serialization-converter`, kotlinx.serialization.
 - DataStore (settings + token blob). Room 3 page cache (`data/local/KairosDatabase`).

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.653.0
+
+- Build only: Gradle 9.9.4 (was 9.6.0). No changes in the app.
+
 ## 0.652.0
 
 - McGill Big 3 runs one exercise at a time (needs web 0.890.0): curl-up 6, 4, 2 switching the bent knee every hold, then side plank (the set on one side, then the other), then bird dog (switching sides every hold). Start begins at your first open set, the timer face says less, and McGill sets have no remove or Add set.
