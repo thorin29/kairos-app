@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.654.0 — Pairs and circuits in order
+
+Mirrors web 0.893.0. The movement log's `flow` marks a pair or circuit workout; CoreWorkoutScreen lays the sets out with `workoutFlowLayout` (WorkoutFlow.kt) and renders each with `CoreMoveSection(onlyRow = n)`, which shows one set of that movement's view model under its name (scheme and info on the first). The next open set is tinted; the Timer picks the next timed set in that order. fillSecondsFor / fillSeconds / fillReps now save the rows they fill as ticked.
+
 ## 0.653.0 — Gradle 9.9.4
 
 CI flagged Gradle 9.6.0 as out of date. 9.9.4 is current; AGP 9.4.0 needs Gradle 9.6.0 or newer, so the wrapper moves to 9.9.4 with nothing else changed. Its own release, after 0.652.0 built, so a failure here can only be Gradle. Only `distributionUrl` changed; the wrapper jar and scripts are kept.

@@ -1124,6 +1124,8 @@ data class MovementLogDto(
     /** Pyramid holds (server 0.888+): each rep's seconds and how the sides go;
      *  null when not a pyramid. */
     val pyramid: MovementPyramidDto? = null,
+    /** The order its workout is done in (server 0.893+): "pairs", "circuit" or null. */
+    val flow: String? = null,
 )
 
 /** A pyramid movement (server 0.888+), the McGill Big 3 way. */

@@ -93,6 +93,8 @@ data class MovementSetsUi(
     val pyramidHold: Int? = null,
     val pyramidSide: String? = null,
     val pyramidRungs: List<Int> = emptyList(),
+    /** Pairs or a circuit (server 0.893+): the day lays sets out in that order. */
+    val flow: String? = null,
 )
 
 /**
@@ -159,6 +161,7 @@ class MovementSetsViewModel(
                     bar = log.bar,
                     pyramidHold = log.pyramid?.hold,
                     pyramidSide = log.pyramid?.side,
+                    flow = log.flow,
                     pyramidRungs = if (log.pyramid != null) log.target?.sets?.map { t -> t.reps } ?: emptyList() else emptyList(),
                     targetTitle = log.target?.title ?: "",
                     targetUp = log.target?.up.orEmpty(),
@@ -466,35 +469,36 @@ class MovementSetsViewModel(
 
     /** One set's timer (0.634): its times into those sets (a side-at-a-time
      *  movement's pair), in order. */
+    // A timer's sets are logged and ticked (0.654): what it timed is done.
     fun fillSecondsFor(keys: List<Int>, values: List<Int>) {
-        _ui.update { u ->
-            u.copy(rows = u.rows.map { r ->
-                val i = keys.indexOf(r.key)
-                if (i in values.indices) r.copy(s = values[i].toString(), saved = false) else r
-            })
+        val next = _ui.value.rows.map { r ->
+            val i = keys.indexOf(r.key)
+            if (i in values.indices) r.copy(s = values[i].toString(), saved = true) else r
         }
+        _ui.update { it.copy(rows = next) }
+        persist(next)
     }
 
     /** The guided pyramid's reps (0.650) into the sets in order; null leaves
      *  a set open, and a ticked set keeps what it has. */
     fun fillReps(values: List<Int?>) {
-        _ui.update { u ->
-            u.copy(rows = u.rows.mapIndexed { i, r ->
-                val v = values.getOrNull(i)
-                if (v != null && !r.saved) r.copy(r = v.toString(), saved = false) else r
-            })
+        val next = _ui.value.rows.mapIndexed { i, r ->
+            val v = values.getOrNull(i)
+            if (v != null && !r.saved) r.copy(r = v.toString(), saved = true) else r
         }
+        _ui.update { it.copy(rows = next) }
+        persist(next)
     }
 
     /** A timer's times into the open timed sets, in order (v0.449). */
     fun fillSeconds(values: List<Int>) {
         val open = _ui.value.rows.filter { !it.saved && it.s.isBlank() }.map { it.key }
-        _ui.update { u ->
-            u.copy(rows = u.rows.map { r ->
-                val i = open.indexOf(r.key)
-                if (i in values.indices) r.copy(s = values[i].toString(), saved = false) else r
-            })
+        val next = _ui.value.rows.map { r ->
+            val i = open.indexOf(r.key)
+            if (i in values.indices) r.copy(s = values[i].toString(), saved = true) else r
         }
+        _ui.update { it.copy(rows = next) }
+        persist(next)
     }
 
     private fun edit(key: Int, f: (SetRow) -> SetRow) =

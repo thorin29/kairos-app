@@ -1314,6 +1314,10 @@ fun CoreWorkoutScreen(
     // Pyramid holds (0.650): the McGill Big 3, round by round with its own timer.
     val pyramidAt = moves.indices.filter { j -> states[j].pyramidHold != null }
     var guided by remember { mutableStateOf(false) }
+    // Pairs and circuits (0.654): every set in the order it's done.
+    val flow = states.firstNotNullOfOrNull { it.flow }
+    val flowPlan = if (flow != null) workoutFlowLayout(flow = flow, counts = states.map { it.rows.size }) else null
+    val nextStep = flowPlan?.steps?.firstOrNull { (j, set) -> !states[j].skipped && states[j].rows.getOrNull(set)?.saved != true }
     LaunchedEffect(finishing, allDone) { if (finishing && allDone) onDone() }
     // Log logs what's typed; Back keeps it as a draft (v0.475).
     val finish = { logTyped: Boolean ->
@@ -1403,7 +1407,16 @@ fun CoreWorkoutScreen(
                             enabled = timed && !allSkipped,
                             fixedHeight = 64.dp,
                         ) {
-                            timing = moves.indices.firstOrNull { j ->
+                            // In a pair or circuit (0.654), the next timed set in
+                            // the workout's order; else the first movement with one open.
+                            val flowNext = flowPlan?.steps?.firstOrNull { (j, set) ->
+                                moves[j].metric == "DURATION" && !states[j].skipped &&
+                                    states[j].rows.getOrNull(set)?.let { r -> !r.saved && r.s.isBlank() } == true
+                            }
+                            timing = if (flowNext != null) {
+                                val (j, set) = flowNext
+                                j to vms[j].timerKeys(states[j].rows[set].key)
+                            } else moves.indices.firstOrNull { j ->
                                 moves[j].metric == "DURATION" && !states[j].skipped && vms[j].openTimed() > 0
                             }?.let { j -> j to vms[j].nextTimerKeys() }
                         }
@@ -1467,7 +1480,68 @@ fun CoreWorkoutScreen(
                     }
                 }
             }
-            moves.forEachIndexed { i, m ->
+            if (flowPlan != null) {
+                if (states.any { it.loading }) CircularProgressIndicator(Modifier.size(20.dp))
+                flowPlan.groups.forEach { g ->
+                    val rounds = g.maxOfOrNull { states[it].rows.size } ?: 0
+                    if (rounds > 0) Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        border = androidx.compose.foundation.BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Text(
+                                (if (flow == "circuit") "Circuit \u00b7 $rounds rounds" else "Alternate sets").uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            for (set in 0 until rounds) {
+                                if (set > 0) HorizontalDivider(Modifier.padding(top = 10.dp, bottom = 2.dp), thickness = 2.dp)
+                                if (flow == "circuit") {
+                                    Text(
+                                        "Round ${set + 1}",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(top = 6.dp),
+                                    )
+                                }
+                                g.filter { set < states[it].rows.size }.forEach { j ->
+                                    val next = nextStep == (j to set)
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .then(
+                                                if (next) Modifier.background(
+                                                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f),
+                                                    shape = RoundedCornerShape(12.dp),
+                                                ) else Modifier,
+                                            )
+                                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                                    ) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            CoreMoveSection(
+                                                vm = vms[j],
+                                                name = moves[j].name,
+                                                metric = moves[j].metric,
+                                                unit = moves[j].unit,
+                                                first = false,
+                                                preview = preview,
+                                                onPlates = { label, w, bar ->
+                                                    calcFor = j
+                                                    onOpenCalculator(label, w, bar)
+                                                },
+                                                onTimer = { keys -> if (keys.isNotEmpty()) timing = j to keys },
+                                                onlyRow = set,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else moves.forEachIndexed { i, m ->
                 CoreMoveSection(
                     vm = vms[i],
                     name = m.name,
@@ -1551,6 +1625,9 @@ private fun CoreMoveSection(
     onPlates: (String, Double, String) -> Unit = { _, _, _ -> },
     /** A timed set's own timer (0.634): the rows it fills. */
     onTimer: (List<Int>) -> Unit = {},
+    /** A pair or circuit (0.654): only this set, under the movement's name,
+     *  placed in the workout's order by the day's screen. */
+    onlyRow: Int? = null,
 ) {
     val ui by vm.ui.collectAsState()
     val sideSettings = rememberTimerSettings()
@@ -1558,7 +1635,29 @@ private fun CoreMoveSection(
     val shown = ui.doingName ?: name
     val ez = isEzBar(name = shown, metric = metric) || (metric == "WEIGHT" && ui.bar == "ez")
     val onBar = metric == "WEIGHT" && ui.bar != null
-    Row(
+    if (onlyRow != null) Row(
+        Modifier.fillMaxWidth().padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            shown,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (onlyRow == 0) {
+            if (ui.targetScheme.isNotBlank()) {
+                Text(
+                    ui.targetScheme,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 4.dp),
+                )
+            }
+            MovementInfoButton(name = shown, onClick = { showInfo = true })
+        }
+    } else Row(
         Modifier.fillMaxWidth().padding(top = if (first) 0.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1582,7 +1681,8 @@ private fun CoreMoveSection(
         MovementInfoButton(name = shown, onClick = { showInfo = true })
     }
     when {
-        ui.loading -> CircularProgressIndicator(Modifier.size(20.dp))
+        ui.loading -> if (onlyRow == null || onlyRow == 0) CircularProgressIndicator(Modifier.size(20.dp))
+        ui.skipped && onlyRow != null && onlyRow > 0 -> Unit
         ui.skipped -> Text(
             "Skipped",
             style = MaterialTheme.typography.bodyMedium,
@@ -1621,12 +1721,14 @@ private fun CoreMoveSection(
                     onTimer = if (metric == "DURATION" && !preview && !second) ({ onTimer(vm.timerKeys(r.key)) }) else null,
                     pairSecond = second,
                     shape = pairShape(sides = ui.sides, i = i, size = ui.rows.size),
-                    fixed = ui.pyramidHold != null,
+                    fixed = ui.pyramidHold != null || onlyRow != null,
                 )
             }
-            // A side-at-a-time movement's two sides are one set (0.634): one
-            // card each, joined, with one timer for both.
-            if (ui.sides) {
+            if (onlyRow != null) {
+                if (onlyRow in ui.rows.indices) card(onlyRow)
+            } else if (ui.sides) {
+                // A side-at-a-time movement's two sides are one set (0.634):
+                // one card each, joined, with one timer for both.
                 for (a in ui.rows.indices step 2) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         card(a)
@@ -1636,8 +1738,9 @@ private fun CoreMoveSection(
             } else {
                 ui.rows.indices.forEach { i -> card(i) }
             }
-            // A pyramid's sets are its rungs (0.652): none added.
-            if (!preview && ui.pyramidHold == null) PillButton(label = "Add set", icon = true) { vm.addSet() }
+            // A pyramid's sets are its rungs (0.652), and a pair's or circuit's
+            // are its rounds (0.654): none added.
+            if (!preview && ui.pyramidHold == null && onlyRow == null) PillButton(label = "Add set", icon = true) { vm.addSet() }
         }
     }
     ui.confirmKey?.let { k ->

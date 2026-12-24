@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.654.0
+
+- Arms pairs and circuits are laid out in the order you do them (needs web 0.893.0). Arms days (all but Heavy barbell) alternate a set of each pair, and the five circuits go round by round, with the next set highlighted. Timers now log and tick the sets they time instead of only filling them in.
+
 ## 0.653.0
 
 - Build only: Gradle 9.9.4 (was 9.6.0). No changes in the app.
