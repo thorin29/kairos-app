@@ -595,6 +595,9 @@ data class WorkoutPlanDto(
     /** What was logged that day outside its plans, so a past day shows what
      *  was done (server 0.623+). */
     val loggedOther: List<LoggedOtherDto> = emptyList(),
+    /** Program lifts done together today (server 0.894+): opening one opens
+     *  them all, in the order they're done. */
+    val flows: List<DayFlowDto> = emptyList(),
     /** Walks, runs, rucks and hikes tracked in the app, listed with the day's
      *  workouts (server 0.813+). */
     val tracked: List<TrackedItemDto> = emptyList(),
@@ -5044,3 +5047,15 @@ data class BarStockDto(val label: String = "", val weight: Double = 45.0, val ez
 /** "bumper", "steel", "change" or "fractional"; counted in pairs. */
 @Serializable
 data class PlateStockDto(val kind: String = "bumper", val weight: Double = 0.0, val pairs: Int = 0)
+
+/** A day's program lifts done together (server 0.894+): "pairs", "circuit"
+ *  or "density", and the slots in order with their planned workouts. */
+@Serializable
+data class DayFlowDto(
+    val kind: String = "",
+    val title: String = "",
+    val moves: List<DayFlowMoveDto> = emptyList(),
+)
+
+@Serializable
+data class DayFlowMoveDto(val slot: String = "", val workoutId: String = "")

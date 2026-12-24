@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.655.0 — Program lifts done together
+
+Mirrors web 0.894.0. The day read's `flows` (DayFlowDto) are kept on the log screen's state; opening a lift in one opens CoreWorkoutScreen with the flow's lifts in order, each CoreMoveRef carrying its own planned workout (the route's move encoding gains a sixth field). The movement log's `flow` ("pairs", "circuit" or "density") lays them out; density shows "Density pair · N min" and Start opens DensityTimer, whose Round done calls each view model's `logNext()`.
+
 ## 0.654.0 — Pairs and circuits in order
 
 Mirrors web 0.893.0. The movement log's `flow` marks a pair or circuit workout; CoreWorkoutScreen lays the sets out with `workoutFlowLayout` (WorkoutFlow.kt) and renders each with `CoreMoveSection(onlyRow = n)`, which shows one set of that movement's view model under its name (scheme and info on the first). The next open set is tinted; the Timer picks the next timed set in that order. fillSecondsFor / fillSeconds / fillReps now save the rows they fill as ticked.

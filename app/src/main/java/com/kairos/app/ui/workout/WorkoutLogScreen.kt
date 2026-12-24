@@ -247,7 +247,31 @@ fun WorkoutLogScreen(
                     val future = ui.date != null && ui.date!! > today
                     val openSets: (WorkoutBlock, MovementInput) -> Unit = { block, m ->
                         val day = block.date ?: ui.date ?: today
-                        onOpenSets(
+                        // Done with other lifts (0.655): open them together, in order.
+                        val flow = if (future) null else ui.flows.firstOrNull { f -> f.moves.any { it.slot == m.poolExerciseId } }
+                        val flowMoves = flow?.moves?.mapNotNull { fm ->
+                            ui.blocks.firstOrNull { it.plannedWorkoutId == fm.workoutId }
+                                ?.inputs?.firstOrNull { it.poolExerciseId == fm.slot }
+                                ?.let { inp ->
+                                    CoreMoveRef(
+                                        slotId = inp.plannedExerciseId ?: inp.poolExerciseId,
+                                        name = inp.swappedFromName ?: inp.name,
+                                        metric = inp.metric,
+                                        unit = inp.unit,
+                                        workoutId = fm.workoutId,
+                                    )
+                                }
+                        }.orEmpty()
+                        if (flow != null && flowMoves.size >= 2) onOpenCore(
+                            com.kairos.app.ui.nav.Route.CoreWorkout(
+                                date = day,
+                                plannedWorkoutId = flowMoves.first().workoutId,
+                                title = if (flow.kind == "density") "Density pair" else flowMoves.joinToString(" + ") { it.name },
+                                moves = encodeCoreMoves(flowMoves),
+                                late = day < today,
+                                note = "",
+                            ),
+                        ) else onOpenSets(
                             com.kairos.app.ui.nav.Route.MovementSets(
                                 date = day,
                                 plannedWorkoutId = block.plannedWorkoutId,

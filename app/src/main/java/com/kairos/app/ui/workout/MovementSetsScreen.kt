@@ -1234,16 +1234,25 @@ private fun SetsSwapDialog(
 
 /** One movement of a Core day's screen: what [CoreWorkoutScreen] needs to open its logger. */
 /** `test`: from the month's test card (v0.507), so hints are the last test's. */
-data class CoreMoveRef(val slotId: String, val name: String, val metric: String, val unit: String, val test: Boolean = false)
+data class CoreMoveRef(
+    val slotId: String,
+    val name: String,
+    val metric: String,
+    val unit: String,
+    val test: Boolean = false,
+    /** Its own planned workout (0.655: a program's lifts done together can sit
+     *  in different ones); blank: the screen's. */
+    val workoutId: String = "",
+)
 
 /** Route-safe form of the moves: one per line, fields tab-separated. */
 fun encodeCoreMoves(moves: List<CoreMoveRef>): String =
-    moves.joinToString("\n") { listOf(it.slotId, it.name, it.metric, it.unit, if (it.test) "1" else "").joinToString("\t") { f -> f.replace('\t', ' ').replace('\n', ' ') } }
+    moves.joinToString("\n") { listOf(it.slotId, it.name, it.metric, it.unit, if (it.test) "1" else "", it.workoutId).joinToString("\t") { f -> f.replace('\t', ' ').replace('\n', ' ') } }
 
 fun decodeCoreMoves(raw: String): List<CoreMoveRef> =
     raw.split('\n').mapNotNull { line ->
         val f = line.split('\t')
-        if (f.size < 4) null else CoreMoveRef(slotId = f[0], name = f[1], metric = f[2], unit = f[3], test = f.getOrNull(4) == "1")
+        if (f.size < 4) null else CoreMoveRef(slotId = f[0], name = f[1], metric = f[2], unit = f[3], test = f.getOrNull(4) == "1", workoutId = f.getOrNull(5).orEmpty())
     }
 
 /**
@@ -1274,13 +1283,13 @@ fun CoreWorkoutScreen(
     val vms = moves.map { m ->
         key(m.slotId) {
             viewModel<MovementSetsViewModel>(
-                key = "sets:$date:$plannedWorkoutId:${m.slotId}" + if (m.test) ":test" else "",
+                key = "sets:$date:${m.workoutId.ifBlank { plannedWorkoutId }}:${m.slotId}" + if (m.test) ":test" else "",
                 factory = viewModelFactory {
                     initializer {
                         MovementSetsViewModel(
                             session = container.sessionRepository,
                             date = date,
-                            plannedWorkoutId = plannedWorkoutId,
+                            plannedWorkoutId = m.workoutId.ifBlank { plannedWorkoutId },
                             slotId = m.slotId,
                             metric = m.metric,
                             unit = m.unit,
@@ -1315,7 +1324,14 @@ fun CoreWorkoutScreen(
     val pyramidAt = moves.indices.filter { j -> states[j].pyramidHold != null }
     var guided by remember { mutableStateOf(false) }
     // Pairs and circuits (0.654): every set in the order it's done.
-    val flow = states.firstNotNullOfOrNull { it.flow }
+    val flowRaw = states.firstNotNullOfOrNull { it.flow }
+    // A density pair (0.655) alternates sets like a pair, against the clock.
+    val density = flowRaw == "density"
+    val flow = if (density) "pairs" else flowRaw
+    val densityMinutes = if (density) {
+        states.firstNotNullOfOrNull { st -> Regex("(\\d+) min").find(st.targetScheme)?.groupValues?.get(1)?.toIntOrNull() } ?: 15
+    } else 0
+    var densityOn by remember { mutableStateOf(false) }
     val flowPlan = if (flow != null) workoutFlowLayout(flow = flow, counts = states.map { it.rows.size }) else null
     val nextStep = flowPlan?.steps?.firstOrNull { (j, set) -> !states[j].skipped && states[j].rows.getOrNull(set)?.saved != true }
     LaunchedEffect(finishing, allDone) { if (finishing && allDone) onDone() }
@@ -1392,7 +1408,14 @@ fun CoreWorkoutScreen(
                             val want = !allSkipped
                             vms.forEachIndexed { i, vm -> if (states[i].skipped != want) vm.toggleSkip() }
                         }
-                        if (pyramidAt.isNotEmpty()) WorkoutActionTile(
+                        if (density) WorkoutActionTile(
+                            icon = KairosIcons.Timer,
+                            label = "Start",
+                            modifier = Modifier.weight(1f),
+                            highlighted = !allSkipped,
+                            enabled = !allSkipped,
+                            fixedHeight = 64.dp,
+                        ) { densityOn = true } else if (pyramidAt.isNotEmpty()) WorkoutActionTile(
                             icon = KairosIcons.Timer,
                             label = "Start",
                             modifier = Modifier.weight(1f),
@@ -1491,7 +1514,7 @@ fun CoreWorkoutScreen(
                     ) {
                         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                             Text(
-                                (if (flow == "circuit") "Circuit \u00b7 $rounds rounds" else "Alternate sets").uppercase(),
+                                (if (density) "Density pair \u00b7 $densityMinutes min" else if (flow == "circuit") "Circuit \u00b7 $rounds rounds" else "Alternate sets").uppercase(),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1571,6 +1594,14 @@ fun CoreWorkoutScreen(
                 }
             }
         }
+    }
+    if (densityOn) {
+        DensityTimer(
+            minutes = densityMinutes,
+            names = moves.indices.map { j -> states[j].doingName ?: moves[j].name },
+            onRound = { vms.forEachIndexed { j, vm -> if (!states[j].skipped) vm.logNext() } },
+            onClose = { densityOn = false },
+        )
     }
     if (guided) {
         val list = pyramidAt.filter { j ->

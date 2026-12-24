@@ -490,6 +490,31 @@ class MovementSetsViewModel(
         persist(next)
     }
 
+    /** A density round (0.655): the next open set logged at its target and
+     *  ticked, or one more like the last when all are done. */
+    fun logNext() {
+        val cur = _ui.value.rows
+        val open = cur.firstOrNull { !it.saved }
+        fun mark(r: SetRow): SetRow {
+            val v = valueOf(r)
+            return r.copy(
+                saved = true,
+                w = v.weight?.let { w -> fmt(w) } ?: r.w,
+                r = v.reps?.toString() ?: r.r,
+                s = v.seconds?.toString() ?: r.s,
+            )
+        }
+        val next = if (open != null) {
+            cur.map { if (it.key == open.key) mark(it) else it }
+        } else {
+            addSet()
+            val added = _ui.value.rows
+            added.mapIndexed { i, r -> if (i == added.lastIndex) mark(r) else r }
+        }
+        _ui.update { it.copy(rows = next) }
+        persist(next)
+    }
+
     /** A timer's times into the open timed sets, in order (v0.449). */
     fun fillSeconds(values: List<Int>) {
         val open = _ui.value.rows.filter { !it.saved && it.s.isBlank() }.map { it.key }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.655.0
+
+- Program lifts that go together open together, in order (needs web 0.894.0): 5/3/1's two assistance lifts alternate a set of each, 5/3/1 for Beginners' assistance goes round by round, and Odd squad's density pair alternates sets of 5 with a countdown whose Round done logs and ticks 5 of each.
+
 ## 0.654.0
 
 - Arms pairs and circuits are laid out in the order you do them (needs web 0.893.0). Arms days (all but Heavy barbell) alternate a set of each pair, and the five circuits go round by round, with the next set highlighted. Timers now log and tick the sets they time instead of only filling them in.
