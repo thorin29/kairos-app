@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.657.1 — Holiday icon build fix
+
+0.657.0 called the drawscope `scale` extension by its full name (`androidx.compose.ui.graphics.drawscope.scale(...)`), which Kotlin can't resolve without a receiver. HolidayMark now scales with `drawContext.transform.scale(...)`, a member of DrawTransform, then draws the path.
+
 ## 0.657.0 — Holiday greetings
 
 Mirrors web 0.897.0: the dashboard read's `holiday` replaces the Morning/Afternoon/Evening greeting on the home card; HolidayMark shows the owner's picture (Coil) or strokes the icon's SVG path (PathParser, scaled from 24 × 24) in the holiday color.

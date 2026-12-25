@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.657.1
+
+- Fixes 0.657.0's build: the holiday icon's drawing used a call the compiler couldn't find.
+
 ## 0.657.0
 
 - On a holiday turned on in the calendar, the home greeting is the day's own ("Merry Christmas, Alex!") with its icon in the holiday color, or your own uploaded picture (needs web 0.897.0).

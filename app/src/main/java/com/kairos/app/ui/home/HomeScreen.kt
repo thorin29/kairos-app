@@ -3368,17 +3368,19 @@ private fun HolidayMark(holiday: com.kairos.app.data.remote.dto.HolidayGreetingD
     val path = remember(d) { runCatching { androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath() }.getOrNull() } ?: return
     val color = remember(holiday.color) { runCatching { Color(android.graphics.Color.parseColor(holiday.color)) }.getOrDefault(Color(0xFFB45309)) }
     androidx.compose.foundation.Canvas(Modifier.size(30.dp)) {
+        // The icon is drawn on a 24 × 24 grid: scaled to the mark's size
+        // (DrawTransform's own scale, 0.657.1 — the drawscope extension isn't
+        // callable fully qualified).
         val k = size.minDimension / 24f
-        androidx.compose.ui.graphics.drawscope.scale(scale = k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
-            drawPath(
-                path = path,
-                color = color,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(
-                    width = 1.6f,
-                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
-                ),
-            )
-        }
+        drawContext.transform.scale(scaleX = k, scaleY = k, pivot = androidx.compose.ui.geometry.Offset.Zero)
+        drawPath(
+            path = path,
+            color = color,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(
+                width = 1.6f,
+                cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                join = androidx.compose.ui.graphics.StrokeJoin.Round,
+            ),
+        )
     }
 }
