@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.656.0
+
+- Lifts done together get one card on the day's list, named for them ("push-ups + pull-ups"), with a line per lift and one Logged when all are done; more than three use the group's name.
+
 ## 0.655.0
 
 - Program lifts that go together open together, in order (needs web 0.894.0): 5/3/1's two assistance lifts alternate a set of each, 5/3/1 for Beginners' assistance goes round by round, and Odd squad's density pair alternates sets of 5 with a countdown whose Round done logs and ticks 5 of each.

@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.656.0 — One card for lifts done together
+
+Mirrors web 0.895.0: `flowCardsFor` picks the first of each flow's lifts in the day's sections to carry a FlowCard (title from up to three names, else the flow's title; a line per lift) and leaves the others off; sections left empty are hidden. Tapping the card opens the combined screen as before.
+
 ## 0.655.0 — Program lifts done together
 
 Mirrors web 0.894.0. The day read's `flows` (DayFlowDto) are kept on the log screen's state; opening a lift in one opens CoreWorkoutScreen with the flow's lifts in order, each CoreMoveRef carrying its own planned workout (the route's move encoding gains a sixth field). The movement log's `flow` ("pairs", "circuit" or "density") lays them out; density shows "Density pair · N min" and Start opens DensityTimer, whose Round done calls each view model's `logNext()`.

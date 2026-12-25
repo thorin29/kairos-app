@@ -739,7 +739,12 @@ fun WorkoutLogScreen(
                     }
                     // A rest day in the plan has no sections, + Conditioning
                     // included: just what was logged, below (v0.456).
-                    val todaySections = if (ui.restPlanned) emptyList() else daySections(todayBlocks, ui.order, simpleKinds)
+                    val todaySectionsAll = if (ui.restPlanned) emptyList() else daySections(todayBlocks, ui.order, simpleKinds)
+                    val flowCards = flowCardsFor(flows = ui.flows, sections = todaySectionsAll)
+                    // A section whose lifts all moved to a card with others (0.656) isn't shown empty.
+                    val todaySections = todaySectionsAll.filter { sec ->
+                        sec.blocks.isEmpty() || sec.blocks.any { b -> !opensSetLogger(b) || b.core || b.inputs.isEmpty() || b.inputs.any { it.poolExerciseId !in flowCards.hidden } }
+                    }
                     // A skipped day (Rest / skip) keeps its plan in view but faded,
                     // so nothing on it looks open (v0.460).
                     Column(
@@ -768,6 +773,7 @@ fun WorkoutLogScreen(
                                     onOpenSets = openSets,
                                     onOpenCore = openCore,
                                     preview = future,
+                                    flowCards = flowCards,
                                 )
                             }
                             Column(
@@ -1480,6 +1486,9 @@ private fun DaySectionView(
      *  workout too since 0.588); nothing else reacts. */
     preview: Boolean = false,
     onOpenCore: (WorkoutBlock) -> Unit = {},
+    /** Lifts done together (0.656): one card where the first sits, named for
+     *  them; the others aren't listed. */
+    flowCards: FlowCards = FlowCards(),
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -1517,7 +1526,17 @@ private fun DaySectionView(
                 )
             } else if (opensSetLogger(block)) {
                 block.inputs.forEach { m ->
-                    MovementCard(
+                    val together = flowCards.anchor[m.poolExerciseId]
+                    if (m.poolExerciseId in flowCards.hidden) {
+                        // On the card of the lift it's done with (0.656).
+                    } else if (together != null) {
+                        FlowCard(
+                            title = flowCards.titles[m.poolExerciseId].orEmpty(),
+                            parts = together,
+                            overdue = overdue,
+                            onOpen = { onOpenSets(block, m) },
+                        )
+                    } else MovementCard(
                         m = m,
                         overdue = overdue,
                         onOpen = if (m.tracked) ({ onOpenSets(block, m) }) else null,
@@ -1662,6 +1681,50 @@ private fun MovementCard(m: MovementInput, overdue: Boolean, onOpen: (() -> Unit
         OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth(), colors = colors) { body() }
     } else {
         OutlinedCard(modifier = Modifier.fillMaxWidth(), colors = colors) { body() }
+    }
+}
+
+/** Lifts done together on the day page (0.656): named for them, a line per
+ *  lift, Logged when all are done; opens them together. */
+@Composable
+private fun FlowCard(title: String, parts: List<FlowPart>, overdue: Boolean, onOpen: () -> Unit) {
+    val colors = if (overdue) CardDefaults.outlinedCardColors(containerColor = overdueTint())
+    else CardDefaults.outlinedCardColors()
+    OutlinedCard(onClick = onOpen, modifier = Modifier.fillMaxWidth(), colors = colors) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                parts.forEach { p ->
+                    Text(
+                        "${p.name} \u00b7 ${p.line}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (parts.isNotEmpty() && parts.all { it.done }) StatusChip("Logged", positive = true)
+            Icon(
+                KairosIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
     }
 }
 
@@ -2548,4 +2611,53 @@ private fun SwapDayDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+
+/** One lift on a card of lifts done together (0.656): its name and its
+ *  sets today (or last time's), and whether it's done. */
+internal data class FlowPart(val name: String, val line: String, val done: Boolean)
+
+/** Lifts done together on a day's list (0.656): the first of each flow carries
+ *  the card (its parts, in order); the rest are left off. */
+internal data class FlowCards(
+    val anchor: Map<String, List<FlowPart>> = emptyMap(),
+    val hidden: Set<String> = emptySet(),
+    val titles: Map<String, String> = emptyMap(),
+)
+
+private fun flowCardsFor(flows: List<com.kairos.app.data.remote.dto.DayFlowDto>, sections: List<DaySectionUi>): FlowCards {
+    if (flows.isEmpty()) return FlowCards()
+    val inputs = sections.flatMap { sec -> sec.blocks.flatMap { b -> b.inputs.map { b to it } } }
+    val anchor = mutableMapOf<String, List<FlowPart>>()
+    val titles = mutableMapOf<String, String>()
+    val hidden = mutableSetOf<String>()
+    val seen = mutableSetOf<Int>()
+    inputs.forEach { (_, m) ->
+        val fi = flows.indexOfFirst { f -> f.moves.any { it.slot == m.poolExerciseId } }
+        if (fi < 0) return@forEach
+        if (fi in seen) {
+            hidden.add(m.poolExerciseId)
+            return@forEach
+        }
+        seen.add(fi)
+        val f = flows[fi]
+        val parts = f.moves.mapNotNull { fm ->
+            inputs.firstOrNull { (b, x) -> b.plannedWorkoutId == fm.workoutId && x.poolExerciseId == fm.slot }?.second?.let { x ->
+                val logged = x.setCount > 0 || (x.logged && !x.skipped)
+                FlowPart(
+                    name = x.name,
+                    line = when {
+                        logged -> x.summary.ifBlank { "logged" }
+                        x.last.isNotBlank() -> "last time ${x.last}"
+                        else -> "not logged yet"
+                    },
+                    done = logged && !x.open,
+                )
+            }
+        }
+        anchor[m.poolExerciseId] = parts
+        titles[m.poolExerciseId] = if (parts.size in 1..3) parts.joinToString(" + ") { it.name } else f.title
+    }
+    return FlowCards(anchor = anchor, hidden = hidden, titles = titles)
 }
