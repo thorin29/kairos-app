@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.658.0
+
+- An empty Conditioning day suggests a workout from the rotation (server 0.899): the one done longest ago that your gear allows, 30 minutes or less, not the same kind as last time. Start opens it; Another, Generator and Create new are still there.
+
 ## 0.657.1
 
 - Fixes 0.657.0's build: the holiday icon's drawing used a call the compiler couldn't find.

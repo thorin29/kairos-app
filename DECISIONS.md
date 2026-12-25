@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.658.0 — Conditioning rotation
+
+The pick card shows the server's `suggest` as a Start button and opens it the way the monthly benchmark does (open id + the Pick sheet). The choice of workout is the server's alone (wod-run.ts `rotationPick`), so web and app always agree.
+
 ## 0.657.1 — Holiday icon build fix
 
 0.657.0 called the drawscope `scale` extension by its full name (`androidx.compose.ui.graphics.drawscope.scale(...)`), which Kotlin can't resolve without a receiver. HolidayMark now scales with `drawContext.transform.scale(...)`, a member of DrawTransform, then draws the path.

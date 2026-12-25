@@ -806,6 +806,10 @@ fun WorkoutLogScreen(
                                                 openWorkoutId = null
                                                 conditioningSheet = "pick"
                                             },
+                                            onStart = { id ->
+                                                openWorkoutId = id
+                                                conditioningSheet = "pick"
+                                            },
                                             onBuild = {
                                                 // The starting version (Scaled for younger people) comes with the list.
                                                 if (ui.choices == null) vm.loadChoices()

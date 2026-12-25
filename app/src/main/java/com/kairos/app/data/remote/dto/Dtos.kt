@@ -669,6 +669,17 @@ data class PickPlanDto(
     val effort: String? = null,
     val hurt: String? = null,
     val skipped: Boolean = false,
+    /** The conditioning rotation's pick for the day (server 0.899+): done
+     *  longest ago, not the same kind as the last one. */
+    val suggest: RotationPickDto? = null,
+)
+
+@Serializable
+data class RotationPickDto(
+    val hiitWorkoutId: String = "",
+    val name: String = "",
+    val type: String = "",
+    val minutes: Int? = null,
 )
 
 @Serializable

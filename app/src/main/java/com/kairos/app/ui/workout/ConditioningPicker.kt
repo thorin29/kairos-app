@@ -96,6 +96,8 @@ private fun choiceMeta(c: ConditioningChoiceDto): List<String> = listOfNotNull(
 internal fun PickConditioningCard(
     plan: PickPlanDto,
     onPick: () -> Unit,
+    /** Opens the rotation's pick (v0.657.2 / server 0.899). */
+    onStart: (String) -> Unit,
     onBuild: () -> Unit,
     onWriteOwn: () -> Unit,
     onSkip: (Boolean) -> Unit,
@@ -124,10 +126,18 @@ internal fun PickConditioningCard(
             if (done) {
                 EffortChooser(question = "How did it feel?", effort = plan.effort, hurt = plan.hurt, onChange = onFeedback)
             }
+            val suggest = plan.suggest?.takeIf { !done && !plan.skipped }
+            if (suggest != null) {
+                Button(onClick = { onStart(suggest.hiitWorkoutId) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Start ${suggest.name}" + (suggest.minutes?.let { " \u00b7 $it min" } ?: ""))
+                }
+            }
             if (!plan.skipped) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (done) {
-                        AccentOutlinedButton(onClick = onPick, modifier = Modifier.weight(1f)) { Text("Pick one") }
+                    if (done || suggest != null) {
+                        AccentOutlinedButton(onClick = onPick, modifier = Modifier.weight(1f)) {
+                            Text(if (suggest != null) "Another" else "Pick one")
+                        }
                     } else {
                         Button(onClick = onPick, modifier = Modifier.weight(1f)) { Text("Pick one") }
                     }
