@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.657.0 — Holiday greetings
+
+Mirrors web 0.897.0: the dashboard read's `holiday` replaces the Morning/Afternoon/Evening greeting on the home card; HolidayMark shows the owner's picture (Coil) or strokes the icon's SVG path (PathParser, scaled from 24 × 24) in the holiday color.
+
 ## 0.656.0 — One card for lifts done together
 
 Mirrors web 0.895.0: `flowCardsFor` picks the first of each flow's lifts in the day's sections to carry a FlowCard (title from up to three names, else the flow's title; a line per lift) and leaves the others off; sections left empty are hidden. Tapping the card opens the combined screen as before.

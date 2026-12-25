@@ -253,7 +253,7 @@ private fun DashboardContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             // The greeting with the day's progress and a chip per area (v0.566).
-            item(key = "header") { GreetingCard(name = person.name, dateISO = d.date, bars = d.categories) }
+            item(key = "header") { GreetingCard(name = person.name, dateISO = d.date, bars = d.categories, holiday = d.holiday) }
 
             if (staleDay != null) {
                 item(key = "stale-day") { StaleDayNotice(staleDay) }
@@ -2198,7 +2198,13 @@ private fun partOfDay(hour: Int): String = when (hour) {
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun GreetingCard(name: String, dateISO: String, bars: List<CategoryBarDto>) {
+private fun GreetingCard(
+    name: String,
+    dateISO: String,
+    bars: List<CategoryBarDto>,
+    /** A holiday's greeting and icon (0.657). */
+    holiday: com.kairos.app.data.remote.dto.HolidayGreetingDto? = null,
+) {
     val hour = remember { java.time.LocalTime.now().hour }
     val date = remember(dateISO) {
         runCatching {
@@ -2218,7 +2224,14 @@ private fun GreetingCard(name: String, dateISO: String, bars: List<CategoryBarDt
                     if (date.isNotBlank()) {
                         Text(date, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("${partOfDay(hour)}, $name", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (holiday != null) HolidayMark(holiday = holiday)
+                        Text(
+                            holiday?.text?.replace("{name}", name) ?: "${partOfDay(hour)}, $name",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
                 if (total == 0) {
                     Text("Nothing scheduled yet today.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -3331,5 +3344,41 @@ private fun StoreRow(name: String, sub: String, onClick: () -> Unit) {
             Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Icon(KairosIcons.ChevronRight, contentDescription = "Open list", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A holiday's icon by the greeting (0.657): the owner's picture, else the
+ *  drawn icon's path stroked in the holiday color. */
+@Composable
+private fun HolidayMark(holiday: com.kairos.app.data.remote.dto.HolidayGreetingDto) {
+    val container = com.kairos.app.ui.common.rememberContainer()
+    val base = container.sessionRepository.baseUrlRaw
+    val image = holiday.image
+    if (image != null && base != null) {
+        coil.compose.AsyncImage(
+            model = com.kairos.app.data.remote.ApiClient.resolveUrl(base, image),
+            imageLoader = container.imageLoader,
+            contentDescription = holiday.label,
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier.size(34.dp),
+        )
+        return
+    }
+    val d = holiday.icon ?: return
+    val path = remember(d) { runCatching { androidx.compose.ui.graphics.vector.PathParser().parsePathString(d).toPath() }.getOrNull() } ?: return
+    val color = remember(holiday.color) { runCatching { Color(android.graphics.Color.parseColor(holiday.color)) }.getOrDefault(Color(0xFFB45309)) }
+    androidx.compose.foundation.Canvas(Modifier.size(30.dp)) {
+        val k = size.minDimension / 24f
+        androidx.compose.ui.graphics.drawscope.scale(scale = k, pivot = androidx.compose.ui.geometry.Offset.Zero) {
+            drawPath(
+                path = path,
+                color = color,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 1.6f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                ),
+            )
+        }
     }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.657.0
+
+- On a holiday turned on in the calendar, the home greeting is the day's own ("Merry Christmas, Alex!") with its icon in the holiday color, or your own uploaded picture (needs web 0.897.0).
+
 ## 0.656.0
 
 - Lifts done together get one card on the day's list, named for them ("push-ups + pull-ups"), with a line per lift and one Logged when all are done; more than three use the group's name.

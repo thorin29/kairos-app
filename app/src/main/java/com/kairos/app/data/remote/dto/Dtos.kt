@@ -142,6 +142,8 @@ data class DashboardDto(
     val percent: Int? = null,
     val money: DashboardMoneyDto? = null,
     val categories: List<CategoryBarDto> = emptyList(),
+    /** A holiday's greeting and icon (server 0.897+), null on other days. */
+    val holiday: HolidayGreetingDto? = null,
     val overdue: List<TaskDto> = emptyList(),
     val workoutOverdue: Int = 0,
     /** A rest day (server 0.650+): "planned" (the plan's Rest) or "skipped"
@@ -5059,3 +5061,16 @@ data class DayFlowDto(
 
 @Serializable
 data class DayFlowMoveDto(val slot: String = "", val workoutId: String = "")
+
+/** The home greeting on a holiday (server 0.897+): text with {name} (null: the
+ *  usual greeting), the icon as one SVG path (24 × 24, stroked) in `color`,
+ *  or the owner's own picture. */
+@Serializable
+data class HolidayGreetingDto(
+    val key: String = "",
+    val label: String = "",
+    val text: String? = null,
+    val icon: String? = null,
+    val image: String? = null,
+    val color: String = "#b45309",
+)
