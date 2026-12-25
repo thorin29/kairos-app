@@ -95,6 +95,9 @@ data class MovementSetsUi(
     val pyramidRungs: List<Int> = emptyList(),
     /** Pairs or a circuit (server 0.893+): the day lays sets out in that order. */
     val flow: String? = null,
+    /** Sets on a clock (server 0.901+): seconds per set and reps; null otherwise. */
+    val intervalEvery: Int? = null,
+    val intervalReps: Int = 1,
 )
 
 /**
@@ -162,6 +165,8 @@ class MovementSetsViewModel(
                     pyramidHold = log.pyramid?.hold,
                     pyramidSide = log.pyramid?.side,
                     flow = log.flow,
+                    intervalEvery = log.interval?.every,
+                    intervalReps = log.interval?.reps ?: 1,
                     pyramidRungs = if (log.pyramid != null) log.target?.sets?.map { t -> t.reps } ?: emptyList() else emptyList(),
                     targetTitle = log.target?.title ?: "",
                     targetUp = log.target?.up.orEmpty(),

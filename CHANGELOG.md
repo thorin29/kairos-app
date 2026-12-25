@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.659.0
+
+- Simple & Sinister's Start (server 0.901): swings then get-ups on the clock, a set every 30 seconds then every minute, hands switching each set, a minute's rest between. Each set is ticked as its time runs out; Stop keeps what was done.
+
 ## 0.658.0
 
 - An empty Conditioning day suggests a workout from the rotation (server 0.899): the one done longest ago that your gear allows, 30 minutes or less, not the same kind as last time. Start opens it; Another, Generator and Create new are still there.

@@ -1323,6 +1323,9 @@ fun CoreWorkoutScreen(
     // Pyramid holds (0.650): the McGill Big 3, round by round with its own timer.
     val pyramidAt = moves.indices.filter { j -> states[j].pyramidHold != null }
     var guided by remember { mutableStateOf(false) }
+    // Sets on a clock (0.659, Simple & Sinister): swings then get-ups.
+    val clockAt = moves.indices.filter { j -> states[j].intervalEvery != null }
+    var clockOn by remember { mutableStateOf(false) }
     // Pairs and circuits (0.654): every set in the order it's done.
     val flowRaw = states.firstNotNullOfOrNull { it.flow }
     // A density pair (0.655) alternates sets like a pair, against the clock.
@@ -1422,7 +1425,14 @@ fun CoreWorkoutScreen(
                             highlighted = !allSkipped,
                             enabled = !allSkipped,
                             fixedHeight = 64.dp,
-                        ) { guided = true } else WorkoutActionTile(
+                        ) { guided = true } else if (clockAt.isNotEmpty()) WorkoutActionTile(
+                            icon = KairosIcons.Timer,
+                            label = "Start",
+                            modifier = Modifier.weight(1f),
+                            highlighted = !allSkipped,
+                            enabled = !allSkipped,
+                            fixedHeight = 64.dp,
+                        ) { clockOn = true } else WorkoutActionTile(
                             icon = KairosIcons.Timer,
                             label = "Timer",
                             modifier = Modifier.weight(1f),
@@ -1601,6 +1611,22 @@ fun CoreWorkoutScreen(
             names = moves.indices.map { j -> states[j].doingName ?: moves[j].name },
             onRound = { vms.forEachIndexed { j, vm -> if (!states[j].skipped) vm.logNext() } },
             onClose = { densityOn = false },
+        )
+    }
+    if (clockOn) {
+        val list = clockAt.filter { j -> !states[j].skipped && states[j].rows.any { r -> !r.saved } }
+        IntervalTimer(
+            title = title,
+            moves = list.map { j ->
+                IntervalMove(
+                    name = states[j].doingName ?: moves[j].name,
+                    sets = states[j].rows.count { r -> !r.saved },
+                    reps = states[j].intervalReps,
+                    every = states[j].intervalEvery ?: 30,
+                )
+            },
+            onSet = { k -> list.getOrNull(k)?.let { j -> vms[j].logNext() } },
+            onClose = { clockOn = false },
         )
     }
     if (guided) {

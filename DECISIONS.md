@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.659.0 — Sets on a clock
+
+IntervalTimer.kt is the web's IntervalTimer: the movement log's `interval` marks a clocked movement, and the workout screen's Start runs them in order (a minute's rest between), calling each movement's `logNext` as a set's time runs out, as the density timer does per round. Hands follow the timer's Left/Right setting.
+
 ## 0.658.0 — Conditioning rotation
 
 The pick card shows the server's `suggest` as a Start button and opens it the way the monthly benchmark does (open id + the Pick sheet). The choice of workout is the server's alone (wod-run.ts `rotationPick`), so web and app always agree.

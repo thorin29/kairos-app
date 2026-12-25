@@ -1142,7 +1142,13 @@ data class MovementLogDto(
     val pyramid: MovementPyramidDto? = null,
     /** The order its workout is done in (server 0.893+): "pairs", "circuit" or null. */
     val flow: String? = null,
+    /** Sets on a clock (server 0.901+, Simple & Sinister): one set every
+     *  `every` seconds, hands switching each set; null otherwise. */
+    val interval: MovementIntervalDto? = null,
 )
+
+@Serializable
+data class MovementIntervalDto(val every: Int = 30, val reps: Int = 1)
 
 /** A pyramid movement (server 0.888+), the McGill Big 3 way. */
 @Serializable
