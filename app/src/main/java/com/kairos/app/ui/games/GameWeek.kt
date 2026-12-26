@@ -1,6 +1,7 @@
 package com.kairos.app.ui.games
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +77,10 @@ private fun spanLabel(s: GameSessionDto): String {
     }.getOrNull()
     val a = parts(s.start) ?: return ""
     if (s.live) return "${a.first} ${a.second} \u2013 now"
-    val b = parts(s.end) ?: return "${a.first} ${a.second}"
+    // Cut at screen time (0.904.4): the window the game was open; sent before
+    // that, only when it opened.
+    if (s.capped && s.openEnd == null) return "from ${a.first} ${a.second}"
+    val b = parts(if (s.capped) s.openEnd ?: s.end else s.end) ?: return "${a.first} ${a.second}"
     return if (a.second == b.second) "${a.first} \u2013 ${b.first} ${b.second}" else "${a.first} ${a.second} \u2013 ${b.first} ${b.second}"
 }
 
@@ -247,14 +251,19 @@ private fun DayDetail(day: GameWeekDayDto, colorOf: (String) -> Color) {
                 ) {
                     day.sessions.forEach { s ->
                         val a = dayMinute(iso = s.start, date = day.date)
-                        val b = dayMinute(iso = s.end, date = day.date)
+                        // A cut session: the whole window it was open, pale with an
+                        // outline, as which minutes were play isn't known (0.904.4).
+                        val open = s.capped && s.openEnd != null
+                        val b = dayMinute(iso = if (open) s.openEnd.orEmpty() else s.end, date = day.date)
+                        val c = colorOf(s.game)
                         Box(
                             Modifier
                                 .offset(x = maxWidth * (a / 1440f))
                                 .width((maxWidth * ((b - a) / 1440f)).coerceAtLeast(3.dp))
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(colorOf(s.game)),
+                                .background(if (open) c.copy(alpha = 0.25f) else c)
+                                .then(if (open) Modifier.border(width = 1.dp, color = c, shape = RoundedCornerShape(3.dp)) else Modifier),
                         )
                     }
                 }
@@ -274,7 +283,12 @@ private fun DayDetail(day: GameWeekDayDto, colorOf: (String) -> Color) {
                         Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(colorOf(s.game)))
                         Column(Modifier.weight(1f).padding(start = 8.dp, end = 8.dp)) {
                             Text(s.game, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            val note = listOfNotNull(s.source?.let { SourceLabel[it] ?: it }, if (s.capped) "cut at screen time" else null).joinToString(" \u00b7 ")
+                            val counted = when {
+                                !s.capped -> null
+                                s.openEnd != null -> "open, ${hm(m = s.minutes)} counted"
+                                else -> "cut at screen time"
+                            }
+                            val note = listOfNotNull(s.source?.let { SourceLabel[it] ?: it }, counted).joinToString(" \u00b7 ")
                             if (note.isNotEmpty()) {
                                 Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }

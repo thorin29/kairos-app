@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.662.3
+
+- Game time (server 0.904.4+): an Ally session cut to its screen time shows when the game was open and the time counted ("open, 2h 53m counted"), pale and outlined on the day's bar, instead of made-up start and end times.
+
 ## 0.662.2
 
 - Barbell and EZ bar sets in a pair or circuit (Alternate sets, rounds) have the plates button, as they do on their own; it was a blank space. The calculator opens on the EZ bar for an EZ bar lift.

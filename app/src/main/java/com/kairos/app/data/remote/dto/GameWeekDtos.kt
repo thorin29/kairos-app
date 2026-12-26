@@ -14,6 +14,9 @@ data class GameSessionDto(
     val end: String = "",
     val minutes: Int = 0,
     val capped: Boolean = false,
+    /** A cut session (server 0.904.4+): when the game was closed; it was open
+     *  start → openEnd, with `minutes` counted. */
+    val openEnd: String? = null,
     val live: Boolean = false,
 )
 

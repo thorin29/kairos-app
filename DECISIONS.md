@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.662.3 — Cut Ally sessions
+
+A session with `capped` and `openEnd` shows start → openEnd and "open, N counted"; on the 24-hour bar it's the open window, pale with an outline (Compose has no simple stripe fill; the web stripes it). `capped` without `openEnd` (sent by collector 5.9.0) shows "from" its start only.
+
 ## 0.662.2 — Plates in pairs and circuits
 
 SetCard's `fixed` (a pair's, circuit's or pyramid's row, which can't be removed) drew an empty box in the last column, which also hid the plates a bar lift shows there. Now `fixed` only blanks it when the set isn't on a bar (`strict`).
