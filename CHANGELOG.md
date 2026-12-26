@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.660.2
+
+- Game time: long game names wrap instead of squeezing the time.
+
 ## 0.660.1
 
 - Plan on Action items opens Plan what's next.

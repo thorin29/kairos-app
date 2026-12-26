@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.660.2 — Long game titles
+
+Game time's top-games rows give the title the row's width (weight 1, two lines, ellipsis) and keep the time on one line, as the web truncates. A long title had taken the row and wrapped the time a character a line.
+
 ## 0.660.1 — Plan from Action items
 
 The Action items page's Plan goes to Route.ProgramsPlan (the planner), Open still to Workouts.
