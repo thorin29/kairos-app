@@ -308,6 +308,13 @@ interface ApiService {
     @POST("workouts/conditioning/save")
     suspend fun saveBuilt(@Body body: com.kairos.app.data.remote.dto.SaveBuiltRequest): Response<com.kairos.app.data.remote.dto.SaveBuiltDto>
 
+    /** A USMC HITT session (server 0.902+). */
+    @GET("workouts/hitt")
+    suspend fun hittSession(@Query("date") date: String, @Query("plannedWorkoutId") plannedWorkoutId: String): Response<com.kairos.app.data.remote.dto.HittSessionResponse>
+
+    @POST("workouts/hitt")
+    suspend fun saveHitt(@Body body: com.kairos.app.data.remote.dto.HittSaveRequest): Response<com.kairos.app.data.remote.dto.HittSessionResponse>
+
     @POST("workouts/benchmark")
     suspend fun answerBenchmark(@Body body: com.kairos.app.data.remote.dto.BenchmarkRequest): Response<com.kairos.app.data.remote.dto.BenchmarkAnswerDto>
 

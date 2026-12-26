@@ -1623,7 +1623,10 @@ private fun ProgramSetup(
         presetDays != null -> SETUP_STEPS.filter { it !in setOf("Days", "Other days", "Cardio", "Finishers") }
         alongside -> SETUP_STEPS.filter { it !in PLAN_WIDE }
         else -> SETUP_STEPS
-    }.map { if (it == "Maxes" && newStart) "Weights" else it }
+    }
+        // USMC HITT (0.660): the cards are the lifts, warm-up and finishers.
+        .filter { !program.hitt || it !in setOf("Lifts", "Warm-up", "Finishers", "Maxes") }
+        .map { if (it == "Maxes" && newStart) "Weights" else it }
     val cur = steps.getOrElse(step) { "" }
     val days = remember(program.key) {
         mutableStateListOf<Int>().apply {
@@ -1780,6 +1783,21 @@ private fun ProgramSetup(
             when (cur) {
                 "Days" -> {
                     Text(program.blurb, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // USMC HITT (0.660): the gear its cards call for.
+                    val missingGear = program.gear.filter { !it.have }
+                    if (missingGear.isNotEmpty()) {
+                        androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("Gear you don't have yet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(missingGear.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodyMedium)
+                                Text(
+                                    "Stand-ins until you add them on the Equipment page.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     program.days.forEachIndexed { i, d ->
                         Text(d.name, style = MaterialTheme.typography.titleSmall)
                         if (i !in skip) DayChips(value = listOfNotNull(days.getOrNull(i)), onToggle = { w -> days[i] = w })

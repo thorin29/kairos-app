@@ -906,6 +906,23 @@ class SessionRepository(
     suspend fun answerBenchmark(date: String, answer: String): com.kairos.app.data.remote.dto.BenchmarkDto? =
         runAuthed { requireService().answerBenchmark(com.kairos.app.data.remote.dto.BenchmarkRequest(date = date, answer = answer)) }.benchmark
 
+    /** A USMC HITT session (server 0.902+), or null. */
+    suspend fun hittSession(date: String, plannedWorkoutId: String): com.kairos.app.data.remote.dto.HittSessionDto? =
+        runAuthed { requireService().hittSession(date = date, plannedWorkoutId = plannedWorkoutId) }.session
+
+    /** Save a HITT session as it goes; `finish` logs it. */
+    suspend fun saveHitt(
+        date: String,
+        plannedWorkoutId: String,
+        state: com.kairos.app.data.remote.dto.HittStateDto,
+        finish: Boolean,
+    ): com.kairos.app.data.remote.dto.HittSessionDto? =
+        runAuthed {
+            requireService().saveHitt(
+                com.kairos.app.data.remote.dto.HittSaveRequest(date = date, plannedWorkoutId = plannedWorkoutId, state = state, finish = finish),
+            )
+        }.session
+
     /** The person's workouts file as JSON text, with everything logged if asked. */
     suspend fun exportWorkouts(history: Boolean): String =
         runAuthed { requireService().exportWorkouts(if (history) "1" else null) }.string()
@@ -1717,6 +1734,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 781
+        const val CLIENT_BUILD = 782
     }
 }

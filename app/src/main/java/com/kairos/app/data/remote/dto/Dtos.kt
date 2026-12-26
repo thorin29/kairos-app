@@ -590,6 +590,8 @@ data class WorkoutPlanDto(
     val conditioning: List<ConditioningPlanDto> = emptyList(),
     /** Conditioning plans picked on the day (server 0.617+). */
     val picks: List<PickPlanDto> = emptyList(),
+    /** USMC HITT entries that day (server 0.902+), each its own card. */
+    val hitt: List<HittDayEntryDto> = emptyList(),
     /** The monthly benchmark: offered, or this month's due (server 0.617+). */
     val benchmark: BenchmarkDto? = null,
     /** Every conditioning result logged that day (server 0.619+). */
@@ -1478,6 +1480,10 @@ data class ProgramChoiceDto(
     val builder: Boolean = false,
     /** The Max test week (server 0.869+): a test can be skipped for the week. */
     val maxTest: Boolean = false,
+    /** USMC HITT (server 0.902+): no lifts to pick; each day is its session card. */
+    val hitt: Boolean = false,
+    /** USMC HITT's gear (server 0.902+), and what the household has. */
+    val gear: List<HittGearDto> = emptyList(),
 )
 
 @Serializable

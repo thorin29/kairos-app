@@ -184,6 +184,8 @@ fun WorkoutLogScreen(
     var freeTimer by remember { mutableStateOf(false) }
     var routinesPage by remember { mutableStateOf(false) }
     var openWorkoutId by remember { mutableStateOf<String?>(null) }
+    // A USMC HITT session open (0.660): its plan entry.
+    var openHitt by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(ui.conditioningTick) { conditioningSheet = null }
 
     // Back from a movement's set logger: refresh its row.
@@ -312,13 +314,13 @@ fun WorkoutLogScreen(
                         // Warm-up and Cardio plans count like any block; what was
                         // added to the day only (v0.477) doesn't.
                         val planned = ui.simple.filter { !it.extra }
-                        (d + planned.count { it.done || it.skipped } + ui.picks.count { it.done.isNotEmpty() || it.skipped }) to
-                            (t + planned.size + ui.picks.size)
+                        (d + planned.count { it.done || it.skipped } + ui.picks.count { it.done.isNotEmpty() || it.skipped } + ui.hitt.count { it.done }) to
+                            (t + planned.size + ui.picks.size + ui.hitt.size)
                     }
                     // The day's workouts (v0.538): the planned one and each sport
                     // event, in time order. Two or more and the list shows until
                     // only one is still open.
-                    val hasPlan = !ui.restPlanned && !ui.rested && (todayBlocks.any { !it.extra } || ui.simple.any { !it.extra } || ui.picks.isNotEmpty())
+                    val hasPlan = !ui.restPlanned && !ui.rested && (todayBlocks.any { !it.extra } || ui.simple.any { !it.extra } || ui.picks.isNotEmpty() || ui.hitt.isNotEmpty())
                     val planBlocks = when {
                         ui.programBlocks.isNotEmpty() && !ui.restPlanned && !ui.rested ->
                             ui.programBlocks.map { DayBlockUi(key = "prog:${it.programId}", time = ui.workoutTime?.time, program = it) }
@@ -735,7 +737,7 @@ fun WorkoutLogScreen(
                         // Conditioning to pick, or one-off results to show (v0.491:
                         // adding moved to the day's one "+ Additional" button).
                         val plannedNames = ui.conditioning.map { it.name.take(40) }.toSet() + listOfNotNull(ui.familyWod?.name?.take(40))
-                        if (ui.picks.isNotEmpty() || ui.conditioningDone.any { it.name.take(40) !in plannedNames }) add("CONDITIONING")
+                        if (ui.picks.isNotEmpty() || ui.hitt.isNotEmpty() || ui.conditioningDone.any { it.name.take(40) !in plannedNames }) add("CONDITIONING")
                     }
                     // A rest day in the plan has no sections, + Conditioning
                     // included: just what was logged, below (v0.456).
@@ -799,6 +801,8 @@ fun WorkoutLogScreen(
                             }
                             when (section.kind) {
                                 "CONDITIONING" -> {
+                                    // USMC HITT (0.660): each day's session card.
+                                    ui.hitt.forEach { h -> HittCard(entry = h, onOpen = { openHitt = h.plannedWorkoutId }) }
                                     ui.picks.forEach { p ->
                                         PickConditioningCard(
                                             plan = p,
@@ -975,6 +979,14 @@ fun WorkoutLogScreen(
     }
 
     // Conditioning, a full page (v0.491): Pick · Generator, Create new.
+    openHitt?.let { id ->
+        HittScreen(
+            plannedWorkoutId = id,
+            load = { pw -> vm.loadHitt(plannedWorkoutId = pw) },
+            save = { pw, st, fin -> vm.saveHitt(plannedWorkoutId = pw, state = st, finish = fin) },
+            onClose = { openHitt = null },
+        )
+    }
     conditioningSheet?.let { start ->
         ConditioningPage(
             startMode = start,

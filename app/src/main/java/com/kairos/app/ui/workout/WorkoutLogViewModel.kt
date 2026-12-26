@@ -173,6 +173,8 @@ data class WorkoutLogUiState(
     val conditioning: List<com.kairos.app.data.remote.dto.ConditioningPlanDto> = emptyList(),
     /** Conditioning plans picked on the day (server 0.617+). */
     val picks: List<com.kairos.app.data.remote.dto.PickPlanDto> = emptyList(),
+    /** USMC HITT entries that day (server 0.902+). */
+    val hitt: List<com.kairos.app.data.remote.dto.HittDayEntryDto> = emptyList(),
     /** The monthly benchmark card, if any. */
     val benchmark: com.kairos.app.data.remote.dto.BenchmarkDto? = null,
     /** Every conditioning result logged that day (server 0.619+). */
@@ -413,6 +415,7 @@ class WorkoutLogViewModel(
                 cardio = plan.cardio,
                 conditioning = plan.conditioning,
                 picks = plan.picks,
+                hitt = plan.hitt,
                 benchmark = plan.benchmark,
                 conditioningDone = plan.conditioningDone,
                 loggedOther = plan.loggedOther,
@@ -570,6 +573,20 @@ class WorkoutLogViewModel(
     }
 
     /** The monthly benchmark: yes, later, never, or skip this month's. */
+    /** A USMC HITT session (0.660): its card and state, or null. */
+    suspend fun loadHitt(plannedWorkoutId: String): com.kairos.app.data.remote.dto.HittSessionDto? {
+        val date = _ui.value.date ?: return null
+        return runCatching { session.hittSession(date = date, plannedWorkoutId = plannedWorkoutId) }.getOrNull()
+    }
+
+    /** Save it as it goes; `finish` logs it and reloads the day. */
+    suspend fun saveHitt(plannedWorkoutId: String, state: com.kairos.app.data.remote.dto.HittStateDto, finish: Boolean): com.kairos.app.data.remote.dto.HittSessionDto? {
+        val date = _ui.value.date ?: return null
+        val out = runCatching { session.saveHitt(date = date, plannedWorkoutId = plannedWorkoutId, state = state, finish = finish) }.getOrNull()
+        if (finish) load()
+        return out
+    }
+
     fun answerBenchmark(answer: String) {
         val d = date ?: return
         _ui.update { it.copy(benchmark = null) }

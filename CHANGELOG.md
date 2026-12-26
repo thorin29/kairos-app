@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.660.0
+
+- USMC HITT (server 0.902): each day's session card opens from Conditioning. Tick off prep and drills, log the lifts, run circuits on the timer, then Finish.
+- Setting up HITT lists the gear you don't have yet; stand-ins until you add it.
+
 ## 0.659.0
 
 - Simple & Sinister's Start (server 0.901): swings then get-ups on the clock, a set every 30 seconds then every minute, hands switching each set, a minute's rest between. Each set is ticked as its time runs out; Stop keeps what was done.

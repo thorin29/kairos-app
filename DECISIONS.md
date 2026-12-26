@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.660.0 — USMC HITT
+
+HittScreen.kt is the web's HittScreen on the server's card (GET/POST /api/v1/workouts/hitt): sections as page cards, lists with a Done chip, lift sets as two fields a set (last time as placeholders), circuits on CircuitTimer.kt. It saves 600 ms after a change and on Finish, which reloads the day. HITT entries show in the Conditioning section and count toward the day's progress. Program setup drops the lift, warm-up, finisher and max steps for HITT and shows the missing gear on the Days step.
+
 ## 0.659.0 — Sets on a clock
 
 IntervalTimer.kt is the web's IntervalTimer: the movement log's `interval` marks a clocked movement, and the workout screen's Start runs them in order (a minute's rest between), calling each movement's `logNext` as a set's time runs out, as the density timer does per round. Hands follow the timer's Left/Right setting.
