@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.662.0
+
+- Game time goes back in time (server 0.904+): a person's view steps to last week and earlier with the arrows or a swipe on the chart, with the week's total, daily average, change from the week before, each day and the top games.
+- Tap a day for when they played: a 24-hour bar and each session's start and end time, game and device, and "cut at screen time" where the Ally was capped.
+
 ## 0.661.0
 
 - Lift more (server 0.903+): once the day's lifting is done, a card offers three more lifts for that muscle group. Untick any you don't want and Add puts them on the day as "More chest"; Back, Arms and the others are a tap away, and Not today puts it away.

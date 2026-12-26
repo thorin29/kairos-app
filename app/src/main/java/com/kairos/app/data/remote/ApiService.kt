@@ -633,6 +633,13 @@ interface ApiService {
     @GET("game-time")
     suspend fun gameTime(): Response<com.kairos.app.data.remote.dto.GameTimeResponseDto>
 
+    /** One person's week, `offset` weeks back (server 0.904+). */
+    @GET("game-time/week")
+    suspend fun gameWeek(
+        @Query("userId") userId: String,
+        @Query("offset") offset: Int,
+    ): Response<com.kairos.app.data.remote.dto.GameWeekResponseDto>
+
     @GET("hockey")
     suspend fun hockey(): Response<com.kairos.app.data.remote.dto.HockeyDto>
 

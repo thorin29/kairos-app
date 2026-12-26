@@ -17,7 +17,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
@@ -53,7 +52,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kairos.app.data.remote.dto.GamePersonDto
-import com.kairos.app.data.remote.dto.WeekDayDto
 import com.kairos.app.ui.common.LogoMenuButton
 import com.kairos.app.ui.common.rememberContainer
 import com.kairos.app.ui.nav.KairosIcons
@@ -194,15 +192,8 @@ private fun PersonDetail(p: GamePersonDto, onBack: (() -> Unit)?) {
             Stat("This week", p.week)
             Stat("This month", p.month)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                "THIS WEEK",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            WeekChart(p.weekDaily)
-        }
-        TopGames(p)
+        // Past weeks and each day's sessions (server 0.904+).
+        WeekBrowser(userId = p.userId)
     }
 }
 
@@ -338,49 +329,6 @@ private fun TopGames(p: GamePersonDto) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     softWrap = false,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun WeekChart(days: List<WeekDayDto>) {
-    val max = (days.maxOfOrNull { it.minutes } ?: 0).coerceAtLeast(1)
-    Column {
-        Row(Modifier.fillMaxWidth().height(130.dp), verticalAlignment = Alignment.Bottom) {
-            days.forEach { d ->
-                Column(
-                    Modifier.weight(1f).padding(horizontal = 3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Bottom,
-                ) {
-                    if (d.minutes > 0) {
-                        Text(
-                            hhmm(d.minutes),
-                            fontSize = 9.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                    }
-                    val h = (d.minutes.toFloat() / max * 100f).dp
-                    Box(
-                        Modifier.fillMaxWidth()
-                            .height(if (d.minutes > 0) h.coerceAtLeast(3.dp) else 0.dp)
-                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                            .background(XboxGreen),
-                    )
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
-            days.forEach { d ->
-                Text(
-                    d.label,
-                    Modifier.weight(1f),
-                    textAlign = TextAlign.Center,
-                    fontSize = 10.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }

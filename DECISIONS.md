@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.662.0 — Game time history and sessions
+
+The week browser (GameWeek.kt) loads GET game-time/week itself, one week at a time, like the Extra lifts card, so the cached main payload is unchanged. Swipe is a horizontal drag on the chart (past 60 px), right for the week before, as on the Bible page. Times format with java.time in the phone's zone.
+
 ## 0.661.0 — Lift more
 
 The card and Your plan's Extra lifts read the server's (GET workouts `liftMore`, GET/POST workouts/extra-lifts). Added lifts come back as an ordinary day extra (`extra: true`), so they show, log and remove like the isometric extras with no new screen. Saving sends `reset` rather than a null list: the client's JSON leaves nulls out.

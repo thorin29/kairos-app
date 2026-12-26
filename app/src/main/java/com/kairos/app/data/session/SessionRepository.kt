@@ -1277,6 +1277,10 @@ class SessionRepository(
     suspend fun loadGameTime(): com.kairos.app.data.remote.dto.GameTimeResponseDto =
         runAuthed { requireService().gameTime() }
 
+    /** One person's week of game time, `offset` weeks back (server 0.904+). */
+    suspend fun loadGameWeek(userId: String, offset: Int): com.kairos.app.data.remote.dto.GameWeekDto =
+        runAuthed { requireService().gameWeek(userId = userId, offset = offset) }.week
+
     suspend fun loadHockey(): com.kairos.app.data.remote.dto.HockeyDto =
         runAuthed { requireService().hockey() }
 
@@ -1752,6 +1756,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 785
+        const val CLIENT_BUILD = 786
     }
 }
