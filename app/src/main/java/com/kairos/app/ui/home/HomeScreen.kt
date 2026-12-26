@@ -2859,6 +2859,8 @@ fun ActionItemsScreen(
     onOpenCoop: () -> Unit,
     /** Plan what's next (0.642): Workouts. */
     onOpenWorkouts: () -> Unit = {},
+    /** Plan what's next (0.660.1): Programs, opened on the planner. */
+    onPlanNext: () -> Unit = onOpenWorkouts,
 ) {
     val container = rememberContainer()
     val amber = TileRoyal
@@ -3109,7 +3111,7 @@ fun ActionItemsScreen(
                     sub = sub,
                     button = if (p.state == "plan") "Plan" else "Open",
                     enabled = true,
-                    onClick = onOpenWorkouts,
+                    onClick = if (p.state == "plan") onPlanNext else onOpenWorkouts,
                 )
             }
         }

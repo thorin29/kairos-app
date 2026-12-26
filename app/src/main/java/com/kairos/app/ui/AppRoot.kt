@@ -998,6 +998,7 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
                         onOpenMoney = { push("money") },
                         onOpenCoop = { navController.navigate(Route.Coop) },
                         onOpenWorkouts = { push("workouts") },
+                        onPlanNext = { navController.navigate(Route.ProgramsPlan) },
                     )
                 }
                 composable<Route.HomeTasks> {

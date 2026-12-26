@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.660.1
+
+- Plan on Action items opens Plan what's next.
+
 ## 0.660.0
 
 - USMC HITT (server 0.902): each day's session card opens from Conditioning. Tick off prep and drills, log the lifts, run circuits on the timer, then Finish.
