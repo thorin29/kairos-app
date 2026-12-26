@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.662.2 — Plates in pairs and circuits
+
+SetCard's `fixed` (a pair's, circuit's or pyramid's row, which can't be removed) drew an empty box in the last column, which also hid the plates a bar lift shows there. Now `fixed` only blanks it when the set isn't on a bar (`strict`).
+
 ## 0.662.1 — Ice time header, again
 
 HockeyScreen.kt's 0.644.1 fix (the count `softWrap = false`, the name `weight(1f, fill = false)` and two lines) was in the working copy but never in the repository, so the count still broke a letter at a time. It goes out again here; a diff of the working copy against the repository found no other file missing.

@@ -644,7 +644,9 @@ private fun SetCard(
                         modifier = Modifier.size(18.dp),
                     )
                 }
-                if (fixed) Box(Modifier.size(36.dp)) else if (onTimer != null || pairSecond) {
+                // A pair's or circuit's set on a bar keeps its plates (0.662.2);
+                // only removing is off there.
+                if (fixed && !strict) Box(Modifier.size(36.dp)) else if (onTimer != null || pairSecond) {
                     Box(
                         Modifier
                             .size(36.dp)

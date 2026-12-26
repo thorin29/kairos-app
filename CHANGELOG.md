@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.662.2
+
+- Barbell and EZ bar sets in a pair or circuit (Alternate sets, rounds) have the plates button, as they do on their own; it was a blank space. The calculator opens on the EZ bar for an EZ bar lift.
+
 ## 0.662.1
 
 - Ice time: a section's session count stays on one line ("7 sessions", never "7 sessio ns"); a long name wraps to a second line instead. The 0.644.1 fix had not reached the repository.
