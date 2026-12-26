@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.662.1
+
+- Ice time: a section's session count stays on one line ("7 sessions", never "7 sessio ns"); a long name wraps to a second line instead. The 0.644.1 fix had not reached the repository.
+
 ## 0.662.0
 
 - Game time goes back in time (server 0.904+): a person's view steps to last week and earlier with the arrows or a swipe on the chart, with the week's total, daily average, change from the week before, each day and the top games.

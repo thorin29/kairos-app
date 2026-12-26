@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.662.1 — Ice time header, again
+
+HockeyScreen.kt's 0.644.1 fix (the count `softWrap = false`, the name `weight(1f, fill = false)` and two lines) was in the working copy but never in the repository, so the count still broke a letter at a time. It goes out again here; a diff of the working copy against the repository found no other file missing.
+
 ## 0.662.0 — Game time history and sessions
 
 The week browser (GameWeek.kt) loads GET game-time/week itself, one week at a time, like the Extra lifts card, so the cached main payload is unchanged. Swipe is a horizontal drag on the chart (past 60 px), right for the week before, as on the Bible page. Times format with java.time in the phone's zone.

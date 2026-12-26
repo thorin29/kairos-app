@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -216,10 +217,15 @@ private fun SectionBlock(
                     modifier = Modifier.size(22.dp).rotate(if (s.open) 0f else -90f),
                 )
                 Spacer(Modifier.width(8.dp))
+                // 0.644.1: the count never breaks across lines; when the name,
+                // count and "Sign up" don't fit, the name wraps to a second line.
                 Text(
                     s.name,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(8.dp))
                 val n = s.rows.size
@@ -227,6 +233,8 @@ private fun SectionBlock(
                     if (n == 0) "none this week" else if (n == 1) "1 session" else "$n sessions",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
             if (arranging) {
