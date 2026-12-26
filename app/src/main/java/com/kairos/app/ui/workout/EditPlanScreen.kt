@@ -250,6 +250,8 @@ fun EditPlanScreen(
                     item(key = "parts") {
                         PlanPartsCard(refreshKey = refreshKey, onChanged = { vm.reload() }, openKey = splitsOpen, openStretchKey = stretchOpen)
                     }
+                    // Lift more's lists (server 0.903+).
+                    item(key = "extra-lifts") { ExtraLiftsCard() }
                     item(key = "rebuild") {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
                             androidx.compose.material3.TextButton(onClick = onRebuild) { Text("Rebuild with Build my plan") }

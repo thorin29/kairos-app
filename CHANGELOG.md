@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.661.0
+
+- Lift more (server 0.903+): once the day's lifting is done, a card offers three more lifts for that muscle group. Untick any you don't want and Add puts them on the day as "More chest"; Back, Arms and the others are a tap away, and Not today puts it away.
+- Your plan has Extra lifts: each muscle group's list for Lift more, edited in place, with Back to defaults.
+- The Arnold split and PHAT come from the server's program list, with nothing more needed here.
+
 ## 0.660.2
 
 - Game time: long game names wrap instead of squeezing the time.

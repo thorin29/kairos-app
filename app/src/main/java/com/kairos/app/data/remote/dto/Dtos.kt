@@ -592,6 +592,8 @@ data class WorkoutPlanDto(
     val picks: List<PickPlanDto> = emptyList(),
     /** USMC HITT entries that day (server 0.902+), each its own card. */
     val hitt: List<HittDayEntryDto> = emptyList(),
+    /** Lift more (server 0.903+): extra lifts once the day's lifting is done. */
+    val liftMore: LiftMoreDto? = null,
     /** The monthly benchmark: offered, or this month's due (server 0.617+). */
     val benchmark: BenchmarkDto? = null,
     /** Every conditioning result logged that day (server 0.619+). */

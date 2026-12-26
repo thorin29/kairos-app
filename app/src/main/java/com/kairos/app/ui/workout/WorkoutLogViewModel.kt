@@ -175,6 +175,8 @@ data class WorkoutLogUiState(
     val picks: List<com.kairos.app.data.remote.dto.PickPlanDto> = emptyList(),
     /** USMC HITT entries that day (server 0.902+). */
     val hitt: List<com.kairos.app.data.remote.dto.HittDayEntryDto> = emptyList(),
+    /** Lift more (server 0.903+): extra lifts once the day's lifting is done. */
+    val liftMore: com.kairos.app.data.remote.dto.LiftMoreDto? = null,
     /** The monthly benchmark card, if any. */
     val benchmark: com.kairos.app.data.remote.dto.BenchmarkDto? = null,
     /** Every conditioning result logged that day (server 0.619+). */
@@ -416,6 +418,7 @@ class WorkoutLogViewModel(
                 conditioning = plan.conditioning,
                 picks = plan.picks,
                 hitt = plan.hitt,
+                liftMore = plan.liftMore,
                 benchmark = plan.benchmark,
                 conditioningDone = plan.conditioningDone,
                 loggedOther = plan.loggedOther,
@@ -725,6 +728,26 @@ class WorkoutLogViewModel(
             runCatching { session.addDayExtra(date = d, kind = kind, ref = ref) }
                 .onFailure { e -> _ui.update { it.copy(actionError = (e as? ApiException)?.error?.message ?: "Couldn't add that.") } }
             load()
+        }
+    }
+
+    /** Lift more (server 0.903+): add the picked lifts to the day only. */
+    fun addLiftMore(group: String, ids: List<String>) {
+        val d = date ?: return
+        _ui.update { it.copy(liftMore = null) }
+        viewModelScope.launch {
+            runCatching { session.liftMore(date = d, group = group, ids = ids) }
+                .onFailure { e -> _ui.update { it.copy(actionError = (e as? ApiException)?.error?.message ?: "Couldn't add those.") } }
+            load()
+        }
+    }
+
+    /** Lift more's "Not today". */
+    fun dismissLiftMore() {
+        val d = date ?: return
+        _ui.update { it.copy(liftMore = null) }
+        viewModelScope.launch {
+            runCatching { session.liftMoreDismiss(date = d) }
         }
     }
 

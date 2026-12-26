@@ -421,6 +421,20 @@ interface ApiService {
     @POST("workouts/extras/remove")
     suspend fun removeDayExtra(@Body body: com.kairos.app.data.remote.dto.DayExtraIdRequest): Response<WorkoutAckDto>
 
+    /** Lift more (server 0.903+): add extra lifts to one day. */
+    @POST("workouts/lift-more")
+    suspend fun liftMore(@Body body: com.kairos.app.data.remote.dto.LiftMoreRequest): Response<WorkoutAckDto>
+
+    @POST("workouts/lift-more/dismiss")
+    suspend fun liftMoreDismiss(@Body body: com.kairos.app.data.remote.dto.LiftMoreDismissRequest): Response<WorkoutAckDto>
+
+    /** Your plan's Extra lifts (server 0.903+). */
+    @GET("workouts/extra-lifts")
+    suspend fun extraLifts(): Response<com.kairos.app.data.remote.dto.ExtraListsDto>
+
+    @POST("workouts/extra-lifts")
+    suspend fun saveExtraLifts(@Body body: com.kairos.app.data.remote.dto.SaveExtraListRequest): Response<WorkoutAckDto>
+
     @POST("workouts/core-workouts")
     suspend fun saveCoreWorkout(@Body body: com.kairos.app.data.remote.dto.SaveCoreWorkoutRequest): Response<com.kairos.app.data.remote.dto.SaveWarmupDto>
 

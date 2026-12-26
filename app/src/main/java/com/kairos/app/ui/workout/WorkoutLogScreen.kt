@@ -372,6 +372,14 @@ fun WorkoutLogScreen(
                     // another workout (v0.575: under Today's workouts, not at the
                     // bottom of the planned workout where it was hard to find).
                     val additional: @Composable () -> Unit = {
+                        // Lift more (server 0.903+): after the day's last lift.
+                        ui.liftMore?.let { lm ->
+                            LiftMoreCard(
+                                liftMore = lm,
+                                onAdd = { g, ids -> vm.addLiftMore(group = g, ids = ids) },
+                                onDismiss = { vm.dismissLiftMore() },
+                            )
+                        }
                         // What was logged outside the day's plans (an older plan, a
                         // one-off), so a past day shows what was done (v0.431).
                         if (ui.loggedOther.isNotEmpty()) {

@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.661.0 — Lift more
+
+The card and Your plan's Extra lifts read the server's (GET workouts `liftMore`, GET/POST workouts/extra-lifts). Added lifts come back as an ordinary day extra (`extra: true`), so they show, log and remove like the isometric extras with no new screen. Saving sends `reset` rather than a null list: the client's JSON leaves nulls out.
+
 ## 0.660.2 — Long game titles
 
 Game time's top-games rows give the title the row's width (weight 1, two lines, ellipsis) and keep the time on one line, as the web truncates. A long title had taken the row and wrapped the time a character a line.

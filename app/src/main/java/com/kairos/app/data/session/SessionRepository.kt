@@ -977,6 +977,24 @@ class SessionRepository(
     suspend fun removeDayExtra(id: String): WorkoutAckDto =
         runAuthed { requireService().removeDayExtra(com.kairos.app.data.remote.dto.DayExtraIdRequest(id = id)) }
 
+    /** Lift more (server 0.903+): the picked lifts on the day only. */
+    suspend fun liftMore(date: String, group: String, ids: List<String>): WorkoutAckDto =
+        runAuthed { requireService().liftMore(com.kairos.app.data.remote.dto.LiftMoreRequest(date = date, group = group, ids = ids)) }
+
+    suspend fun liftMoreDismiss(date: String): WorkoutAckDto =
+        runAuthed { requireService().liftMoreDismiss(com.kairos.app.data.remote.dto.LiftMoreDismissRequest(date = date)) }
+
+    suspend fun extraLifts(): com.kairos.app.data.remote.dto.ExtraListsDto =
+        runAuthed { requireService().extraLifts() }
+
+    /** ids null puts the group's defaults back. */
+    suspend fun saveExtraLifts(group: String, ids: List<String>?): WorkoutAckDto =
+        runAuthed {
+            requireService().saveExtraLifts(
+                com.kairos.app.data.remote.dto.SaveExtraListRequest(group = group, ids = ids ?: emptyList(), reset = ids == null),
+            )
+        }
+
     suspend fun saveWarmupRoutine(
         id: String?,
         name: String,
@@ -1734,6 +1752,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 784
+        const val CLIENT_BUILD = 785
     }
 }
