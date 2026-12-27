@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.662.4
+
+- The Chores tile turns green when you finish a chore on a day with none assigned to you, such as an up-for-grabs one (server 0.904.5+).
+
 ## 0.662.3
 
 - Game time (server 0.904.4+): an Ally session cut to its screen time shows when the game was open and the time counted ("open, 2h 53m counted"), pale and outlined on the day's bar, instead of made-up start and end times.

@@ -167,6 +167,8 @@ data class DashboardDto(
     val schedule: List<ScheduleItemDto> = emptyList(),
     val sportPrompts: List<SportPromptDto> = emptyList(),
     val choreBadges: List<ChoreBadgeDto> = emptyList(),
+    /** Chores finished that day, up-for-grabs included (server 0.904.5+). */
+    val choresDoneToday: Int = 0,
     // ---- Tasks tile (0.607, server 0.839), appended ----
     val upcomingTasks: List<UpcomingTileTaskDto> = emptyList(),
     val upcomingTaskCount: Int = 0,

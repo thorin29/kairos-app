@@ -275,6 +275,7 @@ private fun DashboardContent(
                 if (d.getAhead.isNotEmpty()) catOrder.add("CHORE")
                 if (d.alwaysOpen.isNotEmpty()) catOrder.add("CHORE")
                 if (d.upForGrabs.isNotEmpty()) catOrder.add("CHORE")
+                if (d.choresDoneToday > 0) catOrder.add("CHORE")
                 if (d.upcomingTasks.isNotEmpty()) catOrder.add("OTHER")
                 if (d.workoutPause != null) catOrder.add("EXERCISE")
 
@@ -300,6 +301,7 @@ private fun DashboardContent(
                                     getAheadCount = d.getAhead.size,
                                     upForGrabs = d.upForGrabs,
                                     badges = d.choreBadges,
+                                    doneToday = d.choresDoneToday,
                                     onOpen = onOpenChores,
                                     modifier = m,
                                 )
@@ -565,12 +567,16 @@ private fun WorkSummaryCard(
     badges: List<ChoreBadgeDto> = emptyList(),
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Chores finished today, up-for-grabs included (server 0.904.5+). */
+    doneToday: Int = 0,
 ) {
     val pendingOverdue = overdue.filter { it.status != "COMPLETE" }
     val pendingToday = today.filter { it.status != "COMPLETE" }
-    // Only personally-assigned work counts toward "Complete for today!" — an
-    // always-open or up-for-grabs chore doesn't earn or block it.
-    val hadWork = overdue.isNotEmpty() || today.isNotEmpty()
+    // Only personally-assigned work blocks "Complete for today!" — an
+    // always-open or up-for-grabs chore left undone doesn't.
+    // ...unless one was finished anyway (0.662.4): an up-for-grabs chore done
+    // on a day with nothing assigned turns it green too.
+    val hadWork = overdue.isNotEmpty() || today.isNotEmpty() || doneToday > 0
     val completeForToday = pendingOverdue.isEmpty() && pendingToday.isEmpty() && hadWork
     val summary = buildList {
         if (pendingOverdue.isNotEmpty()) add("${pendingOverdue.size} overdue")
