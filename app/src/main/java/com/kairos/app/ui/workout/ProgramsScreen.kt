@@ -884,7 +884,7 @@ private fun NumberField(value: String, label: String, onChange: (String) -> Unit
 /**
  * What's next at the end of a cycle (v0.542; the web's WhatsNext): each main
  * lift with the suggested raise or Same (tap to change), Continue (every
- * other day as it is) or New plan (starts over); a harder program to preview
+ * other day as it is) or Switch program (0.663.1); a harder program to preview
  * when the cycle felt easy.
  */
 @Composable
@@ -993,7 +993,7 @@ private fun WhatsNextDialog(
                     )
                 }
             }
-            ProgramPill(label = "New plan · starts over", modifier = Modifier.fillMaxWidth(), onClick = onNewPlan)
+            ProgramPill(label = "Switch program", modifier = Modifier.fillMaxWidth(), onClick = onNewPlan)
         }
     }
     if (preview && h != null) {

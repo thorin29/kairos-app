@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.663.1
+
+- What's next: "New plan · starts over" reads "Switch program". Switching after a finished cycle starts from the raised training maxes (web 0.905.1).
+
 ## 0.663.0
 
 - Program setup: an other day can hold several adds (Core + Isometric, Arms + Mobility). Each shows as a row with ×; + Add another, up to four. Needs web 0.905.0.
