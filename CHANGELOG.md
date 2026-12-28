@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.664.1
+
+- Tell me when, Save address, Recover this phone and Timer settings open as pages.
+- The day log on Summary opens as a page instead of sliding up.
+- Reward name and Swap today with match the other pop-ups.
+- Picking who and where in Notifications, Add a lift, and Saved workouts use the full-screen picker.
+
 ## 0.664.0
 
 - Add and Edit transaction, the Other day picker in program setup, Lifts for the next cycle, Not done lately, Done once and the endurance detail open as pages instead of pop-ups.

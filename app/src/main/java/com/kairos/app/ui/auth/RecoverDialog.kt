@@ -3,10 +3,12 @@ package com.kairos.app.ui.auth
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import com.kairos.app.data.remote.ApiException
 import com.kairos.app.ui.common.rememberContainer
 import kotlinx.coroutines.launch
-import com.kairos.app.ui.common.AnimatedDialog
 
 /**
  * "Recover this phone" — self-service re-enrollment when you're away from home.
@@ -37,12 +38,15 @@ fun RecoverDialog(onDismiss: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AnimatedDialog(
-        onDismissRequest = { if (!busy) onDismiss() },
+    // A page (0.664.1): two steps to fill in, like the other forms.
+    com.kairos.app.ui.common.FullPage(
+        onBack = { if (!busy) onDismiss() },
         title = if (codeSent) "Enter your code" else "Recover this phone",
-        confirmButton = {
+        card = true,
+        footer = {
             if (!codeSent) {
-                TextButton(
+                androidx.compose.material3.Button(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     enabled = !busy && identifier.isNotBlank() && password.isNotBlank(),
                     onClick = {
                         busy = true
@@ -60,7 +64,8 @@ fun RecoverDialog(onDismiss: () -> Unit) {
                     },
                 ) { Text("Send code") }
             } else {
-                TextButton(
+                androidx.compose.material3.Button(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     enabled = !busy && code.isNotBlank(),
                     onClick = {
                         busy = true
@@ -78,9 +83,6 @@ fun RecoverDialog(onDismiss: () -> Unit) {
                     },
                 ) { Text("Continue") }
             }
-        },
-        dismissButton = {
-            if (!busy) TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

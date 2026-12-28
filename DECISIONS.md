@@ -1,5 +1,9 @@
 # Decisions
 
+## Style audit against ARCHITECTURE's page rules (0.664.1)
+
+Checked every pop-up, sheet and select against "Pages, not sheets". Fixed: the Summary day log was the last `ModalBottomSheet` (now `FullPage`); three stock `AlertDialog`s (Notifications' add rule, Co-op reward name, Swap day) — add rule became a page, the other two `AnimatedDialog`; forms in pop-ups (Save address, `RecoverDialog`, Timer settings) became `FullPage(card = true)`; drop-down selects (Notifications' `ChoiceRow`, Lift more's Add a lift, Create workout's saved-workout combo) use `OptionPickerOverlay`. Left as pop-ups: two-field edits (Rename, New subject, Update progress) and breakdowns. Left as a drop-down: endurance "More ▾", kept on purpose (0.586.1-style menu over the page). The web hasn't been audited yet.
+
 ## Lists and forms on pages, not pop-ups (0.664.0)
 
 Six pop-ups had grown into lists or forms, against 0.492's rule that flows opened from a screen use `FullPage`: `AddMoneyDialog`, `EditMoneyDialog`, `OtherDayWindow`, `NextLiftsDialog`, Not done lately (WorkoutChart), and EnduranceCharts' detail and Done once. They're `FullPage(card = true)` now: the content on one white `PageCard`, the action as a full-width footer button, Back for cancel. `card` is new on `FullPage` for a page that's a single list or form. Pop-ups stay for short choices (Money's option lists), confirmations, ⓘ and What's next. 0.663.2 had widened them instead; that was the wrong fix for these.

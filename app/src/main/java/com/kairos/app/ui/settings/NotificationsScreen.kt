@@ -15,11 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -456,20 +453,20 @@ private fun <T> ChoiceRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-        Box {
-            TextButton(onClick = { open = true }) { Text(label(value)) }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                choices.forEach { c ->
-                    DropdownMenuItem(
-                        text = { Text(label(c)) },
-                        onClick = {
-                            open = false
-                            onPick(c)
-                        },
-                    )
-                }
-            }
-        }
+        TextButton(onClick = { open = true }) { Text(label(value)) }
+    }
+    // The app's option picker (0.664.1), not a drop-down menu.
+    if (open) {
+        com.kairos.app.ui.common.OptionPickerOverlay(
+            title = title,
+            options = choices.mapIndexed { i, c -> i.toString() to label(c) },
+            selectedKey = choices.indexOf(value).takeIf { it >= 0 }?.toString(),
+            onPick = { k ->
+                open = false
+                k.toIntOrNull()?.let { i -> choices.getOrNull(i)?.let(onPick) }
+            },
+            onClose = { open = false },
+        )
     }
 }
 
@@ -480,10 +477,30 @@ private fun AddRuleDialog(options: NotifyOptionsDto, onAdd: (PlaceRuleDto) -> Un
     var arrive by remember { mutableStateOf(true) }
     var leave by remember { mutableStateOf(false) }
     val people: List<String?> = listOf<String?>(null) + options.people.map { it.id }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Tell me when") },
-        text = {
+    // A page (0.664.1): a form, like the other add pages.
+    com.kairos.app.ui.common.FullPage(
+        title = "Tell me when",
+        onBack = onDismiss,
+        card = true,
+        footer = {
+            androidx.compose.material3.Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                enabled = place != null && (arrive || leave),
+                onClick = {
+                    val key = place ?: return@Button
+                    onAdd(
+                        PlaceRuleDto(
+                            id = "r" + System.currentTimeMillis().toString(36),
+                            about = about,
+                            place = key,
+                            arrive = arrive,
+                            leave = leave,
+                        ),
+                    )
+                },
+            ) { Text("Add") }
+        },
+    ) {
             Column {
                 ChoiceRow(
                     title = "Who",
@@ -506,24 +523,5 @@ private fun AddRuleDialog(options: NotifyOptionsDto, onAdd: (PlaceRuleDto) -> Un
                     Text("Leaves")
                 }
             }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = place != null && (arrive || leave),
-                onClick = {
-                    val key = place ?: return@TextButton
-                    onAdd(
-                        PlaceRuleDto(
-                            id = "r" + System.currentTimeMillis().toString(36),
-                            about = about,
-                            place = key,
-                            arrive = arrive,
-                            leave = leave,
-                        ),
-                    )
-                },
-            ) { Text("Add") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    }
 }

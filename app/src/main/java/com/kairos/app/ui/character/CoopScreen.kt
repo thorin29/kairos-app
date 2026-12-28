@@ -249,17 +249,10 @@ private fun RewardTitle(title: String, canEdit: Boolean, busy: Boolean, onRename
     }
     if (editing) {
         var draft by remember(title) { mutableStateOf(title) }
-        androidx.compose.material3.AlertDialog(
+        // The app's own pop-up (0.664.1), not Material's stock one.
+        com.kairos.app.ui.common.AnimatedDialog(
             onDismissRequest = { editing = false },
-            title = { Text("Reward name") },
-            text = {
-                androidx.compose.material3.OutlinedTextField(
-                    value = draft,
-                    onValueChange = { draft = it.take(80) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
+            title = "Reward name",
             confirmButton = {
                 androidx.compose.material3.TextButton(
                     onClick = {
@@ -270,7 +263,14 @@ private fun RewardTitle(title: String, canEdit: Boolean, busy: Boolean, onRename
                 ) { Text("Save") }
             },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { editing = false }) { Text("Cancel") } },
-        )
+        ) {
+            androidx.compose.material3.OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it.take(80) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

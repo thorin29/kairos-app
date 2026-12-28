@@ -231,26 +231,23 @@ fun AddressSearchScreen(
     }
 
     if (showSave) {
-        AnimatedDialog(
-            onDismissRequest = { if (!submitting) showSave = false },
+        // A page (0.664.1): a form, like the other add pages.
+        com.kairos.app.ui.common.FullPage(
             title = "Save address",
-            confirmButton = {
+            onBack = { if (!submitting) showSave = false },
+            card = true,
+            footer = {
+                val wide = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
                 if (dup != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextButton(onClick = { onPick(dup!!.address) }) { Text("Use that") }
-                        TextButton(enabled = !submitting, onClick = { submit(true) }) {
-                            Text("Save anyway")
-                        }
-                    }
+                    androidx.compose.material3.OutlinedButton(modifier = wide, onClick = { onPick(dup!!.address) }) { Text("Use that") }
+                    androidx.compose.material3.Button(modifier = wide, enabled = !submitting, onClick = { submit(true) }) { Text("Save anyway") }
                 } else {
-                    TextButton(
+                    androidx.compose.material3.Button(
+                        modifier = wide,
                         enabled = !submitting && saveName.isNotBlank() && saveAddress.isNotBlank(),
                         onClick = { submit(false) },
                     ) { Text("Save") }
                 }
-            },
-            dismissButton = {
-                TextButton(enabled = !submitting, onClick = { showSave = false }) { Text("Cancel") }
             },
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

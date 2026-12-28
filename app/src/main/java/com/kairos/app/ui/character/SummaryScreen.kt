@@ -26,7 +26,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -253,7 +252,8 @@ fun SummaryScreen(onOpenDrawer: () -> Unit, onOpenCoop: () -> Unit) {
     val row = ui.dayFor
     val day = ui.day
     if (row != null && day != null) {
-        ModalBottomSheet(onDismissRequest = { vm.closeDay() }) {
+        // A page, not a pull-up sheet (0.664.1): the app has no sheets.
+        com.kairos.app.ui.common.FullPage(title = row.name, onBack = { vm.closeDay() }, card = true) {
             DayLogSheet(name = row.name, day = day, today = ui.data?.today ?: day, log = ui.log, onStep = { vm.stepDay(it) })
         }
     }
@@ -453,8 +453,8 @@ private fun Legend() {
 
 @Composable
 private fun DayLogSheet(name: String, day: String, today: String, log: DayLogDto?, onStep: (Int) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    // On a page now (0.664.1): the name is the page title.
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             NavDot(label = "‹", enabled = true) { onStep(-1) }
             val title = when (day) {

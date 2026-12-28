@@ -97,7 +97,10 @@ pull-up sheets**: nothing uses `ModalBottomSheet`. Some file names still say
 "Sheet" (`AddWorkoutSheet.kt`, `PlanFileSheets.kt`), but they open pages. The
 web follows the same rule: `Modal` in `exercise/plan-file-panel.tsx` is a full
 page and `Modal small` a centred pop-up. Selects use `RollPicker` or
-`OptionPickerOverlay`.
+`OptionPickerOverlay`; the one drop-down left is the endurance "More ▾"
+activity menu, kept on purpose so it sits over the page. A form or settings
+list goes on `FullPage(card = true)` with its action as a full-width footer
+button and Back to cancel (0.664).
 
 ## Settings (`ui/settings/SettingsScreen.kt`)
 

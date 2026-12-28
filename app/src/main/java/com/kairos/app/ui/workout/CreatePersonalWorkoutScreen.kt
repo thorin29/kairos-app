@@ -397,7 +397,6 @@ private fun NameCombo(
     val focusManager = LocalFocusManager.current
     var widthPx by remember { mutableStateOf(0) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    // Saved workouts open as a menu over the form (0.586.1), not pushing it down.
     Box {
         OutlinedTextField(
             value = name,
@@ -414,32 +413,24 @@ private fun NameCombo(
             },
             modifier = Modifier.fillMaxWidth().onSizeChanged { widthPx = it.width },
         )
-        androidx.compose.material3.DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = if (widthPx > 0) Modifier.width(with(density) { widthPx.toDp() }) else Modifier,
-        ) {
-            androidx.compose.material3.DropdownMenuItem(
-                text = { Text("\uFF0B New workout", fontWeight = FontWeight.SemiBold) },
-                onClick = { focusManager.clearFocus(); onNew(); expanded = false },
-            )
-            existing.forEach { (id, label) ->
-                androidx.compose.material3.DropdownMenuItem(
-                    text = { Text(label) },
-                    onClick = { focusManager.clearFocus(); onPickExisting(id); expanded = false },
-                )
-            }
-            if (existing.isEmpty()) {
-                Text(
-                    "No saved workouts yet",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-        }
+    }
+    // Saved workouts in the app's option picker (0.664.1), not a drop-down menu.
+    if (expanded) {
+        com.kairos.app.ui.common.OptionPickerOverlay(
+            title = "Saved workouts",
+            options = listOf(NEW_WORKOUT_KEY to "\uFF0B New workout") + existing,
+            selectedKey = null,
+            onPick = { id ->
+                focusManager.clearFocus()
+                if (id == NEW_WORKOUT_KEY) onNew() else onPickExisting(id)
+                expanded = false
+            },
+            onClose = { expanded = false },
+        )
     }
 }
+
+private const val NEW_WORKOUT_KEY = "__new"
 
 @Composable
 private fun ManageExercisesDialog(

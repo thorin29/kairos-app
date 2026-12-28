@@ -2584,10 +2584,12 @@ private fun SwapDayDialog(
     onPick: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    androidx.compose.material3.AlertDialog(
+    // The app's own pop-up (0.664.1), not Material's stock one.
+    com.kairos.app.ui.common.AnimatedDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Swap today with") },
-        text = {
+        title = "Swap today with",
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
             Column {
                 Text(
                     "This week only. Next week goes back to your plan.",
@@ -2632,9 +2634,7 @@ private fun SwapDayDialog(
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    }
 }
 
 

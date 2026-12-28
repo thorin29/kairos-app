@@ -418,12 +418,9 @@ internal fun TimerSettingsSheet(settings: TimerSettings, onDismiss: () -> Unit) 
     val color by store.timerColor.collectAsState(initial = "PLAIN")
     val theme by store.timerTheme.collectAsState(initial = "DARK")
     val primary = MaterialTheme.colorScheme.primary
-    AnimatedDialog(
-        onDismissRequest = onDismiss,
-        title = "Timer settings",
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
-    ) {
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // A page (0.664.1): a list of settings, each saved as it changes.
+    com.kairos.app.ui.common.FullPage(title = "Timer settings", onBack = onDismiss, card = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             TkLabel("Look for my workouts")
             TkSegment(listOf("RING" to "Ring", "COLOR" to "Full color"), settings.look) { settings.saveLook(it) }
             TkLabel("Look for Family WOD")

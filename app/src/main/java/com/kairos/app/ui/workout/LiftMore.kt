@@ -183,13 +183,18 @@ internal fun ExtraLiftsCard() {
                             Icon(KairosIcons.Plus, contentDescription = null, modifier = Modifier.size(16.dp))
                             Text("Add a lift", modifier = Modifier.padding(start = 6.dp))
                         }
-                        DropdownMenu(expanded = picking, onDismissRequest = { picking = false }) {
-                            choices.forEach { c ->
-                                DropdownMenuItem(text = { Text(c.name) }, onClick = {
-                                    draft.add(c)
+                        // The app's option picker (0.664.1), not a drop-down menu.
+                        if (picking) {
+                            com.kairos.app.ui.common.OptionPickerOverlay(
+                                title = "Add a lift",
+                                options = choices.map { it.id to it.name },
+                                selectedKey = null,
+                                onPick = { id ->
+                                    choices.firstOrNull { it.id == id }?.let { draft.add(it) }
                                     picking = false
-                                })
-                            }
+                                },
+                                onClose = { picking = false },
+                            )
                         }
                     }
                 }
