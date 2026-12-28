@@ -1393,7 +1393,7 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
         dismissButton = { TextButton(onClick = onDismiss) { Text("Back") } },
         content = {
             Column(
-                Modifier.heightIn(max = 420.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (end) {
@@ -2117,7 +2117,7 @@ private fun NextLiftsDialog(
         },
     ) {
         Column(
-            Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+            Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -913,7 +912,7 @@ private fun AddMoneyDialog(
         },
     ) {
         Column(
-            Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+            Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (roster.size > 1) {
@@ -1007,7 +1006,7 @@ private fun EditMoneyDialog(
         },
     ) {
         Column(
-            Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
+            Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DateRow(dateIso) { showDate = true }
@@ -1152,7 +1151,7 @@ private fun OptionsDialog(
         title = title,
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     ) {
-        Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
             options.forEach { (key, label) ->
                 Row(
                     Modifier

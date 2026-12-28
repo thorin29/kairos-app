@@ -1814,7 +1814,7 @@ private fun CoreOverviewDialog(
             title = "Not done lately",
             confirmButton = { androidx.compose.material3.TextButton(onClick = { idleOpen = false }) { Text("Close") } },
         ) {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 summary.idle.forEachIndexed { i, id ->
                     val m = byId[id] ?: return@forEachIndexed
                     if (i > 0) androidx.compose.material3.HorizontalDivider()

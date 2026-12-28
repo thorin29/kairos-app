@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.663.2
+
+- Pop-ups are nearly full width and as tall as the screen allows, so they only scroll when the content is longer than the screen. The fixed height caps in the money, program setup, next-cycle lifts and workout chart pop-ups are gone.
+
 ## 0.663.1
 
 - What's next: "New plan · starts over" reads "Switch program". Switching after a finished cycle starts from the raised training maxes (web 0.905.1).

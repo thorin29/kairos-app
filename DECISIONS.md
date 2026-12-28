@@ -1,5 +1,9 @@
 # Decisions
 
+## Pop-ups size to the screen (0.663.2)
+
+`AnimatedDialog` drops the platform's default width (92% of the screen instead) and its content is bounded by the screen, not a fixed dp cap; a dialog's own scroll column scrolls only past that. Fixed `heightIn(max = …)` caps on dialog content made a tall phone scroll anyway, so they're gone. A cap inside a dialog is a bug; let the dialog bound it.
+
 ## Several adds a day (0.663.0)
 
 The setup sends a day's adds as one `;`-joined value, the same as the web; the window for an add edits that item in place. Mobility uses the numbered picker the rotating kinds use, so order is visible. The server does the rotating.

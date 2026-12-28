@@ -684,7 +684,7 @@ internal fun ConditioningPageDialog(data: ConditioningChartsDto, onDismiss: () -
             title = r.name,
             confirmButton = { TextButton(onClick = { open = null }) { Text("Close") } },
         ) {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text((if (r.kind.isNotBlank()) r.kind + " · " else "") + if (r.timed) "faster is better" else "more is better", color = muted)
                 Dots(r = r, modifier = Modifier.fillMaxWidth().height(90.dp))
                 r.results.reversed().forEach { x ->
@@ -703,7 +703,7 @@ internal fun ConditioningPageDialog(data: ConditioningChartsDto, onDismiss: () -
             title = "Done once",
             confirmButton = { TextButton(onClick = { onceOpen = false }) { Text("Close") } },
         ) {
-            Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 data.once.forEachIndexed { i, x ->
                     if (i > 0) HorizontalDivider()
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 
 /**
  * A centered pop-up that eases in with a soft fade + gentle scale from the middle
@@ -40,7 +41,10 @@ fun AnimatedDialog(
     dismissButton: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismissRequest) {
+    // Nearly full width, and as tall as the screen allows (0.663.2): the
+    // platform's narrow default made content wrap and scroll when the screen
+    // had room for all of it.
+    Dialog(onDismissRequest = onDismissRequest, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         var shown by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { shown = true }
         val progress by animateFloatAsState(
@@ -54,6 +58,8 @@ fun AnimatedDialog(
             shadowElevation = 6.dp,
             color = MaterialTheme.colorScheme.surface,
             modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .padding(vertical = 24.dp)
                 .alpha(progress)
                 .graphicsLayer {
                     val s = 0.95f + 0.05f * progress
