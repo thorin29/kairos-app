@@ -1,5 +1,9 @@
 # Decisions
 
+## Match the day covers other days with work (0.667.2)
+
+`warmDays` in program setup lists the program's days plus other days holding core, arms, holds, strength or as it is, the server's `warmOther` rule, so those days can be set to match too.
+
 ## 0.667.1: missing import
 
 0.667.0's `ExtraLiftsPage` took an `ExtraListDto` without importing it, so the release build failed to compile. A new composable that takes a DTO type the file didn't use before needs its import checked.

@@ -1789,6 +1789,17 @@ private fun ProgramSetup(
             )
         }
     }
+    // The days that get a warm-up (0.667.2), as the server does: the
+    // program's days, and other days with work (core, arms, holds, strength,
+    // as it is). The warm-up step's "Match the day instead" lists them all.
+    val warmDays = (
+        days.withIndex()
+            .filter { it.index !in skip }
+            .map { (i, d) -> d to "${SETUP_DAY[d]} \u00b7 ${program.days.getOrNull(i)?.name.orEmpty()}" } +
+            other.filterKeys { it !in days }
+                .filter { (_, v) -> otherItems(v).any { x -> splitOther(x).kind.let { k -> k in listOf("core", "arms", "iso", "custom") || k.startsWith("strength:") } } }
+                .map { (d, v) -> d to "${SETUP_DAY[d]} \u00b7 ${otherWords(v)}" }
+        ).distinctBy { it.first }.sortedBy { (it.first + 6) % 7 }
 
     val allOptions = remember(program.key) {
         program.days.flatMap { d -> d.roles.flatMap { it.options } }.distinctBy { it.id }.sortedBy { it.name.lowercase() }
@@ -1979,10 +1990,7 @@ private fun ProgramSetup(
                     warmups = warmups,
                     warmup = warmup,
                     onWarmup = { warmup = it },
-                    days = days.withIndex()
-                        .filter { it.index !in skip }
-                        .map { (i, d) -> d to "${SETUP_DAY[d]} \u00b7 ${program.days.getOrNull(i)?.name.orEmpty()}" }
-                        .sortedBy { (it.first + 6) % 7 },
+                    days = warmDays,
                     matchDays = matchDays,
                     onMatchDays = { matchDays = it },
                 )
@@ -2100,7 +2108,7 @@ private fun ProgramSetup(
                                 },
                                 warmup = warmup != "none",
                                 warmupRoutine = warmup.takeIf { it != "none" },
-                                warmupMatchDays = if (warmup != "none" && warmup != "match") matchDays.filter { it in liveDays } else null,
+                                warmupMatchDays = if (warmup != "none" && warmup != "match") matchDays.filter { d -> warmDays.any { it.first == d } } else null,
                                 cardioDays = payload.cardioDays,
                                 conditioningDays = payload.conditioningDays,
                                 other = payload.other,

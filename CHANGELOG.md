@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.667.2
+
+- Program setup's warm-up lists your other days with work too, so they can match the day.
+
 ## 0.667.1
 
 - Fixes the 0.667.0 build.
