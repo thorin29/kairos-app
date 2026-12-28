@@ -34,7 +34,9 @@ import com.kairos.app.ui.nav.KairosIcons
  * small centred pop-ups are only for short choices, confirmations and ⓘ.
  *
  * [scroll] wraps [content] in a padded scrolling column; pass false when the
- * content scrolls itself. [footer] stays pinned under it.
+ * content scrolls itself. [footer] stays pinned under it. [card] puts the
+ * content on one white [PageCard] (0.663.2), for a page that's a single list
+ * or form.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +46,7 @@ fun FullPage(
     actions: @Composable RowScope.() -> Unit = {},
     scroll: Boolean = true,
     footer: (@Composable () -> Unit)? = null,
+    card: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -71,7 +74,7 @@ fun FullPage(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    content()
+                    if (card) PageCard { content() } else content()
                     Spacer(Modifier.height(24.dp))
                 }
             } else {

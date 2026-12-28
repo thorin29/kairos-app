@@ -880,12 +880,14 @@ private fun AddMoneyDialog(
     var openSelector by remember { mutableStateOf<String?>(null) }
     var showDate by remember { mutableStateOf(false) }
 
-    AnimatedDialog(
-        onDismissRequest = onDismiss,
+    // Its own page (0.663.2), like Add cardio: a form, not a short choice.
+    com.kairos.app.ui.common.FullPage(
+        card = true,
+        onBack = onDismiss,
         title = "Add transaction",
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        confirmButton = {
-            TextButton(
+        footer = {
+            androidx.compose.material3.Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 enabled = !adding,
                 onClick = {
                     val cents = parseAmountToCents(amount)
@@ -912,7 +914,6 @@ private fun AddMoneyDialog(
         },
     ) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (roster.size > 1) {
@@ -975,12 +976,14 @@ private fun EditMoneyDialog(
     var openSelector by remember { mutableStateOf<String?>(null) }
     var showDate by remember { mutableStateOf(false) }
 
-    AnimatedDialog(
-        onDismissRequest = onDismiss,
+    // Its own page (0.663.2), like Add transaction.
+    com.kairos.app.ui.common.FullPage(
+        card = true,
+        onBack = onDismiss,
         title = if (target.who.isBlank()) "Edit transaction" else "Edit \u2014 ${target.who}",
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        confirmButton = {
-            TextButton(
+        footer = {
+            androidx.compose.material3.Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 enabled = !saving,
                 onClick = {
                     val cents = parseAmountToCents(amount)
@@ -1006,7 +1009,6 @@ private fun EditMoneyDialog(
         },
     ) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DateRow(dateIso) { showDate = true }

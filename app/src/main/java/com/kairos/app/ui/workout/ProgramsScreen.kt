@@ -1369,11 +1369,15 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
     }
     val strength = kind.startsWith("strength:")
     val list = if (strength) pool?.filter { it.category == "WEIGHTS" && it.muscleGroup == group }?.map { it.id to it.name } else items
-    AnimatedDialog(
-        onDismissRequest = onDismiss,
+    // Its own page (0.663.2): a list to pick from, like the other pickers.
+    com.kairos.app.ui.common.FullPage(
+        card = true,
+        onBack = onDismiss,
         title = title ?: "${SETUP_DAY[day]} \u00b7 ${otherWords(kind)}",
-        confirmButton = {
-            TextButton(onClick = {
+        footer = {
+            androidx.compose.material3.Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                onClick = {
                 onDone(
                     when {
                         end && mode == "circuit" -> if (ids.isEmpty()) "endurance" else joinOther("endurance", ids)
@@ -1390,10 +1394,8 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
                 )
             }) { Text("Done") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Back") } },
         content = {
             Column(
-                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 if (end) {
@@ -2103,12 +2105,20 @@ private fun NextLiftsDialog(
     val schemes = remember { mutableStateMapOf<String, String>().apply { putAll(had?.schemes ?: emptyMap()) } }
     fun isChanged(k: String) = (picks[k] != null && picks[k] != setup.picks[k]) || schemes[k] != null
     val starts = info.endsOn?.let { planDayDate(planDayAfter(it)) } ?: ""
-    AnimatedDialog(
-        onDismissRequest = onClose,
+    // Its own page (0.663.2): a lift per row to change.
+    com.kairos.app.ui.common.FullPage(
+        card = true,
+        onBack = onClose,
         title = "Lifts for cycle ${info.cycle + 1}",
-        dismissButton = { TextButton(enabled = !busy, onClick = { onSave(null) }) { Text("Keep as is") } },
-        confirmButton = {
-            TextButton(enabled = !busy, onClick = {
+        footer = {
+            androidx.compose.material3.OutlinedButton(
+                enabled = !busy,
+                onClick = { onSave(null) },
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            ) { Text("Keep as is") }
+            androidx.compose.material3.Button(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                enabled = !busy, onClick = {
                 val keys = (picks.keys + schemes.keys).filter { isChanged(it) }.toSet()
                 val p = keys.associateWith { k -> picks[k] ?: setup.picks[k].orEmpty() }.filterValues { it.isNotBlank() }
                 val sc = schemes.filterKeys { it in p.keys }
@@ -2117,7 +2127,6 @@ private fun NextLiftsDialog(
         },
     ) {
         Column(
-            Modifier.verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(

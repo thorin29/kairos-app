@@ -1,5 +1,9 @@
 # Decisions
 
+## Lists and forms on pages, not pop-ups (0.664.0)
+
+Six pop-ups had grown into lists or forms, against 0.492's rule that flows opened from a screen use `FullPage`: `AddMoneyDialog`, `EditMoneyDialog`, `OtherDayWindow`, `NextLiftsDialog`, Not done lately (WorkoutChart), and EnduranceCharts' detail and Done once. They're `FullPage(card = true)` now: the content on one white `PageCard`, the action as a full-width footer button, Back for cancel. `card` is new on `FullPage` for a page that's a single list or form. Pop-ups stay for short choices (Money's option lists), confirmations, ⓘ and What's next. 0.663.2 had widened them instead; that was the wrong fix for these.
+
 ## Pop-ups size to the screen (0.663.2)
 
 `AnimatedDialog` drops the platform's default width (92% of the screen instead) and its content is bounded by the screen, not a fixed dp cap; a dialog's own scroll column scrolls only past that. Fixed `heightIn(max = …)` caps on dialog content made a tall phone scroll anyway, so they're gone. A cap inside a dialog is a bug; let the dialog bound it.

@@ -1809,12 +1809,13 @@ private fun CoreOverviewDialog(
         }
     }
     if (idleOpen) {
-        AnimatedDialog(
-            onDismissRequest = { idleOpen = false },
+        // Its own page (0.663.2): a list.
+        com.kairos.app.ui.common.FullPage(
+            card = true,
+            onBack = { idleOpen = false },
             title = "Not done lately",
-            confirmButton = { androidx.compose.material3.TextButton(onClick = { idleOpen = false }) { Text("Close") } },
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
+            Column {
                 summary.idle.forEachIndexed { i, id ->
                     val m = byId[id] ?: return@forEachIndexed
                     if (i > 0) androidx.compose.material3.HorizontalDivider()

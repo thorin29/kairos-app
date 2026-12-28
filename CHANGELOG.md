@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.664.0
+
+- Add and Edit transaction, the Other day picker in program setup, Lifts for the next cycle, Not done lately, Done once and the endurance detail open as pages instead of pop-ups.
+
 ## 0.663.2
 
 - Pop-ups are nearly full width and as tall as the screen allows, so they only scroll when the content is longer than the screen. The fixed height caps in the money, program setup, next-cycle lifts and workout chart pop-ups are gone.
