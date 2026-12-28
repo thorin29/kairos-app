@@ -1,5 +1,9 @@
 # Decisions
 
+## Ends on shows the cycle end, doesn't set it (0.671.0)
+
+The plan's end date stops its prompts after that day. A program runs on past its cycle (continue, raises, or the next program), so the cycle end is shown under Ends on, not written into it.
+
 ## The 7th week's end, not the 3-week cycle's (0.670.0)
 
 5/3/1 runs two cycles and then the 7th week; the card shows when that ends. The server works it out and counts the label across the 7 weeks, so the app only shows it.

@@ -220,6 +220,17 @@ fun EditPlanScreen(
                                 ) {
                                     Text(if (ui.weeklyEnd.isNotEmpty()) ui.weeklyEnd else "No end")
                                 }
+                                // With no end date, where the program's cycle ends (0.671.0):
+                                // the plan carries on after it, so it's shown, not set.
+                                val a = programs?.active
+                                val on = a?.spanEndsOn ?: a?.endsOn
+                                if (ui.weeklyEnd.isEmpty() && a != null && on != null) {
+                                    Text(
+                                        "${a.name} ${if (a.spanEndsOn != null) "7th week" else "cycle"} ends ${com.kairos.app.ui.common.dueDateShort(on)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                                 if (ui.weeklyEnd.isNotEmpty()) {
                                     TextButton(onClick = { vm.setEndDate("") }, enabled = !ui.busy) {
                                         Text("Clear")

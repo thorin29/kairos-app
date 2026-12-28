@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.671.0
+
+- Edit plan: with no end date, Ends on shows where the program's cycle ends ("Boring But Big 7th week ends Feb 8"), from `spanEndsOn`/`endsOn`. Shown, not set: the plan carries on after it.
+
 ## 0.670.0
 
 - 5/3/1 programs say when their 7th week ends ("Week 5 of 7 · 7th week ends Feb 8") on Programs and Edit plan, from the server's `spanEndsOn` (0.912+). `ProgramInfoDto.spanEndsOn`.
