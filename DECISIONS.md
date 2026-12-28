@@ -1,5 +1,9 @@
 # Decisions
 
+## A new program starts clean; cycle end shown (0.669.0)
+
+Setup for a new program starts cardio and conditioning days from `ProgramChoiceDto.cardioDays` / `conditioningDays` (now read), not `CurrentExtrasDto`; the server makes fresh rows for a new program (web 0.911.0). The program cards show "· cycle ends Jan 17" from `endsOn`. Build my plan's Change opens `OptionPickerOverlay` instead of chips opening inside the page, with the web's "Name · N days" labels.
+
 ## 0.668.1: one WEEK_ORDER
 
 Renaming `MONDAY_FIRST` to `WEEK_ORDER` in ProgramsScreen clashed with BlockBuilder's private `WEEK_ORDER` in the same package. BlockBuilder now uses the shared one. Before naming a top-level value, grep the package for it.

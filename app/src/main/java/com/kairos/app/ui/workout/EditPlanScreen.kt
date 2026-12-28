@@ -656,7 +656,12 @@ private fun ProgramSection(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(info.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Text(info.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // When this cycle ends (0.669.0); the program carries on after it.
+                Text(
+                    info.endsOn?.let { "${info.label} \u00b7 cycle ends ${com.kairos.app.ui.common.dueDateShort(it)}" } ?: info.label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             info.maxes.forEach { m ->
                 Row(verticalAlignment = Alignment.CenterVertically) {

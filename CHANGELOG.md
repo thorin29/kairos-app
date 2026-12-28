@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.669.0
+
+- A new program's setup starts its cardio and conditioning days from the program, not your old plan.
+- Your plan and Programs show when the cycle ends.
+- Build my plan: Change opens the program list, labelled like the web ("· 4 days").
+
 ## 0.668.1
 
 - Fixes the 0.668.0 build.

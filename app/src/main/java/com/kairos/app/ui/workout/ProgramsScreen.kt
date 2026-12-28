@@ -813,7 +813,11 @@ private fun ActiveProgramCard(
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(info.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(info.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    info.endsOn?.let { "${info.label} \u00b7 cycle ends ${com.kairos.app.ui.common.dueDateShort(it)}" } ?: info.label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             val next = info.next
             if (info.blockDone && next != null && next.kind == "switch") {
@@ -1740,7 +1744,10 @@ private fun ProgramSetup(
     // Days whose warm-up matches the day instead (0.667.0).
     var matchDays by remember(program.key) { mutableStateOf(current.warmupMatchDays) }
     var cardio by remember(program.key) { mutableStateOf<List<Int>?>(null) }
-    var conditioning by remember(program.key) { mutableStateOf(current.conditioningDays) }
+    // A new program starts from its own suggestion (0.669.0), not the old plan's.
+    var conditioning by remember(program.key) {
+        mutableStateOf(if (!newStart) current.conditioningDays else program.conditioningDays)
+    }
     var other by remember(program.key) {
         mutableStateOf(
             when {
@@ -1806,7 +1813,7 @@ private fun ProgramSetup(
     }
     val bestOf = remember(program.key) { allOptions.mapNotNull { o -> o.best?.let { o.id to it } }.toMap() }
     val rowDays = program.days.mapIndexedNotNull { i, d -> if (d.row) days.getOrNull(i) else null }
-    val cardioDays = cardio ?: (current.cardioDays + rowDays).distinct().sorted()
+    val cardioDays = cardio ?: ((if (!newStart) current.cardioDays else program.cardioDays) + rowDays).distinct().sorted()
     val payload = otherPayload(liveDays, other, cardioDays, conditioning)
     // The week before Start (v0.542).
     val review = WEEK_ORDER.associateWith { d ->

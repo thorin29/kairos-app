@@ -1484,6 +1484,10 @@ data class ProgramChoiceDto(
     val days: List<ProgramDayDto> = emptyList(),
     /** The muscle groups it trains, for setup's Lift more step (server 0.909+). */
     val liftGroups: List<String> = emptyList(),
+    /** Easy-cardio and conditioning weekdays it suggests (server 0.899+): a
+     *  new program's setup starts from these, not the old plan's (0.669.0). */
+    val cardioDays: List<Int> = emptyList(),
+    val conditioningDays: List<Int> = emptyList(),
     /** Set up with the block builder, Odd squad (server 0.732+). */
     val builder: Boolean = false,
     /** The Max test week (server 0.869+): a test can be skipped for the week. */

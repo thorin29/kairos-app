@@ -245,21 +245,21 @@ internal fun BuildPlanContent(
                             name = p.program?.name ?: "No lifting program",
                             sub = p.program?.why ?: "Strength work twice a week is the minimum for everyone",
                         ) {
-                            TextButton(onClick = { choosing = !choosing }) { Text("Change") }
+                            TextButton(onClick = { choosing = true }) { Text("Change") }
                         }
+                        // The full-screen picker (0.669.0), as everywhere else, with the
+                        // web's labels: "Boring But Big · 4 days".
                         if (choosing) {
-                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                p.programChoices.forEach { c ->
-                                    BuildChip(label = "${c.name} · ${c.days}", on = p.program?.key == c.key, onClick = {
-                                        program = c.key
-                                        choosing = false
-                                    })
-                                }
-                                BuildChip(label = "No program", on = p.program == null, onClick = {
-                                    program = "none"
+                            com.kairos.app.ui.common.OptionPickerOverlay(
+                                title = "Program",
+                                options = p.programChoices.map { c -> c.key to "${c.name} \u00b7 ${c.days} days" } + ("none" to "No program"),
+                                selectedKey = p.program?.key ?: "none",
+                                onPick = { k ->
+                                    program = k
                                     choosing = false
-                                })
-                            }
+                                },
+                                onClose = { choosing = false },
+                            )
                         }
                         p.parts.forEach { part ->
                             BuildRow(color = itemColor(kind = part.kind), name = part.label, sub = part.why) {
