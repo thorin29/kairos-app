@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.668.0
+
+- The week starts on Sunday in Workouts too: program setup, the week review, Build my plan and the lift charts' light weeks.
+
 ## 0.667.2
 
 - Program setup's warm-up lists your other days with work too, so they can match the day.

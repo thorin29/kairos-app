@@ -52,8 +52,8 @@ import com.kairos.app.ui.common.RollPicker
 private val BUILDER_STEPS = listOf("Days", "Other days", "Blocks", "Movements", "Warm-up", "Cardio", "Finishers", "Review")
 private val DAY_NAMES = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
-/** Monday first. */
-private val WEEK_ORDER = listOf(1, 2, 3, 4, 5, 6, 0)
+/** Sunday first (0.668.0). */
+private val WEEK_ORDER = listOf(0, 1, 2, 3, 4, 5, 6)
 /** A weekday not used by the program (v0.542: open; Other days decides). */
 private const val REST = -1
 

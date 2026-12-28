@@ -1,5 +1,9 @@
 # Decisions
 
+## The week starts on Sunday (0.668.0)
+
+`WEEK_ORDER` (was `MONDAY_FIRST`) is Sunday first in program setup, the review week, Build my plan and the block builder; setup's warm-up days sort Sunday first; the lift chart's light-week shading keys on the week's Sunday, matching the server (0.910.0). The calendar, Home and date pickers already started on Sunday. Don't add a Monday-first list again.
+
 ## Match the day covers other days with work (0.667.2)
 
 `warmDays` in program setup lists the program's days plus other days holding core, arms, holds, strength or as it is, the server's `warmOther` rule, so those days can be set to match too.

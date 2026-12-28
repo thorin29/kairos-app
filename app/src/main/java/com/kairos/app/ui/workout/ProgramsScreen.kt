@@ -1096,8 +1096,8 @@ internal fun SetupStepHeader(steps: List<String>, step: Int) {
 
 // --- Shared setup steps (v0.542; the web's setup-parts) ----------------------
 
-/** Monday first, for the weekday lists. */
-internal val MONDAY_FIRST = listOf(1, 2, 3, 4, 5, 6, 0)
+/** Sunday first, for the weekday lists (0.668.0: the week starts on Sunday everywhere). */
+internal val WEEK_ORDER = listOf(0, 1, 2, 3, 4, 5, 6)
 private val SETUP_DAY = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 private val OTHER_ADDS = listOf("core", "arms", "iso", "mobility", "stretching", "cardio", "conditioning", "strength", "endurance")
 private val OTHER_LABEL = mapOf(
@@ -1185,7 +1185,7 @@ internal fun OtherDaysStep(
     var win by remember { mutableStateOf<Triple<Int, Int, String>?>(null) }
     // Days showing the kinds to add another (0.663).
     var adding by remember { mutableStateOf(setOf<Int>()) }
-    val open = MONDAY_FIRST.filter { it !in programDays }
+    val open = WEEK_ORDER.filter { it !in programDays }
     if (open.isEmpty()) {
         Text("Every day has the program.", style = MaterialTheme.typography.bodyMedium)
         return
@@ -1605,7 +1605,7 @@ internal fun FinishersStep(
 internal fun ReviewWeek(days: Map<Int, List<String>>) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
-            MONDAY_FIRST.forEachIndexed { i, d ->
+            WEEK_ORDER.forEachIndexed { i, d ->
                 if (i > 0) HorizontalDivider()
                 val parts = days[d].orEmpty()
                 Row(Modifier.padding(vertical = 8.dp)) {
@@ -1799,7 +1799,7 @@ private fun ProgramSetup(
             other.filterKeys { it !in days }
                 .filter { (_, v) -> otherItems(v).any { x -> splitOther(x).kind.let { k -> k in listOf("core", "arms", "iso", "custom") || k.startsWith("strength:") } } }
                 .map { (d, v) -> d to "${SETUP_DAY[d]} \u00b7 ${otherWords(v)}" }
-        ).distinctBy { it.first }.sortedBy { (it.first + 6) % 7 }
+        ).distinctBy { it.first }.sortedBy { it.first }
 
     val allOptions = remember(program.key) {
         program.days.flatMap { d -> d.roles.flatMap { it.options } }.distinctBy { it.id }.sortedBy { it.name.lowercase() }
@@ -1809,7 +1809,7 @@ private fun ProgramSetup(
     val cardioDays = cardio ?: (current.cardioDays + rowDays).distinct().sorted()
     val payload = otherPayload(liveDays, other, cardioDays, conditioning)
     // The week before Start (v0.542).
-    val review = MONDAY_FIRST.associateWith { d ->
+    val review = WEEK_ORDER.associateWith { d ->
         val prog = program.days.filterIndexed { i, _ -> days.getOrNull(i) == d && i !in skip }.map { it.name }
         // A day can hold several adds (0.663).
         val kinds = otherItems(other[d] ?: "skip").map { splitOther(it).kind }
@@ -1999,7 +1999,7 @@ private fun ProgramSetup(
                 "Finishers" -> FinishersStep(
                     days = conditioning,
                     onDays = { conditioning = it },
-                    liftDays = MONDAY_FIRST.mapNotNull { d ->
+                    liftDays = WEEK_ORDER.mapNotNull { d ->
                         program.days.filterIndexed { i, _ -> days.getOrNull(i) == d && i !in skip }.map { it.name }
                             .takeIf { it.isNotEmpty() }?.let { d to it.joinToString(" + ") }
                     },

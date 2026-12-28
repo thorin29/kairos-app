@@ -1421,7 +1421,7 @@ data class PlateauAnswerRequest(val answer: String)
 @Serializable
 data class PlateauAnswerDto(val answer: String = "")
 
-/** strip: Monday first; ends: the plan's last day or null; others: the other
+/** strip: Sunday first; ends: the plan's last day or null; others: the other
  *  days' workouts when a program runs ("Arms", "Core"). */
 @Serializable
 data class PlanSummaryDto(

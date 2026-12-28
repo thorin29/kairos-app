@@ -290,7 +290,7 @@ internal fun BuildPlanContent(
                             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                             .padding(horizontal = 12.dp, vertical = 4.dp),
                     ) {
-                        MONDAY_FIRST.forEachIndexed { i, dow ->
+                        WEEK_ORDER.forEachIndexed { i, dow ->
                             val d = p.week.firstOrNull { it.dow == dow } ?: return@forEachIndexed
                             if (i > 0) HorizontalDivider()
                             Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

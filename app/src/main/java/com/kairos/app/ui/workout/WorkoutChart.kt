@@ -602,10 +602,10 @@ private fun estimatedMax(s: ProgressSeriesDto): Double? {
     return floor(best / step) * step
 }
 
-/** Monday of a date's week. */
+/** The Sunday a date's week starts on (0.668.0; it was Monday), as the server's light weeks are. */
 private fun mondayOf(iso: String): Long? = epochDay(iso)?.let { d ->
-    val dow = LocalDate.ofEpochDay(d).dayOfWeek.value // 1 = Monday
-    d - (dow - 1)
+    val dow = LocalDate.ofEpochDay(d).dayOfWeek.value % 7 // 0 = Sunday
+    d - dow
 }
 
 /**
