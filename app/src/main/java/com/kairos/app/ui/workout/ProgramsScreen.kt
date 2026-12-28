@@ -1123,8 +1123,17 @@ internal fun splitOther(v: String): OtherPick {
 internal fun joinOther(kind: String, ids: List<String>, test: Boolean? = null): String =
     if (ids.isEmpty()) kind else "$kind@${ids.joinToString(",")}" + when (test) { true -> "|test"; false -> "|notest"; null -> "" }
 
-/** A kind's words: "Core", "Strength · Legs", "As it is". */
-internal fun otherWords(raw: String): String = splitOther(raw).kind.let { kind ->
+/** A day can hold several adds (0.663; the web's other-days): "core@a;iso". */
+internal const val MAX_DAY_ADDS = 4
+internal fun otherItems(raw: String): List<String> = raw.split(';').filter { it.isNotBlank() }
+internal fun joinItems(items: List<String>): String = if (items.isEmpty()) "skip" else items.joinToString(";")
+internal fun hasItemKind(raw: String, kind: String): Boolean = otherItems(raw).any { splitOther(it).kind == kind }
+
+/** A kind's words: "Core", "Strength · Legs", "As it is"; several: "Core + Isometric". */
+internal fun otherWords(raw: String): String =
+    if (otherItems(raw).size > 1) otherItems(raw).joinToString(" + ") { otherWord(it) } else otherWord(raw)
+
+private fun otherWord(raw: String): String = splitOther(raw).kind.let { kind ->
     if (kind.startsWith("strength:")) "Strength · " + (STRENGTH_GROUPS.firstOrNull { it.first == kind.removePrefix("strength:") }?.second ?: "")
     else OTHER_LABEL[kind] ?: kind
 }
@@ -1139,7 +1148,8 @@ internal fun startOther(had: List<String>, same: Boolean): Map<Int, String> =
 internal data class OtherPayload(val other: Map<String, String>, val cardioDays: List<Int>, val conditioningDays: List<Int>)
 internal fun otherPayload(programDays: List<Int>, other: Map<Int, String>, cardio: List<Int>, conditioning: List<Int>): OtherPayload {
     val out = (0..6).filter { it !in programDays }.associate { it.toString() to (other[it] ?: "skip") }
-    fun pick(k: String) = out.filter { it.value == k }.keys.map { it.toInt() }
+    // A day with several adds (0.663) counts for each.
+    fun pick(k: String) = out.filter { hasItemKind(raw = it.value, kind = k) }.keys.map { it.toInt() }
     return OtherPayload(
         other = out,
         cardioDays = (cardio + pick("cardio")).distinct().sorted(),
@@ -1171,76 +1181,114 @@ internal fun OtherDaysStep(
     onChange: (Int, String) -> Unit,
     had: List<String>? = null,
 ) {
-    // An add's own window (v0.547): what to rotate, the routine, the movements.
-    var win by remember { mutableStateOf<Pair<Int, String>?>(null) }
+    // An add's own window (v0.547): the day, which of its adds (0.663), the add.
+    var win by remember { mutableStateOf<Triple<Int, Int, String>?>(null) }
+    // Days showing the kinds to add another (0.663).
+    var adding by remember { mutableStateOf(setOf<Int>()) }
     val open = MONDAY_FIRST.filter { it !in programDays }
     if (open.isEmpty()) {
         Text("Every day has the program.", style = MaterialTheme.typography.bodyMedium)
         return
+    }
+    fun addKind(d: Int, items: List<String>, a: String) {
+        val item = if (a == "strength") "strength:CHEST" else a
+        val next = items + item
+        onChange(d, joinItems(items = next))
+        adding = adding - d
+        if (hasOtherWindow(item)) win = Triple(d, next.size - 1, item)
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         open.forEachIndexed { i, d ->
             if (i > 0) HorizontalDivider()
             val raw = other[d] ?: "skip"
             val k = splitOther(raw).kind
-            val picked = pickedWords(raw)
             val added = k != "rest" && k != "skip"
             val custom = had?.getOrNull(d) == "custom"
+            val items = if (k == "rest" || k == "skip" || k == "custom") emptyList() else otherItems(raw)
+            val kinds = items.map { splitOther(it).kind }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(SETUP_DAY[d], style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(40.dp).align(Alignment.CenterVertically))
                 SetupChip(on = k == "rest", label = "Rest", onClick = { onChange(d, "rest") })
                 SetupChip(on = k == "skip", label = "Skip", onClick = { onChange(d, "skip") })
-                SetupChip(on = added, label = "Add", onClick = { onChange(d, if (custom) "custom" else "core") })
+                SetupChip(on = added, label = "Add", onClick = {
+                    if (!added) {
+                        if (custom) onChange(d, "custom") else addKind(d = d, items = emptyList(), a = "core")
+                    }
+                })
             }
             if (added) {
-                FlowRow(
-                    Modifier.padding(start = 46.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                Column(Modifier.padding(start = 46.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (custom) SetupChip(on = k == "custom", label = OTHER_LABEL.getValue("custom"), onClick = { onChange(d, "custom") })
-                    OTHER_ADDS.forEach { a ->
-                        val on = if (a == "strength") k.startsWith("strength:") else k == a
-                        SetupChip(
-                            on = on,
-                            label = OTHER_LABEL.getValue(a),
-                            onClick = {
-                                if (on && hasOtherWindow(k)) {
-                                    win = d to raw
-                                } else {
-                                    val next = if (a == "strength") "strength:CHEST" else a
-                                    onChange(d, next)
-                                    if (hasOtherWindow(next)) win = d to next
-                                }
-                            },
+                    // What the day holds (0.663: one or more), each opening its window.
+                    items.forEachIndexed { at, item ->
+                        val ik = splitOther(item).kind
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(start = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                if (hasOtherWindow(ik)) "${otherWords(item)} \u00b7 ${pickedShort(raw = item)}" else otherWords(item),
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable(enabled = hasOtherWindow(ik)) { win = Triple(d, at, item) }
+                                    .padding(vertical = 10.dp),
+                            )
+                            IconButton(onClick = { onChange(d, joinItems(items = items.filterIndexed { j, _ -> j != at })) }) {
+                                Icon(KairosIcons.Close, contentDescription = "Remove ${otherWords(item)}", modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                    if (k != "custom" && (items.isEmpty() || d in adding)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            OTHER_ADDS.filter { a -> kinds.none { x -> if (a == "strength") x.startsWith("strength:") else x == a } }.forEach { a ->
+                                SetupChip(on = false, label = OTHER_LABEL.getValue(a), onClick = { addKind(d = d, items = items, a = a) })
+                            }
+                        }
+                    } else if (items.isNotEmpty() && items.size < MAX_DAY_ADDS) {
+                        Text(
+                            "+ Add another",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clickable { adding = adding + d }
+                                .padding(vertical = 6.dp),
                         )
                     }
-                }
-                if (hasOtherWindow(k)) {
-                    Text(
-                        picked,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .padding(start = 46.dp)
-                            .clickable { win = d to raw }
-                            .padding(vertical = 4.dp),
-                    )
                 }
             }
         }
     }
-    win?.let { (d, raw) ->
+    win?.let { (d, at, raw) ->
         OtherDayWindow(
             day = d,
             raw = raw,
             onDismiss = { win = null },
             onDone = { v ->
-                onChange(d, v)
+                // Put the window's pick in the add's place on the day (0.663).
+                val items = otherItems(other[d] ?: "skip").filter { splitOther(it).kind !in listOf("rest", "skip", "custom") }.toMutableList()
+                if (at in items.indices) items[at] = v else items.add(v)
+                onChange(d, joinItems(items = items))
                 win = null
             },
         )
     }
+}
+
+/** An add's pick beside its name (0.663): "4 rotating", "2 picked", "Row 40 min", or "Choose". */
+private fun pickedShort(raw: String): String {
+    val p = splitOther(raw)
+    if (p.kind == "endurance" && p.ids.isNotEmpty()) {
+        val e = enduranceOf(p.ids)
+        return if (e.mode == "circuit") "circuits \u00b7 ${p.ids.size} rotating" else enduranceName(e).substringAfter(" \u00b7 ")
+    }
+    if (p.ids.isEmpty()) return "Choose"
+    val rotating = p.kind in listOf("core", "arms", "iso", "carry", "mobility")
+    return if (rotating && p.ids.size > 1) "${p.ids.size} rotating" else "${p.ids.size} picked"
 }
 
 private fun hasOtherWindow(k: String) = k in listOf("core", "arms", "iso", "mobility", "stretching", "endurance", "carry") || k.startsWith("strength:")
@@ -1335,6 +1383,8 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
                         )
                         rot -> joinOther(kind, ids, if (kind == "core" || kind == "iso") test else null)
                         strength -> joinOther("strength:$group", ids)
+                        // Mobility rotates (0.663): every routine picked, in order.
+                        kind == "mobility" -> joinOther(kind, ids)
                         else -> joinOther(kind, ids.take(1))
                     },
                 )
@@ -1395,6 +1445,9 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
                 } else if (list == null) {
                     Text("Loading\u2026", style = MaterialTheme.typography.bodyMedium)
                 } else {
+                    if (kind == "mobility") {
+                        Text("Pick the routines to rotate, one a week, in order.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     list.forEach { (id, name) ->
                         val n = ids.indexOf(id)
                         Row(
@@ -1402,7 +1455,7 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
                                 .fillMaxWidth()
                                 .clickable {
                                     ids = when {
-                                        !rot && !strength -> listOf(id)
+                                        !rot && !strength && kind != "mobility" -> listOf(id)
                                         n >= 0 -> ids - id
                                         else -> ids + id
                                     }
@@ -1411,9 +1464,9 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            SetupChip(on = n >= 0, label = if (n >= 0 && (rot || strength)) "${n + 1}" else " ", onClick = {
+                            SetupChip(on = n >= 0, label = if (n >= 0 && (rot || strength || kind == "mobility")) "${n + 1}" else " ", onClick = {
                                 ids = when {
-                                    !rot && !strength -> listOf(id)
+                                    !rot && !strength && kind != "mobility" -> listOf(id)
                                     n >= 0 -> ids - id
                                     else -> ids + id
                                 }
@@ -1719,14 +1772,16 @@ private fun ProgramSetup(
     // The week before Start (v0.542).
     val review = MONDAY_FIRST.associateWith { d ->
         val prog = program.days.filterIndexed { i, _ -> days.getOrNull(i) == d && i !in skip }.map { it.name }
-        val k = splitOther(other[d] ?: "skip").kind
+        // A day can hold several adds (0.663).
+        val kinds = otherItems(other[d] ?: "skip").map { splitOther(it).kind }
+        val k = kinds.firstOrNull() ?: "skip"
         val work = prog.isNotEmpty() || (k != "rest" && k != "skip")
         buildList {
             if (warmup != "none" && work && k != "mobility" && k != "stretching") add("Warm-up")
             addAll(prog)
             val fin = if (prog.isNotEmpty()) splitOther(finishers[d] ?: "none").kind else "none"
             if (fin != "none") add(FINISH_LABEL[fin] ?: fin)
-            if (prog.isEmpty() && k != "skip" && k != "cardio" && k != "conditioning") add(otherWords(k))
+            if (prog.isEmpty()) kinds.filter { it != "skip" && it != "cardio" && it != "conditioning" }.forEach { add(otherWords(it)) }
             if (d in payload.cardioDays) add("Cardio")
             if (d in payload.conditioningDays) add("Conditioning")
         }

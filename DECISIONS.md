@@ -1,5 +1,9 @@
 # Decisions
 
+## Several adds a day (0.663.0)
+
+The setup sends a day's adds as one `;`-joined value, the same as the web; the window for an add edits that item in place. Mobility uses the numbered picker the rotating kinds use, so order is visible. The server does the rotating.
+
 ## 0.662.4 — Chores tile green on a free day
 
 `choresDoneToday` (server 0.904.5) counts as work for the tile's green, and keeps the tile on the home screen on a day with nothing else for it.

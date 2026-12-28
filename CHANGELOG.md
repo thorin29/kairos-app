@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.663.0
+
+- Program setup: an other day can hold several adds (Core + Isometric, Arms + Mobility). Each shows as a row with ×; + Add another, up to four. Needs web 0.905.0.
+- Mobility picks several routines, numbered in order, and rotates them one a week.
+
 ## 0.662.4
 
 - The Chores tile turns green when you finish a chore on a day with none assigned to you, such as an up-for-grabs one (server 0.904.5+).
