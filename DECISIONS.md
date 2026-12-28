@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.668.1: one WEEK_ORDER
+
+Renaming `MONDAY_FIRST` to `WEEK_ORDER` in ProgramsScreen clashed with BlockBuilder's private `WEEK_ORDER` in the same package. BlockBuilder now uses the shared one. Before naming a top-level value, grep the package for it.
+
 ## The week starts on Sunday (0.668.0)
 
 `WEEK_ORDER` (was `MONDAY_FIRST`) is Sunday first in program setup, the review week, Build my plan and the block builder; setup's warm-up days sort Sunday first; the lift chart's light-week shading keys on the week's Sunday, matching the server (0.910.0). The calendar, Home and date pickers already started on Sunday. Don't add a Monday-first list again.

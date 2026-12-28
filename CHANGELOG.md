@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.668.1
+
+- Fixes the 0.668.0 build.
+
 ## 0.668.0
 
 - The week starts on Sunday in Workouts too: program setup, the week review, Build my plan and the lift charts' light weeks.
