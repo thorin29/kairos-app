@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.667.1
+
+- Fixes the 0.667.0 build.
+
 ## 0.667.0
 
 - Program setup: keep your regular warm-up and pick the days that match their workout instead.

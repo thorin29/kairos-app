@@ -1,5 +1,9 @@
 # Decisions
 
+## 0.667.1: missing import
+
+0.667.0's `ExtraLiftsPage` took an `ExtraListDto` without importing it, so the release build failed to compile. A new composable that takes a DTO type the file didn't use before needs its import checked.
+
 ## More of the plan in program setup (0.667.0)
 
 The warm-up step adds "Match the day instead" day chips under a chosen routine (sent as `warmupMatchDays`), and a Lift more step shows `ExtraLiftsCard(groups = program.liftGroups, titled = false)`. `ExtraLiftsCard` opens `ExtraLiftsPage` (`FullPage(card = true)`, numbered rows with ×, Add a lift, Back to defaults, Save) instead of editing inside the card. Needs web 0.909.0; an older server sends no `liftGroups`, so the step doesn't appear.

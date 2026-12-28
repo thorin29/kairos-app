@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kairos.app.data.remote.dto.ChoiceDto
+import com.kairos.app.data.remote.dto.ExtraListDto
 import com.kairos.app.data.remote.dto.ExtraListsDto
 import com.kairos.app.data.remote.dto.LiftMoreDto
 import com.kairos.app.ui.common.AccentOutlinedButton
