@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.667.0
+
+- Program setup: keep your regular warm-up and pick the days that match their workout instead.
+- Program setup: a Lift more step for each muscle group's extra lifts.
+- Editing extra lifts opens its own page.
+
 ## 0.666.0
 
 - Program setup: the warm-up can match the day.

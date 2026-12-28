@@ -1464,6 +1464,8 @@ data class CurrentExtrasDto(
     val warmup: Boolean = false,
     /** The plan's warm-up routine, if any (server 0.622+). */
     val warmupRoutine: String? = null,
+    /** Weekdays whose warm-up matches the day instead (server 0.909+). */
+    val warmupMatchDays: List<Int> = emptyList(),
     val cardioDays: List<Int> = emptyList(),
     val conditioningDays: List<Int> = emptyList(),
     /** The Core day's weekday, for the block builder (server 0.732+). */
@@ -1480,6 +1482,8 @@ data class ProgramChoiceDto(
     val weeks: Int = 1,
     val defaultDays: List<Int> = emptyList(),
     val days: List<ProgramDayDto> = emptyList(),
+    /** The muscle groups it trains, for setup's Lift more step (server 0.909+). */
+    val liftGroups: List<String> = emptyList(),
     /** Set up with the block builder, Odd squad (server 0.732+). */
     val builder: Boolean = false,
     /** The Max test week (server 0.869+): a test can be skipped for the week. */
@@ -1545,6 +1549,8 @@ data class StartProgramRequest(
     val warmup: Boolean? = null,
     /** The warm-up's routine, "" for a plain check (server 0.622+). */
     val warmupRoutine: String? = null,
+    /** Weekdays whose warm-up is "match" instead (server 0.909+). */
+    val warmupMatchDays: List<Int>? = null,
     val cardioDays: List<Int>? = null,
     val conditioningDays: List<Int>? = null,
     /** The running program's next cycle with these changes (server 0.626+). */

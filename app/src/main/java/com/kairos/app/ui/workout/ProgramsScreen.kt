@@ -68,7 +68,7 @@ import kotlin.math.roundToInt
 import com.kairos.app.ui.common.AnimatedDialog
 
 private val WEEKDAYS = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
-private val SETUP_STEPS = listOf("Days", "Other days", "Lifts", "Warm-up", "Cardio", "Finishers", "Maxes", "Review")
+private val SETUP_STEPS = listOf("Days", "Other days", "Lifts", "Warm-up", "Cardio", "Finishers", "Lift more", "Maxes", "Review")
 /** The plan-wide steps, left to the first program beside another (v0.543). */
 internal val PLAN_WIDE = setOf("Other days", "Warm-up", "Cardio", "Finishers")
 
@@ -1492,17 +1492,38 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
     )
 }
 
-/** Warm-up: None, a plain check, or a routine, on every workout day. */
+/** Warm-up: None, a plain check, or a routine, on every workout day; with a
+ *  routine, the days picked below match their workout instead (0.667.0). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WarmupStep(warmups: List<com.kairos.app.data.remote.dto.WarmupRoutineDto>, warmup: String, onWarmup: (String) -> Unit) {
-    // Match the day (0.666.0): each day's routine follows its muscle group.
+internal fun WarmupStep(
+    warmups: List<com.kairos.app.data.remote.dto.WarmupRoutineDto>,
+    warmup: String,
+    onWarmup: (String) -> Unit,
+    days: List<Pair<Int, String>> = emptyList(),
+    matchDays: List<Int> = emptyList(),
+    onMatchDays: ((List<Int>) -> Unit)? = null,
+) {
+    // Match the day (0.667.0): each day's routine follows its muscle group.
     val warmupOptions = listOf("none" to "None", "" to "Just a check", "match" to "Match the day") + warmups.map { it.id to it.name }
-    Dropdown(
-        label = "Warm-up",
-        selected = warmupOptions.firstOrNull { it.first == warmup }?.second ?: "Just a check",
-        options = warmupOptions,
-        onSelect = onWarmup,
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Dropdown(
+            label = "Warm-up",
+            selected = warmupOptions.firstOrNull { it.first == warmup }?.second ?: "Just a check",
+            options = warmupOptions,
+            onSelect = onWarmup,
+        )
+        if (onMatchDays != null && days.isNotEmpty() && warmup != "none" && warmup != "match") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Match the day instead", style = MaterialTheme.typography.titleSmall)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    days.forEach { (d, label) ->
+                        SetupChip(on = d in matchDays, label = label, onClick = { onMatchDays(toggled(matchDays, d)) })
+                    }
+                }
+            }
+        }
+    }
 }
 
 private fun toggled(list: List<Int>, d: Int): List<Int> = if (d in list) list - d else (list + d).sorted()
@@ -1682,6 +1703,8 @@ private fun ProgramSetup(
     }
         // USMC HITT (0.660): the cards are the lifts, warm-up and finishers.
         .filter { !program.hitt || it !in setOf("Lifts", "Warm-up", "Finishers", "Maxes") }
+        // Lift more (0.667.0): the extra-lifts lists for the groups it trains.
+        .filter { it != "Lift more" || (program.liftGroups.isNotEmpty() && !alongside) }
         .map { if (it == "Maxes" && newStart) "Weights" else it }
     val cur = steps.getOrElse(step) { "" }
     val days = remember(program.key) {
@@ -1714,6 +1737,8 @@ private fun ProgramSetup(
     }
     // "none", "" (just a check) or a routine id; starts from the plan's own (v0.430).
     var warmup by remember(program.key) { mutableStateOf(if (current.warmup) current.warmupRoutine ?: "" else "") }
+    // Days whose warm-up matches the day instead (0.667.0).
+    var matchDays by remember(program.key) { mutableStateOf(current.warmupMatchDays) }
     var cardio by remember(program.key) { mutableStateOf<List<Int>?>(null) }
     var conditioning by remember(program.key) { mutableStateOf(current.conditioningDays) }
     var other by remember(program.key) {
@@ -1950,7 +1975,18 @@ private fun ProgramSetup(
                         }
                     }
                 }
-                "Warm-up" -> WarmupStep(warmups = warmups, warmup = warmup, onWarmup = { warmup = it })
+                "Warm-up" -> WarmupStep(
+                    warmups = warmups,
+                    warmup = warmup,
+                    onWarmup = { warmup = it },
+                    days = days.withIndex()
+                        .filter { it.index !in skip }
+                        .map { (i, d) -> d to "${SETUP_DAY[d]} \u00b7 ${program.days.getOrNull(i)?.name.orEmpty()}" }
+                        .sortedBy { (it.first + 6) % 7 },
+                    matchDays = matchDays,
+                    onMatchDays = { matchDays = it },
+                )
+                "Lift more" -> ExtraLiftsCard(groups = program.liftGroups, titled = false)
                 "Cardio" -> CardioStep(days = cardioDays, onDays = { cardio = it })
                 "Finishers" -> FinishersStep(
                     days = conditioning,
@@ -2064,6 +2100,7 @@ private fun ProgramSetup(
                                 },
                                 warmup = warmup != "none",
                                 warmupRoutine = warmup.takeIf { it != "none" },
+                                warmupMatchDays = if (warmup != "none" && warmup != "match") matchDays.filter { it in liveDays } else null,
                                 cardioDays = payload.cardioDays,
                                 conditioningDays = payload.conditioningDays,
                                 other = payload.other,

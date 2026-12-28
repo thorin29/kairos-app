@@ -20,6 +20,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -113,16 +114,18 @@ internal fun LiftMoreCard(liftMore: LiftMoreDto, onAdd: (String, List<String>) -
  * Your plan's Extra lifts (server 0.903+): each muscle group's list, offered
  * after the day's last lift; kept when the program changes.
  */
-@OptIn(ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-internal fun ExtraLiftsCard() {
+internal fun ExtraLiftsCard(
+    /** Only these muscle groups (program setup's Lift more step, 0.667.0). */
+    groups: List<String>? = null,
+    /** Edit plan's card has its title and note; setup's step doesn't. */
+    titled: Boolean = true,
+) {
     val container = rememberContainer()
     val scope = rememberCoroutineScope()
     var data by remember { mutableStateOf<ExtraListsDto?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
     var editing by remember { mutableStateOf<String?>(null) }
-    val draft = remember { mutableStateListOf<ChoiceDto>() }
-    var picking by remember { mutableStateOf(false) }
     LaunchedEffect(reloadKey) {
         data = runCatching { container.sessionRepository.extraLifts() }.getOrNull() ?: data
     }
@@ -134,6 +137,7 @@ internal fun ExtraLiftsCard() {
             reloadKey++
         }
     }
+    val lists = if (groups == null) d.lists else d.lists.filter { it.group in groups }
     Column(
         Modifier
             .fillMaxWidth()
@@ -142,14 +146,15 @@ internal fun ExtraLiftsCard() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("Extra lifts", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        Text(
-            "Offered after your last lift. Kept when you change programs.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        d.lists.forEach { l ->
-            val open = editing == l.group
+        if (titled) {
+            Text("Extra lifts", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "Offered after your last lift. Kept when you change programs.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        lists.forEach { l ->
             Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
                 Text(l.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(88.dp))
                 Text(
@@ -157,55 +162,70 @@ internal fun ExtraLiftsCard() {
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
-                if (!open) {
-                    TextButton(onClick = {
-                        editing = l.group
-                        draft.clear()
-                        draft.addAll(l.lifts.map { ChoiceDto(id = it.id, name = it.name) })
-                    }) { Text("Edit") }
-                }
+                TextButton(onClick = { editing = l.group }) { Text("Edit") }
             }
-            if (open) {
-                val choices = d.choices[l.group].orEmpty().filter { c -> draft.none { it.id == c.id } }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    draft.forEach { c ->
-                        InputChip(
-                            selected = true,
-                            onClick = { draft.remove(c) },
-                            label = { Text(c.name) },
-                            trailingIcon = { Icon(KairosIcons.Close, contentDescription = "Remove ${c.name}", modifier = Modifier.size(16.dp)) },
-                        )
-                    }
-                }
-                if (draft.size < 6 && choices.isNotEmpty()) {
-                    Box {
-                        TextButton(onClick = { picking = true }) {
-                            Icon(KairosIcons.Plus, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text("Add a lift", modifier = Modifier.padding(start = 6.dp))
-                        }
-                        // The app's option picker (0.664.1), not a drop-down menu.
-                        if (picking) {
-                            com.kairos.app.ui.common.OptionPickerOverlay(
-                                title = "Add a lift",
-                                options = choices.map { it.id to it.name },
-                                selectedKey = null,
-                                onPick = { id ->
-                                    choices.firstOrNull { it.id == id }?.let { draft.add(it) }
-                                    picking = false
-                                },
-                                onClose = { picking = false },
-                            )
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(onClick = { save(group = l.group, ids = draft.map { it.id }) }) { Text("Save") }
-                    AccentOutlinedButton(onClick = { editing = null }) { Text("Cancel") }
-                    if (l.saved) {
-                        TextButton(onClick = { save(group = l.group, ids = null) }) { Text("Back to defaults") }
-                    }
+        }
+    }
+    // Its own page (0.667.0), not an editor opening inside the card.
+    lists.firstOrNull { it.group == editing }?.let { l ->
+        ExtraLiftsPage(
+            list = l,
+            choices = d.choices[l.group].orEmpty(),
+            onSave = { ids -> save(group = l.group, ids = ids) },
+            onClose = { editing = null },
+        )
+    }
+}
+
+/** One muscle group's extra lifts, in order: × to remove, Add a lift, Save. */
+@Composable
+private fun ExtraLiftsPage(list: ExtraListDto, choices: List<ChoiceDto>, onSave: (List<String>?) -> Unit, onClose: () -> Unit) {
+    val draft = remember(list) { mutableStateListOf<ChoiceDto>().apply { addAll(list.lifts.map { ChoiceDto(id = it.id, name = it.name) }) } }
+    var picking by remember { mutableStateOf(false) }
+    val left = choices.filter { c -> draft.none { it.id == c.id } }
+    com.kairos.app.ui.common.FullPage(
+        title = "Extra lifts \u00b7 ${list.label}",
+        onBack = onClose,
+        card = true,
+        footer = {
+            Button(
+                onClick = { onSave(draft.map { it.id }) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            ) { Text("Save") }
+        },
+    ) {
+        if (draft.isEmpty()) {
+            Text("None yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        draft.forEachIndexed { i, c ->
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("${i + 1}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(24.dp))
+                Text(c.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                IconButton(onClick = { draft.remove(c) }) {
+                    Icon(KairosIcons.Close, contentDescription = "Remove ${c.name}", modifier = Modifier.size(18.dp))
                 }
             }
         }
+        if (draft.size < 6 && left.isNotEmpty()) {
+            TextButton(onClick = { picking = true }) {
+                Icon(KairosIcons.Plus, contentDescription = null, modifier = Modifier.size(16.dp))
+                Text("Add a lift", modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+        if (list.saved) {
+            TextButton(onClick = { onSave(null) }) { Text("Back to defaults") }
+        }
+    }
+    if (picking) {
+        com.kairos.app.ui.common.OptionPickerOverlay(
+            title = "Add a lift",
+            options = left.map { it.id to it.name },
+            selectedKey = null,
+            onPick = { id ->
+                left.firstOrNull { it.id == id }?.let { draft.add(it) }
+                picking = false
+            },
+            onClose = { picking = false },
+        )
     }
 }

@@ -1,5 +1,9 @@
 # Decisions
 
+## More of the plan in program setup (0.667.0)
+
+The warm-up step adds "Match the day instead" day chips under a chosen routine (sent as `warmupMatchDays`), and a Lift more step shows `ExtraLiftsCard(groups = program.liftGroups, titled = false)`. `ExtraLiftsCard` opens `ExtraLiftsPage` (`FullPage(card = true)`, numbered rows with ×, Add a lift, Back to defaults, Save) instead of editing inside the card. Needs web 0.909.0; an older server sends no `liftGroups`, so the step doesn't appear.
+
 ## Grouped exercise lists; warm-up matches the day (0.666.0)
 
 Create workout's "Add an exercise" was a menu of every movement in pool order. It opens `OptionPickerOverlay` with its new `groups`: muscle group A–Z, movements A–Z, Other last, like the swap list (needs web 0.908.0 for `muscleGroup` on builder movements; older servers show one Other group). Program setup's warm-up step offers "Match the day".
