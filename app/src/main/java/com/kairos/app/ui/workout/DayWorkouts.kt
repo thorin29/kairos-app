@@ -448,11 +448,8 @@ private fun UsualTimeDialog(day: String, time: Int?, onSave: (Int?) -> Unit, onD
         initialMinute = start % 60,
         is24Hour = TimeFmt.military,
     )
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.padding(20.dp)) {
-                Text(day, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(12.dp))
+    com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = onDismiss, title = day) {
+        Column {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     androidx.compose.material3.TimePicker(state = state)
                 }
@@ -462,7 +459,6 @@ private fun UsualTimeDialog(day: String, time: Int?, onSave: (Int?) -> Unit, onD
                     TextButton(onClick = { onSave(state.hour * 60 + state.minute) }) { Text("Save") }
                 }
             }
-        }
     }
 }
 

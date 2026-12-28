@@ -381,16 +381,14 @@ internal fun PlanDialog(goal: CoopGoalDto, onSave: (String, String?, Boolean) ->
             initialMinute = (timeMin ?: 0) % 60,
             is24Hour = TimeFmt.military,
         )
-        androidx.compose.ui.window.Dialog(onDismissRequest = { pickingTime = false }) {
-            androidx.compose.material3.Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = { pickingTime = false }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     androidx.compose.material3.TimePicker(state = state)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { pickingTime = false }) { Text("Cancel") }
                         TextButton(onClick = { timeMin = state.hour * 60 + state.minute; pickingTime = false }) { Text("OK") }
                     }
                 }
-            }
         }
     }
 }

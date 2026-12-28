@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.665.0
+
+- Do some extra work, the questions on Home, Add a part, Custom color, Usual time and the time pickers match the other pop-ups.
+
 ## 0.664.1
 
 - Tell me when, Save address, Recover this phone and Timer settings open as pages.

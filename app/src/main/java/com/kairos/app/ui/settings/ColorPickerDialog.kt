@@ -58,14 +58,8 @@ fun ColorPickerDialog(
 
     val color = Color.hsv(hue, sat, value)
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Text(
-                    "Custom color",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+    com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = onDismiss, title = "Custom color") {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
 
                 // Saturation (x) / Value (y) square, tinted by the current hue.
                 Box(
@@ -131,7 +125,6 @@ fun ColorPickerDialog(
                     TextButton(onClick = { onPick(color, hexOf(color)) }) { Text("Use color") }
                 }
             }
-        }
     }
 }
 

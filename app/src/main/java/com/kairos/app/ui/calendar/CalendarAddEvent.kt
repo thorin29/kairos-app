@@ -957,16 +957,14 @@ private fun TimePickerDialog(initialMin: Int, onConfirm: (Int) -> Unit, onDismis
     // crashes rememberTimePickerState. Never hand it an out-of-range value.
     val safeMin = initialMin.coerceIn(0, 23 * 60 + 59)
     val state = rememberTimePickerState(initialHour = safeMin / 60, initialMinute = safeMin % 60, is24Hour = TimeFmt.military)
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = onDismiss) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 TimePicker(state = state)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text("Cancel") }
                     TextButton(onClick = { onConfirm(state.hour * 60 + state.minute) }) { Text("OK") }
                 }
             }
-        }
     }
 }
 

@@ -199,7 +199,6 @@ fun HomeScreen(
                     },
                 )
             }
-
         }
     }
 }
@@ -1369,14 +1368,12 @@ fun SchoolWorkDetailScreen(parentEntry: NavBackStackEntry?, onBack: () -> Unit, 
                     LaunchedEffect(subjName) { extraSubject = null }
                 } else {
                     val busy = ui.busyIds.contains("add-${item.taskId}")
-                    Dialog(onDismissRequest = { extraSubject = null }) {
+                    com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = { extraSubject = null }, title = subjName) {
                         androidx.compose.runtime.DisposableEffect(Unit) {
                             com.kairos.app.data.diag.Breadcrumbs.drop("open SchoolExtraWork")
                             onDispose { com.kairos.app.data.diag.Breadcrumbs.drop("close SchoolExtraWork") }
                         }
-                        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 3.dp) {
-                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(subjName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(item.title, style = MaterialTheme.typography.bodyLarge)
                                 Text("due ${homeShortDate(item.dueISO)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(Modifier.height(10.dp))
@@ -1385,7 +1382,6 @@ fun SchoolWorkDetailScreen(parentEntry: NavBackStackEntry?, onBack: () -> Unit, 
                                     Button(onClick = { vm.addSchoolToToday(item.taskId) }, enabled = !busy, modifier = Modifier.weight(1f)) { Text("Add to today") }
                                 }
                             }
-                        }
                     }
                 }
             }
@@ -2712,7 +2708,6 @@ private fun FamilyGoalCard(
                     )
                 }
             }
-
     }
 }
 
@@ -3190,12 +3185,11 @@ private fun ActionAskDialog(
     }
     val idx = asks.indexOfFirst { it.key == key }
     val next = asks.getOrNull(idx + 1)?.key ?: asks.firstOrNull { it.key != key }?.key
-    androidx.compose.ui.window.Dialog(onDismissRequest = {
+    com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = {
         feel?.let { vm.closeSportFeel(it.eventId) }
         onGo(null)
     }) {
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (asks.isNotEmpty() && idx >= 0) {
                     Text("${idx + 1} of ${asks.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -3245,7 +3239,6 @@ private fun ActionAskDialog(
                     androidx.compose.material3.TextButton(onClick = { onGo(next) }) { Text("Skip for now") }
                 }
             }
-        }
     }
 }
 

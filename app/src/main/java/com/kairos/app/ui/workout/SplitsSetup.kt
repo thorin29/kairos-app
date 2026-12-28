@@ -245,18 +245,14 @@ internal fun PlanPartsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int 
         }
     }
     if (adding && p != null) {
-        Dialog(onDismissRequest = { adding = false }) {
-            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Add a part", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = { adding = false }, title = "Add a part", confirmButton = { TextButton(onClick = { adding = false }) { Text("Close") } }) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     p.addable.forEach { a ->
                         Box(Modifier.fillMaxWidth().clickable { openPart(kind = a.key) }.padding(vertical = 6.dp)) {
                             PartRow(color = partColor(key = a.key), name = a.label, line = a.line, action = null, onAction = {})
                         }
                     }
-                    TextButton(onClick = { adding = false }, modifier = Modifier.align(Alignment.End)) { Text("Close") }
                 }
-            }
         }
     }
     val o = open

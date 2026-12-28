@@ -1,5 +1,9 @@
 # Decisions
 
+## Every small pop-up is AnimatedDialog (0.665.0)
+
+The 0.664.1 audit only looked for stock `AlertDialog`. Eight more small pop-ups were a raw `Dialog` + `Surface` with their own corners and padding and no fade: Home's Do some extra work and `ActionAskDialog`, Splits' Add a part, `ColorPickerDialog`, `UsualTimeDialog`, and the Co-op, task and calendar time pickers. All are `AnimatedDialog` now, with the title passed as its title where it had one. A raw `Dialog` is only for full-screen surfaces (timers, `FullPage`, `OptionPickerOverlay`, QR scan, crop).
+
 ## Style audit against ARCHITECTURE's page rules (0.664.1)
 
 Checked every pop-up, sheet and select against "Pages, not sheets". Fixed: the Summary day log was the last `ModalBottomSheet` (now `FullPage`); three stock `AlertDialog`s (Notifications' add rule, Co-op reward name, Swap day) — add rule became a page, the other two `AnimatedDialog`; forms in pop-ups (Save address, `RecoverDialog`, Timer settings) became `FullPage(card = true)`; drop-down selects (Notifications' `ChoiceRow`, Lift more's Add a lift, Create workout's saved-workout combo) use `OptionPickerOverlay`. Left as pop-ups: two-field edits (Rename, New subject, Update progress) and breakdowns. Left as a drop-down: endurance "More ▾", kept on purpose (0.586.1-style menu over the page). The web hasn't been audited yet.
