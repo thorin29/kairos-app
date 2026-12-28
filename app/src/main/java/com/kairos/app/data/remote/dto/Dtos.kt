@@ -1253,6 +1253,8 @@ data class ProgramInfoDto(
     val lastWeek: Boolean = false,
     /** The cycle's last day (server 0.875+). */
     val endsOn: String? = null,
+    /** 5/3/1 (server 0.912+): when its 7 weeks end, the 7th week's last day. */
+    val spanEndsOn: String? = null,
     /** What's planned after this cycle (server 0.875+). */
     val next: ProgramNextDto? = null,
 )

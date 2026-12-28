@@ -814,7 +814,8 @@ private fun ActiveProgramCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(info.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(
-                    info.endsOn?.let { "${info.label} \u00b7 cycle ends ${com.kairos.app.ui.common.dueDateShort(it)}" } ?: info.label,
+                    info.spanEndsOn?.let { "${info.label} \u00b7 7th week ends ${com.kairos.app.ui.common.dueDateShort(it)}" }
+                        ?: info.endsOn?.let { "${info.label} \u00b7 cycle ends ${com.kairos.app.ui.common.dueDateShort(it)}" } ?: info.label,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -1,5 +1,9 @@
 # Decisions
 
+## The 7th week's end, not the 3-week cycle's (0.670.0)
+
+5/3/1 runs two cycles and then the 7th week; the card shows when that ends. The server works it out and counts the label across the 7 weeks, so the app only shows it.
+
 ## A new program starts clean; cycle end shown (0.669.0)
 
 Setup for a new program starts cardio and conditioning days from `ProgramChoiceDto.cardioDays` / `conditioningDays` (now read), not `CurrentExtrasDto`; the server makes fresh rows for a new program (web 0.911.0). The program cards show "· cycle ends Jan 17" from `endsOn`. Build my plan's Change opens `OptionPickerOverlay` instead of chips opening inside the page, with the web's "Name · N days" labels.

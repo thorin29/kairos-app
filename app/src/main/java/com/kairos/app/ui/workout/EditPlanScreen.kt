@@ -658,7 +658,8 @@ private fun ProgramSection(
                 Text(info.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 // When this cycle ends (0.669.0); the program carries on after it.
                 Text(
-                    info.endsOn?.let { "${info.label} \u00b7 cycle ends ${com.kairos.app.ui.common.dueDateShort(it)}" } ?: info.label,
+                    info.spanEndsOn?.let { "${info.label} \u00b7 7th week ends ${com.kairos.app.ui.common.dueDateShort(it)}" }
+                        ?: info.endsOn?.let { "${info.label} \u00b7 cycle ends ${com.kairos.app.ui.common.dueDateShort(it)}" } ?: info.label,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
