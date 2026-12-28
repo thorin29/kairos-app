@@ -37,6 +37,8 @@ fun OptionPickerOverlay(
     selectedKey: String?,
     onPick: (String) -> Unit,
     onClose: () -> Unit,
+    /** Headings over the options (0.666.0): each heading, then its keys, in order. */
+    groups: List<Pair<String, List<String>>>? = null,
 ) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
@@ -53,7 +55,8 @@ fun OptionPickerOverlay(
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 ) {
-                    options.forEach { (key, label) ->
+                    @Composable
+                    fun row(key: String, label: String) {
                         Row(
                             Modifier.fillMaxWidth().clickable { onPick(key); onClose() }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -61,6 +64,21 @@ fun OptionPickerOverlay(
                         ) {
                             RadioButton(selected = key == selectedKey, onClick = { onPick(key); onClose() })
                             Text(label, style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                    if (groups == null) {
+                        options.forEach { (key, label) -> row(key = key, label = label) }
+                    } else {
+                        val byKey = options.toMap()
+                        groups.forEach { (heading, keys) ->
+                            Text(
+                                heading.uppercase(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 2.dp),
+                            )
+                            keys.forEach { k -> byKey[k]?.let { row(key = k, label = it) } }
                         }
                     }
                 }

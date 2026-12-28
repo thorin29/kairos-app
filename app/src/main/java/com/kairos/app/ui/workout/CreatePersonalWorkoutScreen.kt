@@ -292,14 +292,34 @@ private fun ExercisesStep(
 
         if (enabled) {
             if (ui.pool.isNotEmpty()) {
-                RollPicker(
-                    label = "Add an exercise",
-                    selectedLabel = "",
-                    options = ui.pool.map { it.id to it.name },
-                    onSelect = vm::addExercise,
-                    enabled = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                // The full list, by muscle group A–Z then A–Z (0.666.0), on
+                // the full-screen picker rather than a menu.
+                var adding by remember { mutableStateOf(false) }
+                AccentOutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(KairosIcons.Plus, null, Modifier.width(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Add an exercise")
+                }
+                if (adding) {
+                    val grouped = remember(ui.pool) {
+                        ui.pool
+                            .groupBy { it.muscleGroup }
+                            .map { (mg, items) ->
+                                val label = mg?.split('_')?.joinToString(" ") { it.lowercase() }?.replaceFirstChar { it.uppercase() } ?: "Other"
+                                Triple(mg == null, label, items.sortedBy { it.name.lowercase() }.map { it.id })
+                            }
+                            .sortedWith(compareBy<Triple<Boolean, String, List<String>>> { it.first }.thenBy { it.second.lowercase() })
+                            .map { (_, label, ids) -> label to ids }
+                    }
+                    com.kairos.app.ui.common.OptionPickerOverlay(
+                        title = "Add an exercise",
+                        options = ui.pool.map { it.id to it.name },
+                        selectedKey = null,
+                        onPick = { id -> vm.addExercise(id) },
+                        onClose = { adding = false },
+                        groups = grouped,
+                    )
+                }
             }
             AccentOutlinedButton(onClick = onAddCustom, modifier = Modifier.fillMaxWidth()) {
                 Icon(KairosIcons.Plus, null, Modifier.width(18.dp))

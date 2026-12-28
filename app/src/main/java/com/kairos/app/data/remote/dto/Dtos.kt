@@ -2736,7 +2736,12 @@ data class BrowseResponse(val items: List<BrowseWorkoutDto> = emptyList())
 data class WorkoutTypeOptionDto(val key: String, val label: String)
 
 @Serializable
-data class BuilderMovementDto(val id: String, val name: String)
+data class BuilderMovementDto(
+    val id: String,
+    val name: String,
+    /** Its muscle group (server 0.907.1+), for the grouped list. */
+    val muscleGroup: String? = null,
+)
 
 @Serializable
 data class SharePersonDto(val id: String, val name: String)

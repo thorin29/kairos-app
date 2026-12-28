@@ -1,5 +1,13 @@
 # Decisions
 
+## Grouped exercise lists; warm-up matches the day (0.666.0)
+
+Create workout's "Add an exercise" was a menu of every movement in pool order. It opens `OptionPickerOverlay` with its new `groups`: muscle group A–Z, movements A–Z, Other last, like the swap list (needs web 0.908.0 for `muscleGroup` on builder movements; older servers show one Other group). Program setup's warm-up step offers "Match the day".
+
+## Action items tile matches Tasks (0.665.1)
+
+The tile's rows sat at the tile's default spacing with a full-size line under each title, so a third line ("+N more") was cut off. It now uses the Tasks tile's layout exactly: a small dot, the title, a 10sp line under it, rows 2dp apart.
+
 ## Every small pop-up is AnimatedDialog (0.665.0)
 
 The 0.664.1 audit only looked for stock `AlertDialog`. Eight more small pop-ups were a raw `Dialog` + `Surface` with their own corners and padding and no fade: Home's Do some extra work and `ActionAskDialog`, Splits' Add a part, `ColorPickerDialog`, `UsualTimeDialog`, and the Co-op, task and calendar time pickers. All are `AnimatedDialog` now, with the title passed as its title where it had one. A raw `Dialog` is only for full-screen surfaces (timers, `FullPage`, `OptionPickerOverlay`, QR scan, crop).

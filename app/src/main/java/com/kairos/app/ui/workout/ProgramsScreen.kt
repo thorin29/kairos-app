@@ -1495,7 +1495,8 @@ private fun OtherDayWindow(day: Int, raw: String, onDismiss: () -> Unit, onDone:
 /** Warm-up: None, a plain check, or a routine, on every workout day. */
 @Composable
 internal fun WarmupStep(warmups: List<com.kairos.app.data.remote.dto.WarmupRoutineDto>, warmup: String, onWarmup: (String) -> Unit) {
-    val warmupOptions = listOf("none" to "None", "" to "Just a check") + warmups.map { it.id to it.name }
+    // Match the day (0.666.0): each day's routine follows its muscle group.
+    val warmupOptions = listOf("none" to "None", "" to "Just a check", "match" to "Match the day") + warmups.map { it.id to it.name }
     Dropdown(
         label = "Warm-up",
         selected = warmupOptions.firstOrNull { it.first == warmup }?.second ?: "Just a check",

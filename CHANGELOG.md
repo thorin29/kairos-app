@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.666.0
+
+- Program setup: the warm-up can match the day.
+- Add an exercise to your own workout: the full list, grouped by muscle group.
+
+## 0.665.1
+
+- Action items tile: laid out like Tasks, so "+N more" fits.
+
 ## 0.665.0
 
 - Do some extra work, the questions on Home, Add a part, Custom color, Usual time and the time pickers match the other pop-ups.

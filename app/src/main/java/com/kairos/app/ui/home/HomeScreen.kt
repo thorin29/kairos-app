@@ -2828,16 +2828,35 @@ private fun ActionItemsTile(
         if (all == 0) {
             Text("Nothing waiting", style = MaterialTheme.typography.bodyMedium, color = muted)
         }
-        visible.forEach { r ->
-            Column(Modifier.fillMaxWidth()) {
-                Text(r.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (r.sub.isNotBlank()) {
-                    Text(r.sub, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // The Tasks tile's format and spacing (0.665.1): a dot, the title, a
+        // small line under it, 2dp apart, so "+N more" fits.
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            visible.forEach { r ->
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        Modifier
+                            .padding(top = 9.dp)
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(muted.copy(alpha = 0.5f)),
+                    )
+                    Column {
+                        Text(r.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (r.sub.isNotBlank()) {
+                            Text(
+                                r.sub,
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 13.sp),
+                                color = muted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
-        }
-        if (all > visible.size) {
-            Text("+${all - visible.size} more", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = muted)
+            if (all > visible.size) {
+                Text("+${all - visible.size} more", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = muted)
+            }
         }
     }
 }
