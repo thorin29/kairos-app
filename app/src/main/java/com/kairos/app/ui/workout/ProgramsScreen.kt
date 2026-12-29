@@ -316,7 +316,8 @@ fun ProgramsScreen(
                     busy = busy,
                     error = error,
                     initial = editSetup,
-                    nextMaxes = (editAlso ?: d.active)?.maxes?.associate { it.poolExerciseId to it.weight },
+                    // The 5 × 10 lifts' own too (0.672.0).
+                    nextMaxes = (editAlso ?: d.active)?.let { a -> a.maxes.associate { it.poolExerciseId to it.weight } + a.supplemental.associate { it.poolExerciseId to it.weight } },
                     editMode = true,
                     alongside = editAlso != null,
                     onStart = { req -> act(block = { session.startProgram(req.copy(programId = editId)) }) { afterEdit() } },
@@ -837,6 +838,11 @@ private fun ActiveProgramCard(
                 info.maxes.forEachIndexed { i, m ->
                     if (i > 0) HorizontalDivider()
                     MaxRow(name = m.name, weight = m.weight)
+                }
+                // A 5 × 10 with another lift (0.672.0).
+                info.supplemental.forEach { m ->
+                    HorizontalDivider()
+                    MaxRow(name = "${m.name} \u00b7 5 \u00d7 10", weight = m.weight)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -1852,6 +1858,19 @@ private fun ProgramSetup(
     fun tmOf(id: String): Double? = maxFor(id).toDoubleOrNull()?.takeIf { it > 0 }?.let {
         if (nextMaxes != null) it else ((it * 0.9) / 5.0).roundToInt() * 5.0
     }
+    // BBB's 5 × 10 lifts (0.672.0): lift id, name, the main lift it follows.
+    val supps = program.days.flatMapIndexed { i, d ->
+        d.roles.filter { it.main && it.suppOptions.isNotEmpty() && "$i:${it.key}" !in removed }.mapNotNull { r ->
+            val main = picks["$i:${r.key}"] ?: return@mapNotNull null
+            val id = picks["$i:${r.key}:supp"]?.takeIf { it != main } ?: return@mapNotNull null
+            r.suppOptions.firstOrNull { it.id == id }?.let { Triple(id, it.name, main) }
+        }
+    }.distinctBy { it.first }
+    // Its field is the training max itself; new to this setup, 85% of the main lift's.
+    fun suppFor(id: String, of: String): String = maxText[id]
+        ?: nextMaxes?.get(id)?.let { MovementSetsViewModel.fmt(it) }
+        ?: tmOf(of)?.let { MovementSetsViewModel.fmt(((it * 0.85) / 5.0).roundToInt() * 5.0) }
+        ?: ""
 
     // The Weights step's week 1 (0.635), asked again a moment after any change.
     val previewAsk = com.kairos.app.data.remote.dto.ProgramPreviewRequest(
@@ -1945,6 +1964,39 @@ private fun ProgramSetup(
                                         )
                                     }
                                     r.options.firstOrNull { it.id == picks[k] }?.let { o -> PickedInfo(name = o.name, about = o.about) }
+                                }
+                                // BBB's 5 × 10 (0.672.0): the same lift, or another as a variation.
+                                val main = picks[k]
+                                if (r.suppOptions.isNotEmpty() && main != null) {
+                                    val sk = "$k:supp"
+                                    val chosen = picks[sk]?.takeIf { it != main }
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            "5 \u00d7 10",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(50))
+                                                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f))
+                                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        )
+                                        Box(Modifier.weight(1f)) {
+                                            Dropdown(
+                                                label = "",
+                                                title = "${r.label} 5 \u00d7 10 with",
+                                                selected = r.suppOptions.firstOrNull { it.id == chosen }?.name ?: "Same lift",
+                                                options = listOf("" to "Same lift") + r.suppOptions.filter { it.id != main }.map { it.id to it.name },
+                                                onSelect = { picks[sk] = it.ifBlank { null } },
+                                            )
+                                        }
+                                    }
+                                    if (chosen != null) {
+                                        Text(
+                                            "Variation \u00b7 Wendler does the 5 \u00d7 10 with the same lift",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                             val companions = roles.filter { !it.main }
@@ -2070,6 +2122,31 @@ private fun ProgramSetup(
                 }
                 "Review" -> ReviewWeek(days = review)
             }
+            // The 5 × 10 lifts' own training maxes (0.672.0), under the main lifts'.
+            if (cur == "Maxes") {
+                supps.forEach { (id, name, of) ->
+                    HorizontalDivider()
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Text(name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "For the 5 \u00d7 10 \u00b7 moves with ${mains.firstOrNull { it.first == of }?.second ?: "its main lift"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            NumberField(value = suppFor(id, of), label = "$name training max", onChange = { maxText[id] = it })
+                            Text(
+                                "Training max",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                }
+            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         }
         HorizontalDivider()
@@ -2108,7 +2185,8 @@ private fun ProgramSetup(
                                 maxes = if (newStart) {
                                     preview?.let { startMaxes(it) } ?: maxOver.toMap()
                                 } else {
-                                    mains.mapNotNull { (id, _) -> tmOf(id)?.let { id to it } }.toMap()
+                                    mains.mapNotNull { (id, _) -> tmOf(id)?.let { id to it } }.toMap() +
+                                        supps.mapNotNull { (id, _, of) -> suppFor(id, of).toDoubleOrNull()?.takeIf { it > 0 }?.let { id to it } }.toMap()
                                 },
                                 schemes = schemes.toMap(),
                                 added = added.filter { it.poolExerciseId.isNotBlank() && it.day !in skip }.map {

@@ -1234,6 +1234,9 @@ data class ProgramInfoDto(
     val intent: String? = null,
     val blockDone: Boolean = false,
     val maxes: List<TrainingMaxDto> = emptyList(),
+    /** A 5 × 10 done with another lift (server 0.915+): its training max, and
+     *  `of`, the main lift it follows. */
+    val supplemental: List<SupplementalMaxDto> = emptyList(),
     /** The cycle, and what each main lift went up by when it began (server 0.748+). */
     val cycle: Int = 1,
     val lastRaises: Map<String, Double> = emptyMap(),
@@ -1257,6 +1260,15 @@ data class ProgramInfoDto(
     val spanEndsOn: String? = null,
     /** What's planned after this cycle (server 0.875+). */
     val next: ProgramNextDto? = null,
+)
+
+/** A 5 × 10 lift's training max (server 0.915+). */
+@Serializable
+data class SupplementalMaxDto(
+    val poolExerciseId: String = "",
+    val name: String = "",
+    val weight: Double = 0.0,
+    val of: String = "",
 )
 
 /** What's planned after a cycle (server 0.875+): kind "continue" or "switch". */
@@ -1523,6 +1535,9 @@ data class ProgramRoleDto(
     val schemes: Map<String, String> = emptyMap(),
     /** The compact form's choices, ids into ProgramsDto.moves (server 0.876.3+). */
     val optionIds: List<String> = emptyList(),
+    /** BBB's main lifts (server 0.915+): what its 5 × 10 can be done with
+     *  instead of the same lift, a variation. Empty: it can't move. */
+    val suppOptions: List<ProgramOptionDto> = emptyList(),
 )
 
 @Serializable

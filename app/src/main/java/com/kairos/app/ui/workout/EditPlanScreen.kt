@@ -685,6 +685,17 @@ private fun ProgramSection(
                     )
                 }
             }
+            // A 5 × 10 with another lift (0.672.0).
+            info.supplemental.forEach { m ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("${m.name} \u00b7 5 \u00d7 10", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        MovementSetsViewModel.fmt(m.weight),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
             if (canChange) {
                 androidx.compose.material3.TextButton(onClick = onChange) { Text("Change movements") }
             }

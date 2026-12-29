@@ -1,5 +1,9 @@
 # Decisions
 
+## BBB's 5 × 10 with another lift (0.672.0)
+
+The server plans it and works out its sets; the app only picks it and its training max. Its pick goes in `picks` as "<day>:<role>:supp" so every path that sends picks (start, preview, Change movements) carries it without a new field.
+
 ## Ends on shows the cycle end, doesn't set it (0.671.0)
 
 The plan's end date stops its prompts after that day. A program runs on past its cycle (continue, raises, or the next program), so the cycle end is shown under Ends on, not written into it.

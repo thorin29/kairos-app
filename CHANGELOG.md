@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.672.0
+
+- BBB's 5 × 10 with another lift (server 0.915+): a "5 × 10" picker under each main lift in setup's Lifts step ("Same lift" or one of `suppOptions`, marked as a variation), its training max on the Maxes step (85% of the main lift's to start), and on the Weights step from the preview. Change movements sends it for the running program. The program card and Edit plan list it. DTOs: `ProgramRoleDto.suppOptions`, `ProgramInfoDto.supplemental` (`SupplementalMaxDto`).
+
 ## 0.671.0
 
 - Edit plan: with no end date, Ends on shows where the program's cycle ends ("Boring But Big 7th week ends Feb 8"), from `spanEndsOn`/`endsOn`. Shown, not set: the plan carries on after it.
