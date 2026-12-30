@@ -1,5 +1,9 @@
 # Decisions
 
+## Check & replace reminders (0.674.0)
+
+The same due-time and reminder controls as any task, shown on their own when Check & replace is on; the server copies them onto each check.
+
 ## Check & replace tasks (0.673.0)
 
 The server moves the task through its checks; the app only creates it and offers Replaced. Ticking one off is the server's "still good", so every existing complete path works unchanged.

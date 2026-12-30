@@ -454,6 +454,9 @@ data class CheckSpecDto(
     val checks: List<Int> = emptyList(),
     val replace: Int = 12,
     val lastReplaced: String? = null,
+    /** Each check's due time and reminders (server 0.919+). */
+    val dueMinute: Int? = null,
+    val reminders: List<Int>? = null,
 )
 
 /** A paused workout day, for the grey Workouts tile (server 0.841). */

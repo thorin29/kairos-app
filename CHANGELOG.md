@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.674.0
+
+- Check & replace reminders (server 0.919+): with Check & replace on, Assign task shows the due time and "Reminders for each check", sent in `check` (`CheckSpecDto.dueMinute`/`reminders`) and opened from edit-data.
+
 ## 0.673.0
 
 - Check & replace tasks (server 0.918+). Assign task has a "Check & replace" switch: checks at set months, replace by, last replaced, and the first check's date; it saves as `check` on add and edit and opens with it. The Tasks list and the home card show a Replaced button on an open check (not at the last, where ticking it is the replacement). `TaskDto.check`, `TaskOpenDto.check`, `CheckSpecDto`, `SessionRepository.replacedTask`.

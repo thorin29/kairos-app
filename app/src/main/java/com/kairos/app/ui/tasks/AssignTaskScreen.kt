@@ -176,6 +176,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
             e.check?.let { c ->
                 checkOn = true
                 advanced = false
+                repeats = false
                 checks = c.checks
                 replaceBy = c.replace
                 c.lastReplaced?.let { lastReplaced = it }
@@ -224,7 +225,10 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         }
                         Switch(checked = checkOn, onCheckedChange = { on ->
                             checkOn = on
-                            if (on) advanced = false
+                            if (on) {
+                                advanced = false
+                                repeats = false
+                            }
                         })
                     }
                     if (checkOn) {
@@ -282,8 +286,9 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         Switch(checked = advanced, onCheckedChange = { advanced = it })
                     }
 
-                    if (advanced && !checkOn) {
-                        if (repeats) {
+                    // A check-and-replace task (0.674.0) keeps only the reminders below.
+                    if (advanced || checkOn) {
+                        if (repeats && !checkOn) {
                             Labeled("First due") {
                                 Box(
                                     Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
@@ -293,7 +298,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                                 }
                             }
                         }
-                        if (!repeats) {
+                        if (!repeats && !checkOn) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Due date", style = MaterialTheme.typography.bodyLarge)
@@ -311,7 +316,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         }
                         }
 
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (!checkOn) Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Repeat", style = MaterialTheme.typography.bodyLarge)
                                 Text("Make this a recurring task", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -323,7 +328,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                             })
                         }
 
-                        if (repeats) {
+                        if (repeats && !checkOn) {
                             val presets = listOf("DAILY", "WEEKLY", "MONTHLY", "YEARLY").map { f ->
                                 f to taskRecurLabel(freq = f, interval = 1, byday = emptyList(), startISO = dueDate)
                             }
@@ -355,7 +360,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                             }
                         }
 
-                        if (repeats || hasDue) {
+                        if (checkOn || repeats || hasDue) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text("Due time", style = MaterialTheme.typography.bodyLarge)
@@ -381,7 +386,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                                 }
                             }
                             Column {
-                                Text("Reminders", style = MaterialTheme.typography.bodyLarge)
+                                Text(if (checkOn) "Reminders for each check" else "Reminders", style = MaterialTheme.typography.bodyLarge)
                                 reminders.forEach { r ->
                                     val ok = TaskReminders.fits(r, outDueMinute, period)
                                     Row(
@@ -419,7 +424,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
 
             Button(
                 onClick = {
-                    val wantReminders = advanced && (repeats || hasDue)
+                    val wantReminders = checkOn || (advanced && (repeats || hasDue))
                     val sendMinute = if (wantReminders) outDueMinute else null
                     val sendReminders = if (wantReminders) reminders.filter { TaskReminders.fits(it, sendMinute, period) } else emptyList()
                     val recur = if (advanced && repeats) {
@@ -439,7 +444,8 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         null
                     }
                     val due = if (advanced && hasDue && !repeats) dueDate else null
-                    val check = if (checkOn) com.kairos.app.data.remote.dto.CheckSpecDto(checks, replaceBy, lastReplaced) else null
+                    // Its reminders go on every check (0.674.0).
+                    val check = if (checkOn) com.kairos.app.data.remote.dto.CheckSpecDto(checks, replaceBy, lastReplaced, dueMinute = sendMinute, reminders = sendReminders) else null
                     if (editTaskId != null) {
                         scope.launch {
                             runCatching {
