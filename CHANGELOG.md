@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.676.0
+
+- A late workout opened from today shows its own day's warm-up first (server 0.921+: `OverdueWorkoutDto.warmups`). Ticking it counts for that day, done today; Skip and the routine switch work as on its day (`WorkoutLogViewModel.setLateWarmup`, `setLateWarmupSkipped`, `lateWarmups`).
+
 ## 0.675.0
 
 - Sport calendars' games (server 0.920+): a game's page lists each person on the calendar as Playing / Not playing with a button to flip it for that game (`CalEventDto.play`, `PlayDto`, `SessionRepository.sportPlaying`, `CalendarViewModel.setPlaying`). Games not played (`didNotAttend`) are drawn faded in the time grid.

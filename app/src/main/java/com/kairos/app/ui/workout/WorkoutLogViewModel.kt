@@ -165,6 +165,8 @@ data class WorkoutLogUiState(
     val order: List<String> = emptyList(),
     /** The day's Warm-up and Cardio plans. */
     val simple: List<com.kairos.app.data.remote.dto.SimplePlanDto> = emptyList(),
+    /** Each late day's warm-up, by date (0.676.0): shown when it's opened. */
+    val lateWarmups: Map<String, List<com.kairos.app.data.remote.dto.SimplePlanDto>> = emptyMap(),
     /** The day's cardio entries, Concept2 rows included. */
     val cardio: List<com.kairos.app.data.remote.dto.CardioEntryDto> = emptyList(),
     val cardioSaving: Boolean = false,
@@ -414,6 +416,7 @@ class WorkoutLogViewModel(
                 workoutTime = plan.workoutTime,
                 order = plan.order,
                 simple = plan.simple,
+                lateWarmups = plan.overdue.associate { od -> od.date to od.warmups },
                 cardio = plan.cardio,
                 conditioning = plan.conditioning,
                 picks = plan.picks,
@@ -775,6 +778,43 @@ class WorkoutLogViewModel(
                 )
             }
             load()
+        }
+    }
+
+    /** A late day's warm-up done (0.676.0): counted for that day, done today. */
+    fun setLateWarmup(day: String, plannedWorkoutId: String, done: Boolean) {
+        val today = java.time.LocalDate.now().toString()
+        updateLateWarmup(day = day, plannedWorkoutId = plannedWorkoutId) { it.copy(done = done) }
+        viewModelScope.launch {
+            runCatching {
+                session.setWarmup(
+                    date = day,
+                    plannedWorkoutId = plannedWorkoutId,
+                    done = done,
+                    completedOn = if (day < today) today else null,
+                )
+            }
+            load()
+        }
+    }
+
+    /** Skip (or un-skip) a late day's warm-up (0.676.0). */
+    fun setLateWarmupSkipped(day: String, plannedWorkoutId: String, skipped: Boolean) {
+        updateLateWarmup(day = day, plannedWorkoutId = plannedWorkoutId) { it.copy(skipped = skipped) }
+        viewModelScope.launch {
+            runCatching { session.workoutSkip(date = day, plannedWorkoutId = plannedWorkoutId, poolExerciseId = "", skipped = skipped) }
+            load()
+        }
+    }
+
+    private fun updateLateWarmup(
+        day: String,
+        plannedWorkoutId: String,
+        change: (com.kairos.app.data.remote.dto.SimplePlanDto) -> com.kairos.app.data.remote.dto.SimplePlanDto,
+    ) {
+        _ui.update { u ->
+            val list = u.lateWarmups[day] ?: return@update u
+            u.copy(lateWarmups = u.lateWarmups + (day to list.map { if (it.plannedWorkoutId == plannedWorkoutId) change(it) else it }))
         }
     }
 

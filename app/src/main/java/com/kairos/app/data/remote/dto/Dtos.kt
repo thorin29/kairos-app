@@ -1760,6 +1760,8 @@ data class SaveSetsRequest(
 data class OverdueWorkoutDto(
     val date: String = "",
     val workouts: List<WorkoutBlockDto> = emptyList(),
+    /** That day's Warm-up, Mobility and Stretching (server 0.921+). */
+    val warmups: List<SimplePlanDto> = emptyList(),
 )
 
 @Serializable

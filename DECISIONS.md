@@ -1,5 +1,9 @@
 # Decisions
 
+## A late workout brings its warm-up (0.676.0)
+
+Opening a late workout from today showed only its lifts, so there was no warm-up before doing them. The server now sends each overdue day's Warm-up, Mobility and Stretching, and the late page shows them first, ticked against that day (completedOn today), the same as the day's own page. They don't count toward the late card's progress, which is still the lifts.
+
 ## Playing a game is per game, from its page (0.675.0)
 
 The days a person plays are set on the web (Admin → Calendar); the app flips one game. The server decides everything else (prompts, planning, the faded look).

@@ -480,6 +480,16 @@ fun WorkoutLogScreen(
                             )
                             Text(openLate.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         }
+                        // That day's warm-up comes along (0.676.0), first as on its day.
+                        ui.lateWarmups[openLate.date].orEmpty().forEach { w ->
+                            WarmupCard(
+                                plan = w,
+                                date = openLate.date,
+                                onDone = { vm.setLateWarmup(day = openLate.date, plannedWorkoutId = w.plannedWorkoutId, done = it) },
+                                onSkip = { vm.setLateWarmupSkipped(day = openLate.date, plannedWorkoutId = w.plannedWorkoutId, skipped = it) },
+                                onChanged = { vm.load() },
+                            )
+                        }
                         daySections(overdueBlocks.filter { it.date == openLate.date }).forEach { section ->
                             DaySectionView(
                                 label = section.title,
