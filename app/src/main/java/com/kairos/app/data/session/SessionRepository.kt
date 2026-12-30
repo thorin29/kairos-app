@@ -430,6 +430,11 @@ class SessionRepository(
         runAuthed { requireService().sportDecline(com.kairos.app.data.remote.dto.SportAnswerRequest(eventId, dateISO)) }
     }
 
+    /** "I'm playing" / "Not playing" on a sport calendar's game (server 0.920+). */
+    suspend fun sportPlaying(eventId: String, dateISO: String, playing: Boolean, userId: String?) {
+        runAuthed { requireService().sportPlaying(com.kairos.app.data.remote.dto.SportPlayingRequest(eventId, dateISO, playing, userId)) }
+    }
+
     suspend fun loadDashboard(date: String? = null): DashboardDto =
         runAuthed { requireService().dashboard(date) }
 
@@ -1765,6 +1770,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 810
+        const val CLIENT_BUILD = 811
     }
 }

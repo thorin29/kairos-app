@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.675.0
+
+- Sport calendars' games (server 0.920+): a game's page lists each person on the calendar as Playing / Not playing with a button to flip it for that game (`CalEventDto.play`, `PlayDto`, `SessionRepository.sportPlaying`, `CalendarViewModel.setPlaying`). Games not played (`didNotAttend`) are drawn faded in the time grid.
+
 ## 0.674.1
 
 - `CheckSpecDto.replace` has no default, so it's always sent: JSON leaves defaults out, and a 12-month check arrived without it and saved as a plain task due today (server 0.919.1 also reads a missing one as 12).

@@ -1784,6 +1784,27 @@ private fun EventDetailScreen(
                                 }
                             }
                         }
+                        // A sport calendar's game (0.675.0): who's playing this one.
+                        if (event.play.isNotEmpty()) {
+                            var play by remember(event.id) { mutableStateOf(event.play) }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                play.forEach { p ->
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            "${p.name} \u00b7 ${if (p.playing) "Playing" else "Not playing"}",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = if (p.playing) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        androidx.compose.material3.OutlinedButton(onClick = {
+                                            val now = !p.playing
+                                            play = play.map { if (it.userId == p.userId) it.copy(playing = now) else it }
+                                            vm.setPlaying(event.eventId, event.startDayISO.ifBlank { event.dayISO }, p.userId, now)
+                                        }) { Text(if (p.playing) "Not playing" else "I'm playing") }
+                                    }
+                                }
+                            }
+                        }
                         // Per-person attendance for sport events (owner + participants).
                         if (event.attendees.any { it.state.isNotBlank() }) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

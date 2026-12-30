@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -324,6 +325,8 @@ private fun DayColumn(
                     .width(w - inset - 2.dp)
                     .height(h)
                     .clip(RoundedCornerShape(4.dp))
+                    // Not playing / didn't go (0.675.0): faded.
+                    .alpha(if (e.didNotAttend) 0.45f else 1f)
                     .background(parseGridColor(e.color).copy(alpha = 0.9f))
                     .clickable { onEventClick(e) }
                     .padding(horizontal = 4.dp, vertical = 2.dp),

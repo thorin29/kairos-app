@@ -803,6 +803,9 @@ interface ApiService {
     @POST("school/class-prompt")
     suspend fun answerClassPrompt(@Body body: com.kairos.app.data.remote.dto.ClassPromptAnswer): Response<Unit>
 
+    @POST("sport/playing")
+    suspend fun sportPlaying(@Body body: com.kairos.app.data.remote.dto.SportPlayingRequest): Response<Unit>
+
     @POST("sport/decline")
     suspend fun sportDecline(@Body body: com.kairos.app.data.remote.dto.SportAnswerRequest): Response<Unit>
 

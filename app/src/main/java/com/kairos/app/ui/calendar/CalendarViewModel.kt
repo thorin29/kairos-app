@@ -352,6 +352,15 @@ class CalendarViewModel(
     /** Public retry for the error state. */
     fun reload() = load()
 
+    /** "I'm playing" / "Not playing" on a sport calendar's game (0.675.0), then reload. */
+    fun setPlaying(eventId: String, dateISO: String, userId: String, playing: Boolean, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            runCatching { session.sportPlaying(eventId, dateISO, playing, userId) }
+            load()
+            onDone()
+        }
+    }
+
     /** Set the current phone's reminders on a subscribed (feed) event, then
      *  reschedule local notifications and reload so the change shows. */
     fun setSubscribedReminders(eventId: String, reminders: List<Int>, reset: Boolean = false) {

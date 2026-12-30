@@ -1,5 +1,9 @@
 # Decisions
 
+## Playing a game is per game, from its page (0.675.0)
+
+The days a person plays are set on the web (Admin → Calendar); the app flips one game. The server decides everything else (prompts, planning, the faded look).
+
 ## Check & replace reminders (0.674.0)
 
 The same due-time and reminder controls as any task, shown on their own when Check & replace is on; the server copies them onto each check.

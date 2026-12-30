@@ -3407,6 +3407,14 @@ data class AddToTodayRequest(
 @Serializable
 data class AttendeeDto(val name: String = "", val state: String = "")
 
+/** Who's playing a sport calendar's game (server 0.920+). */
+@Serializable
+data class PlayDto(val userId: String = "", val name: String = "", val playing: Boolean = false)
+
+/** "I'm playing" / "Not playing" on one game (server 0.920+). */
+@Serializable
+data class SportPlayingRequest(val eventId: String, val dateISO: String, val playing: Boolean, val userId: String? = null)
+
 @Serializable
 data class CalEventDto(
     val id: String = "",
@@ -3433,6 +3441,8 @@ data class CalEventDto(
     val notes: String? = null,
     val didNotAttend: Boolean = false,
     val attendees: List<AttendeeDto> = emptyList(),
+    /** A sport calendar's game (server 0.920+): each of its people and whether they're playing. */
+    val play: List<PlayDto> = emptyList(),
     val ownerId: String? = null,
     val eventTypeId: String? = null,
     /** This viewer's reminders (server 0.774+: their own if set, else the event's). */
