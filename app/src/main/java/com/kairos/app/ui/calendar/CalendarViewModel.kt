@@ -352,7 +352,7 @@ class CalendarViewModel(
     /** Public retry for the error state. */
     fun reload() = load()
 
-    /** "I'm playing" / "Not playing" on a sport calendar's game (0.675.0), then reload. */
+    /** Playing / Not playing on a sport game (0.675.0; any sport event since 0.677.0), then reload. */
     fun setPlaying(eventId: String, dateISO: String, userId: String, playing: Boolean, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             runCatching { session.sportPlaying(eventId, dateISO, playing, userId) }

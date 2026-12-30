@@ -467,6 +467,7 @@ fun WorkoutLogScreen(
                             future = future,
                             onOpen = { pick = it },
                             onAnswer = { id, went -> vm.answerSport(eventId = id, went = went) },
+                            onPlaying = { id, playing -> vm.setSportPlaying(eventId = id, playing = playing) },
                         )
                         if (!future) additional()
                         return@Column
@@ -511,6 +512,7 @@ fun WorkoutLogScreen(
                         SportPage(
                             sport = openSport,
                             onAnswer = { vm.answerSport(eventId = openSport.eventId, went = it) },
+                            onPlaying = { vm.setSportPlaying(eventId = openSport.eventId, playing = it) },
                             onEdit = {
                                 editSport = com.kairos.app.data.remote.dto.LoggedOtherDto(
                                     name = openSport.title,

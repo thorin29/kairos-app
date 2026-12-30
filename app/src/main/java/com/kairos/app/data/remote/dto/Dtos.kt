@@ -3413,7 +3413,7 @@ data class AttendeeDto(val name: String = "", val state: String = "")
 @Serializable
 data class PlayDto(val userId: String = "", val name: String = "", val playing: Boolean = false)
 
-/** "I'm playing" / "Not playing" on one game (server 0.920+). */
+/** Playing / Not playing on one game (server 0.920+). */
 @Serializable
 data class SportPlayingRequest(val eventId: String, val dateISO: String, val playing: Boolean, val userId: String? = null)
 

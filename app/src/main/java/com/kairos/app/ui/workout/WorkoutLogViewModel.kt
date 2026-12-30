@@ -701,7 +701,7 @@ class WorkoutLogViewModel(
         }
     }
 
-    /** "Did you go?" for a sport event that day (v0.538). */
+    /** "Did you play?" for a sport event that day (v0.538). */
     fun answerSport(eventId: String, went: Boolean) {
         val d = date ?: return
         _ui.update { u ->
@@ -709,6 +709,19 @@ class WorkoutLogViewModel(
         }
         viewModelScope.launch {
             runCatching { if (went) session.sportConfirm(eventId, d) else session.sportDecline(eventId, d) }
+                .onFailure { e -> _ui.update { it.copy(actionError = (e as? ApiException)?.error?.message ?: "Couldn't save that.") } }
+            load()
+        }
+    }
+
+    /** Playing / Not playing on one of the day's games before it (0.677.0). */
+    fun setSportPlaying(eventId: String, playing: Boolean) {
+        val d = date ?: return
+        _ui.update { u ->
+            u.copy(sports = u.sports.map { if (it.eventId == eventId) it.copy(state = if (playing) "open" else "skipped") else it })
+        }
+        viewModelScope.launch {
+            runCatching { session.sportPlaying(eventId = eventId, dateISO = d, playing = playing, userId = null) }
                 .onFailure { e -> _ui.update { it.copy(actionError = (e as? ApiException)?.error?.message ?: "Couldn't save that.") } }
             load()
         }

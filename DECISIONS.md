@@ -1,5 +1,9 @@
 # Decisions
 
+## Not playing before a game (0.677.0)
+
+Every sport game can be marked Not playing before it starts, on the Workouts card and the sport page, with Playing to undo. Server-side it is the same answer as "No" afterwards. The wording is Playing / Not playing everywhere and "Did you play?" after a game.
+
 ## A late workout's warm-up counts toward its progress (0.676.1)
 
 This reverses part of 0.676.0: the late card counts the warm-up, as a normal day's progress does. The server still keeps a day late until its lifts are done.

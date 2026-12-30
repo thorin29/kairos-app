@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.677.0
+
+- Not playing before a game (server 0.922+): the Workouts card and the sport page show Not playing until the game ends, and Playing to undo (`WorkoutLogViewModel.setSportPlaying` → `/api/v1/sport/playing`). After it: "Did you play?" / "Yes, I played" / "You didn't play". Calendar game rows say Playing / Not playing (was "I'm playing") and now show on every sport event. Home asks "Did you play?" with a "Didn't play" pill.
+
 ## 0.676.1
 
 - A late workout's card on today counts its day's warm-up (done or skipped) in its progress, as a normal day does (`lateWarmups` in `lateBlocks`). It still stays late until its lifts are done (server).

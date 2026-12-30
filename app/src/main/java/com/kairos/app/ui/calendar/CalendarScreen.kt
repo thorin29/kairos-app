@@ -1800,7 +1800,7 @@ private fun EventDetailScreen(
                                             val now = !p.playing
                                             play = play.map { if (it.userId == p.userId) it.copy(playing = now) else it }
                                             vm.setPlaying(event.eventId, event.startDayISO.ifBlank { event.dayISO }, p.userId, now)
-                                        }) { Text(if (p.playing) "Not playing" else "I'm playing") }
+                                        }) { Text(if (p.playing) "Not playing" else "Playing") }
                                     }
                                 }
                             }

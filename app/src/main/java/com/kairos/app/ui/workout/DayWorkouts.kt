@@ -139,6 +139,8 @@ internal fun DayWorkoutsList(
     future: Boolean = false,
     onOpen: (String) -> Unit,
     onAnswer: (eventId: String, went: Boolean) -> Unit,
+    /** Not playing (or Playing again) before a game (0.677.0). */
+    onPlaying: (eventId: String, playing: Boolean) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         blocks.forEach { b ->
@@ -252,12 +254,21 @@ internal fun DayWorkoutsList(
                     Spacer(Modifier.height(6.dp))
                     when (sp.state) {
                         "went" -> DoneChip(label = "Logged · ${sp.minutes} min")
-                        "skipped" -> DoneChip(label = "Didn’t go", positive = false)
+                        "skipped" -> DoneChip(label = if (sp.ended) "Didn’t play" else "Not playing", positive = false)
                         // Asked only once the event is over (v0.545).
                         else -> if (sp.ended) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Did you go?", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            Text("Did you play?", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             AccentOutlinedButton(onClick = { onAnswer(sp.eventId, false) }) { Text("No") }
                             androidx.compose.material3.Button(onClick = { onAnswer(sp.eventId, true) }) { Text("Yes") }
+                        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Before the game (0.677.0): Not playing.
+                            Text(
+                                "Playing",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            AccentOutlinedButton(onClick = { onPlaying(sp.eventId, false) }) { Text("Not playing") }
                         }
                     }
                 }
@@ -278,12 +289,14 @@ private fun BlockSectionLabel(text: String) {
     )
 }
 
-/** A sport's own page (v0.538): did you go, its time and how it felt, and
- *  its own warm-up (passed in). */
+/** A sport's own page (v0.538): playing or did you play, its time and how it
+ *  felt, and its own warm-up (passed in). */
 @Composable
 internal fun SportPage(
     sport: DaySportDto,
     onAnswer: (went: Boolean) -> Unit,
+    /** Playing / Not playing before the game (0.677.0). */
+    onPlaying: (playing: Boolean) -> Unit,
     onEdit: () -> Unit,
     warmup: @Composable () -> Unit,
 ) {
@@ -306,22 +319,35 @@ internal fun SportPage(
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "You didn't go",
+                        if (sport.ended) "You didn't play" else "Not playing",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    androidx.compose.material3.TextButton(onClick = { changing = true }) { Text("Change") }
+                    if (sport.ended) {
+                        androidx.compose.material3.TextButton(onClick = { changing = true }) { Text("Change") }
+                    } else {
+                        androidx.compose.material3.TextButton(onClick = { onPlaying(true) }) { Text("Playing") }
+                    }
                 }
             }
         }
-        if (!declined && (sport.ended || sport.state != "open")) BlockSectionLabel(text = "Did you go?")
+        // Before the game (0.677.0): Not playing, which a "No" afterwards also is.
+        if (!declined && !sport.ended && sport.state == "open") {
+            OutlinedCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Playing", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    AccentOutlinedButton(onClick = { onPlaying(false) }) { Text("Not playing") }
+                }
+            }
+        }
+        if (!declined && (sport.ended || sport.state != "open")) BlockSectionLabel(text = "Did you play?")
         if (!declined && (sport.ended || sport.state != "open")) OutlinedCard(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (sport.state == "went") {
-                    androidx.compose.material3.Button(onClick = {}) { Text("Yes, I went") }
+                    androidx.compose.material3.Button(onClick = {}) { Text("Yes, I played") }
                 } else {
-                    AccentOutlinedButton(onClick = { onAnswer(true) }) { Text("Yes, I went") }
+                    AccentOutlinedButton(onClick = { onAnswer(true) }) { Text("Yes, I played") }
                     if (sport.state == "skipped") {
                         // Already No: tapping it again settles back (0.642).
                         androidx.compose.material3.Button(onClick = { changing = false }) { Text("No") }

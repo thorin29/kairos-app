@@ -893,7 +893,7 @@ private fun WorkoutNameLine(name: String, done: Boolean, detail: String?, inProg
                 ),
         )
         Column {
-            // Didn't go (v0.582): greyed out, still listed.
+            // Didn't play (v0.582): greyed out, still listed.
             Text(
                 name,
                 style = MaterialTheme.typography.bodyMedium,
@@ -2965,7 +2965,7 @@ fun ActionItemsScreen(
                                 done = false,
                                 enabled = !rowBusy,
                                 onTap = { vm.answerSport(a.s.eventId, a.s.dateISO, true) },
-                                trailing = { NoPill(label = "Didn't go", enabled = !rowBusy) { vm.answerSport(a.s.eventId, a.s.dateISO, false) } },
+                                trailing = { NoPill(label = "Didn't play", enabled = !rowBusy) { vm.answerSport(a.s.eventId, a.s.dateISO, false) } },
                             )
                         }
                         is Ask.Class -> {
@@ -3240,7 +3240,7 @@ private fun ActionAskDialog(
                         val busy = ui.busyIds.contains("sport-${ask.s.eventId}-${ask.s.dateISO}")
                         Text(ask.s.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(askWhen(ask, d.date), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Did you go?", style = MaterialTheme.typography.bodyMedium)
+                        Text("Did you play?", style = MaterialTheme.typography.bodyMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = { vm.answerSport(ask.s.eventId, ask.s.dateISO, true) },
