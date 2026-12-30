@@ -63,7 +63,7 @@ internal data class DayBlockUi(
     val late: LateDayUi? = null,
 )
 
-/** A missed workout as an entry of its own (0.645.0): only its lifts carry over. */
+/** A missed workout as an entry of its own (0.645.0): its lifts and warm-up (0.676.1). */
 internal data class LateDayUi(
     val date: String,
     /** "Mon Dec 21". */

@@ -1,5 +1,9 @@
 # Decisions
 
+## A late workout's warm-up counts toward its progress (0.676.1)
+
+This reverses part of 0.676.0: the late card counts the warm-up, as a normal day's progress does. The server still keeps a day late until its lifts are done.
+
 ## A late workout brings its warm-up (0.676.0)
 
 Opening a late workout from today showed only its lifts, so there was no warm-up before doing them. The server now sends each overdue day's Warm-up, Mobility and Stretching, and the late page shows them first, ticked against that day (completedOn today), the same as the day's own page. They don't count toward the late card's progress, which is still the lifts.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.676.1
+
+- A late workout's card on today counts its day's warm-up (done or skipped) in its progress, as a normal day does (`lateWarmups` in `lateBlocks`). It still stays late until its lifts are done (server).
+
 ## 0.676.0
 
 - A late workout opened from today shows its own day's warm-up first (server 0.921+: `OverdueWorkoutDto.warmups`). Ticking it counts for that day, done today; Skip and the routine switch work as on its day (`WorkoutLogViewModel.setLateWarmup`, `setLateWarmupSkipped`, `lateWarmups`).

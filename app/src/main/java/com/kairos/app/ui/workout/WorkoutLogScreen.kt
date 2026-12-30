@@ -328,11 +328,14 @@ fun WorkoutLogScreen(
                         else -> emptyList()
                     }
                     // Missed days (0.645.0): each its own entry above today's, so
-                    // today's workout is only today's. Only their lifts come
-                    // along; their warm-up and cardio stayed with their day.
+                    // today's workout is only today's. Their lifts and warm-up
+                    // count (0.676.1, as on any day); their cardio stays behind.
                     val lateBlocks = if (ui.date == today) {
                         overdueBlocks.filter { !it.date.isNullOrBlank() }.groupBy { it.date!! }.toSortedMap().map { (d, bs) ->
-                            val (done, total) = dayProgress(bs)
+                            val warm = ui.lateWarmups[d].orEmpty()
+                            val (done, total) = dayProgress(bs).let { (dn, t) ->
+                                (dn + warm.count { it.done || it.skipped }) to (t + warm.size)
+                            }
                             DayBlockUi(
                                 key = "late:$d",
                                 time = null,
