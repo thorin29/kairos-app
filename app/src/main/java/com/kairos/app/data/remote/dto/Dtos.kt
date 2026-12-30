@@ -452,7 +452,9 @@ data class TaskCheckDto(val last: Boolean = false)
 @Serializable
 data class CheckSpecDto(
     val checks: List<Int> = emptyList(),
-    val replace: Int = 12,
+    // No default, so it's always sent (0.674.1): the JSON leaves defaults
+    // out, and the server took a missing one as "not a check".
+    val replace: Int,
     val lastReplaced: String? = null,
     /** Each check's due time and reminders (server 0.919+). */
     val dueMinute: Int? = null,

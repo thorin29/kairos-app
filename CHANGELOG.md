@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.674.1
+
+- `CheckSpecDto.replace` has no default, so it's always sent: JSON leaves defaults out, and a 12-month check arrived without it and saved as a plain task due today (server 0.919.1 also reads a missing one as 12).
+
 ## 0.674.0
 
 - Check & replace reminders (server 0.919+): with Check & replace on, Assign task shows the due time and "Reminders for each check", sent in `check` (`CheckSpecDto.dueMinute`/`reminders`) and opened from edit-data.
