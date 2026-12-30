@@ -1,5 +1,9 @@
 # Decisions
 
+## Check & replace tasks (0.673.0)
+
+The server moves the task through its checks; the app only creates it and offers Replaced. Ticking one off is the server's "still good", so every existing complete path works unchanged.
+
 ## BBB's 5 × 10 with another lift (0.672.0)
 
 The server plans it and works out its sets; the app only picks it and its training max. Its pick goes in `picks` as "<day>:<role>:supp" so every path that sends picks (start, preview, Change movements) carries it without a new field.

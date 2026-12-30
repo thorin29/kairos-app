@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.673.0
+
+- Check & replace tasks (server 0.918+). Assign task has a "Check & replace" switch: checks at set months, replace by, last replaced, and the first check's date; it saves as `check` on add and edit and opens with it. The Tasks list and the home card show a Replaced button on an open check (not at the last, where ticking it is the replacement). `TaskDto.check`, `TaskOpenDto.check`, `CheckSpecDto`, `SessionRepository.replacedTask`.
+
 ## 0.672.0
 
 - BBB's 5 × 10 with another lift (server 0.915+): a "5 × 10" picker under each main lift in setup's Lifts step ("Same lift" or one of `suppOptions`, marked as a variation), its training max on the Maxes step (85% of the main lift's to start), and on the Weights step from the preview. Change movements sends it for the running program. The program card and Edit plan list it. DTOs: `ProgramRoleDto.suppOptions`, `ProgramInfoDto.supplemental` (`SupplementalMaxDto`).

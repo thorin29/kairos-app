@@ -142,6 +142,12 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
         var showDeleteConfirm by remember { mutableStateOf(false) }
 
         // Edit mode: load the task's form and pre-fill everything once.
+        // Check and replace (0.673.0): months to check, to replace by, and when last replaced.
+        var checkOn by remember { mutableStateOf(false) }
+        var checks by remember { mutableStateOf(listOf(6, 9)) }
+        var replaceBy by remember { mutableStateOf(12) }
+        var lastReplaced by remember { mutableStateOf(LocalDate.now().toString()) }
+        var showReplaced by remember { mutableStateOf(false) }
         var prefilled by remember { mutableStateOf(false) }
         LaunchedEffect(editTaskId) {
             if (editTaskId == null || prefilled) return@LaunchedEffect
@@ -167,6 +173,13 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
             hasTime = e.dueMinute != null
             if (e.dueMinute != null) dueMin = e.dueMinute
             reminders = e.reminders.ifEmpty { TaskReminders.fromNotifyMinutes(e.notifyMinutes) }
+            e.check?.let { c ->
+                checkOn = true
+                advanced = false
+                checks = c.checks
+                replaceBy = c.replace
+                c.lastReplaced?.let { lastReplaced = it }
+            }
             prefilled = true
         }
 
@@ -202,7 +215,66 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                     }
                     Labeled("Task") { Field(title, { title = it.take(120) }, "e.g. Wash the car") }
 
+                    // Check and replace (0.673.0): one task through its checks,
+                    // starting over when replaced.
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Check & replace", style = MaterialTheme.typography.bodyLarge)
+                            Text("Checks at set months, starts over when replaced", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(checked = checkOn, onCheckedChange = { on ->
+                            checkOn = on
+                            if (on) advanced = false
+                        })
+                    }
+                    if (checkOn) {
+                        val months = listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 18, 24, 30, 36, 48, 60)
+                        fun label(n: Int) = if (n == 1) "1 month" else "$n months"
+                        checks.forEachIndexed { i, m ->
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                RollPicker(
+                                    "Check",
+                                    label(m),
+                                    months.filter { it < replaceBy }.map { it.toString() to label(it) },
+                                    { v -> checks = checks.mapIndexed { j, x -> if (j == i) v.toInt() else x }.distinct().sorted() },
+                                    !ui.busy,
+                                    Modifier.weight(1f),
+                                )
+                                TextButton(onClick = { checks = checks.filterIndexed { j, _ -> j != i } }) { Text("\u2715") }
+                            }
+                        }
+                        RollPicker(
+                            "Replace by",
+                            label(replaceBy),
+                            months.map { it.toString() to label(it) },
+                            { v -> replaceBy = v.toInt(); checks = checks.filter { it < replaceBy } },
+                            !ui.busy,
+                            Modifier.fillMaxWidth(),
+                        )
+                        val free = months.filter { it < replaceBy && it !in checks }
+                        if (checks.size < 6 && free.isNotEmpty()) {
+                            TextButton(onClick = {
+                                val next = free.firstOrNull { it > (checks.lastOrNull() ?: 0) } ?: free.first()
+                                checks = (checks + next).sorted()
+                            }) { Text("+ Add a check") }
+                        }
+                        Labeled("Last replaced") {
+                            Box(
+                                Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
+                                    .clickable { showReplaced = true }.padding(horizontal = 14.dp, vertical = 12.dp),
+                            ) {
+                                Text(runCatching { LocalDate.parse(lastReplaced).format(NICE) }.getOrDefault(lastReplaced), style = MaterialTheme.typography.bodyLarge)
+                            }
+                        }
+                        val first = runCatching { LocalDate.parse(lastReplaced).plusMonths((checks.firstOrNull() ?: replaceBy).toLong()).format(NICE) }.getOrDefault("")
+                        Text(
+                            "${if (checks.isNotEmpty()) "First check" else "Replace by"} $first",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+
+                    if (!checkOn) Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Advanced", style = MaterialTheme.typography.bodyLarge)
                             Text("Due date, recurrence, and reminders", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -210,7 +282,7 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         Switch(checked = advanced, onCheckedChange = { advanced = it })
                     }
 
-                    if (advanced) {
+                    if (advanced && !checkOn) {
                         if (repeats) {
                             Labeled("First due") {
                                 Box(
@@ -367,13 +439,15 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         null
                     }
                     val due = if (advanced && hasDue && !repeats) dueDate else null
+                    val check = if (checkOn) com.kairos.app.data.remote.dto.CheckSpecDto(checks, replaceBy, lastReplaced) else null
                     if (editTaskId != null) {
                         scope.launch {
                             runCatching {
                                 container.sessionRepository.updateTask(
-                                    editTaskId, personId, title.trim(), due, recur, null,
+                                    editTaskId, personId, title.trim(), due, if (check != null) null else recur, null,
                                     dueMinute = if (recur == null) sendMinute else null,
                                     reminders = if (recur == null) sendReminders else null,
+                                    check = check,
                                 )
                             }
                             com.kairos.app.data.notifications.NotificationWorker.enqueueOnce(context)
@@ -381,9 +455,10 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                         }
                     } else {
                         vm.add(
-                            personId, title.trim(), due, recur, null,
+                            personId, title.trim(), due, if (check != null) null else recur, null,
                             dueMinute = if (recur == null) sendMinute else null,
                             reminders = if (recur == null) sendReminders else null,
+                            check = check,
                         ) {
                             if (sendReminders.isNotEmpty()) {
                                 com.kairos.app.data.notifications.NotificationWorker.enqueueOnce(context)
@@ -403,6 +478,22 @@ fun AssignTaskScreen(parentEntry: NavBackStackEntry?, editTaskId: String? = null
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Delete task", color = MaterialTheme.colorScheme.error) }
             }
+        }
+
+        if (showReplaced) {
+            val st = rememberDatePickerState(
+                initialSelectedDateMillis = runCatching { LocalDate.parse(lastReplaced).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrDefault(System.currentTimeMillis()),
+            )
+            DatePickerDialog(
+                onDismissRequest = { showReplaced = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        st.selectedDateMillis?.let { ms -> lastReplaced = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate().format(ISO) }
+                        showReplaced = false
+                    }) { Text("OK") }
+                },
+                dismissButton = { TextButton(onClick = { showReplaced = false }) { Text("Cancel") } },
+            ) { DatePicker(state = st) }
         }
 
         if (showDate) {

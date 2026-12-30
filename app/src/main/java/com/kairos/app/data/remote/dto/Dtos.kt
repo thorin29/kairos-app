@@ -439,6 +439,21 @@ data class TaskDto(
     val test: TaskTestDto? = null,
     /** Due time, minutes after midnight (server 0.839); null = any time that day. */
     val dueMinute: Int? = null,
+    /** A check-and-replace task (server 0.918+): `last` has only Replaced. */
+    val check: TaskCheckDto? = null,
+)
+
+/** A check-and-replace task's open check (server 0.918+). */
+@Serializable
+data class TaskCheckDto(val last: Boolean = false)
+
+/** A check-and-replace task's points (server 0.918+): months to check, to
+ *  replace by, and when it was last replaced. */
+@Serializable
+data class CheckSpecDto(
+    val checks: List<Int> = emptyList(),
+    val replace: Int = 12,
+    val lastReplaced: String? = null,
 )
 
 /** A paused workout day, for the grey Workouts tile (server 0.841). */
@@ -4316,7 +4331,16 @@ data class TaskUserGroupDto(
 )
 
 @Serializable
-data class TaskOpenDto(val id: String = "", val title: String = "", val dueISO: String = "", val overdue: Boolean = false, val recurring: Boolean = false, val repeat: String = "")
+data class TaskOpenDto(
+    val id: String = "",
+    val title: String = "",
+    val dueISO: String = "",
+    val overdue: Boolean = false,
+    val recurring: Boolean = false,
+    val repeat: String = "",
+    /** A check-and-replace task (server 0.918+). */
+    val check: TaskCheckDto? = null,
+)
 
 @Serializable
 data class TaskDoneDto(val id: String = "", val title: String = "", val dueISO: String = "", val recurring: Boolean = false, val repeat: String = "")
@@ -4347,6 +4371,8 @@ data class AddTaskRequest(
     val clientId: String? = null,
     val dueMinute: Int? = null,
     val reminders: List<Int>? = null,
+    /** Check and replace (server 0.918+). */
+    val check: CheckSpecDto? = null,
 )
 
 @Serializable
@@ -4366,6 +4392,8 @@ data class TaskEditDataDto(
     val until: String = "",
     val dueMinute: Int? = null,
     val reminders: List<Int> = emptyList(),
+    /** A check-and-replace task (server 0.918+). */
+    val check: CheckSpecDto? = null,
 )
 
 @Serializable

@@ -1460,10 +1460,11 @@ class SessionRepository(
         clientId: String? = null,
         dueMinute: Int? = null,
         reminders: List<Int>? = null,
+        check: com.kairos.app.data.remote.dto.CheckSpecDto? = null,
     ): String? =
         runAuthed {
             requireService().addTask(
-                com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes, clientId, dueMinute = dueMinute, reminders = reminders),
+                com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes, clientId, dueMinute = dueMinute, reminders = reminders, check = check),
             )
         }.id
 
@@ -1479,13 +1480,21 @@ class SessionRepository(
         notifyMinutes: Int? = null,
         dueMinute: Int? = null,
         reminders: List<Int>? = null,
+        check: com.kairos.app.data.remote.dto.CheckSpecDto? = null,
     ) {
         runAuthed {
             requireService().updateTask(
                 id,
-                com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes, dueMinute = dueMinute, reminders = reminders),
+                com.kairos.app.data.remote.dto.AddTaskRequest(userId, title, dueDate, recur, notifyMinutes, dueMinute = dueMinute, reminders = reminders, check = check),
             )
         }
+        _tasksChanged.tryEmit(Unit)
+    }
+
+    /** "Replaced" on a check-and-replace task (server 0.918+): done, and its
+     *  checks start over from today. */
+    suspend fun replacedTask(id: String) {
+        runAuthed { requireService().replacedTask(id) }
         _tasksChanged.tryEmit(Unit)
     }
 
@@ -1756,6 +1765,6 @@ class SessionRepository(
 
     private companion object {
         /** This client's build number; compared against the server's minClient. */
-        const val CLIENT_BUILD = 807
+        const val CLIENT_BUILD = 808
     }
 }

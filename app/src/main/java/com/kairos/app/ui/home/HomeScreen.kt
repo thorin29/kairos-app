@@ -2439,6 +2439,11 @@ private fun TaskRow(task: TaskDto, busy: Boolean, vm: HomeViewModel, onLogWorkou
                 )
             }
         }
+        // A check-and-replace task (0.673.0): ticking it is Still good;
+        // Replaced starts it over (at the last check, ticking it is Replaced).
+        if (task.check != null && !task.check.last && !done) {
+            androidx.compose.material3.OutlinedButton(onClick = { vm.replaced(task.id) }, enabled = !busy) { Text("Replaced") }
+        }
     }
 }
 

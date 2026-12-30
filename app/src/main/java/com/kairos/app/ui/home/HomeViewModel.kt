@@ -364,6 +364,29 @@ class HomeViewModel(
         }
     }
 
+    /** "Replaced" on a check-and-replace task (0.673.0): done, and its checks
+     *  start over from today. */
+    fun replaced(taskId: String) {
+        if (_ui.value.busyIds.contains(taskId)) return
+        val before = _ui.value.dashboard
+        _ui.update {
+            it.copy(
+                busyIds = (it.busyIds + taskId).also { touched() },
+                actionError = null,
+                dashboard = it.dashboard?.let { d -> mutateTaskStatus(d, taskId, "COMPLETE") },
+            )
+        }
+        viewModelScope.launch {
+            try {
+                session.replacedTask(taskId)
+                val data = if (session.isOnline()) freshIfCurrent(taskId) else null
+                _ui.update { it.copy(dashboard = data ?: it.dashboard, busyIds = (it.busyIds - taskId).also { touched() }) }
+            } catch (e: ApiException) {
+                _ui.update { it.copy(dashboard = before, busyIds = (it.busyIds - taskId).also { touched() }, actionError = e.error.message) }
+            }
+        }
+    }
+
     private fun mutateTaskStatus(dash: DashboardDto, id: String, status: String): DashboardDto =
         dash.copy(
             overdue = dash.overdue.map { if (it.id == id) it.copy(status = status) else it },

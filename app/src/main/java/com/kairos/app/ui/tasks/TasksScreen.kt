@@ -22,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -169,7 +170,7 @@ private fun TasksContent(data: TasksListDto, ui: TasksUiState, vm: TasksViewMode
             val isOwn = g.userId == data.meId
             val visibleDone = if (ui.showCompleted) g.done else emptyList()
             if (g.open.isEmpty() && visibleDone.isEmpty()) return@forEach
-            GroupCard(g, isOwn, visibleDone, ui.busy, editMode, data.isParent || isOwn, onEditTask, { vm.complete(it) }, { vm.uncomplete(it) }, highlight)
+            GroupCard(g, isOwn, visibleDone, ui.busy, editMode, data.isParent || isOwn, onEditTask, { vm.complete(it) }, { vm.uncomplete(it) }, highlight, onReplaced = { vm.replaced(it) })
         }
     }
 }
@@ -186,6 +187,7 @@ private fun GroupCard(
     onComplete: (String) -> Unit,
     onUncomplete: (String) -> Unit,
     highlight: String? = null,
+    onReplaced: (String) -> Unit = {},
 ) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -198,14 +200,23 @@ private fun GroupCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            g.open.forEach { t -> OpenRow(t, isOwn, busy, editMode && canEdit, onEdit, onComplete, highlighted = t.id == highlight) }
+            g.open.forEach { t -> OpenRow(t, isOwn, busy, editMode && canEdit, onEdit, onComplete, highlighted = t.id == highlight, onReplaced = onReplaced) }
             doneShown.forEach { t -> DoneRow(t, isOwn, busy, editMode && canEdit, onEdit, onUncomplete) }
         }
     }
 }
 
 @Composable
-private fun OpenRow(t: TaskOpenDto, isOwn: Boolean, busy: Boolean, editMode: Boolean, onEdit: (String) -> Unit, onComplete: (String) -> Unit, highlighted: Boolean = false) {
+private fun OpenRow(
+    t: TaskOpenDto,
+    isOwn: Boolean,
+    busy: Boolean,
+    editMode: Boolean,
+    onEdit: (String) -> Unit,
+    onComplete: (String) -> Unit,
+    highlighted: Boolean = false,
+    onReplaced: (String) -> Unit = {},
+) {
     Row(
         Modifier.fillMaxWidth()
             .then(
@@ -251,6 +262,11 @@ private fun OpenRow(t: TaskOpenDto, isOwn: Boolean, busy: Boolean, editMode: Boo
                 style = MaterialTheme.typography.labelSmall,
                 color = if (t.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+        // A check-and-replace task (0.673.0): ticking it is Still good;
+        // Replaced starts it over (at the last check, ticking it is Replaced).
+        if (t.check != null && !t.check.last && !editMode && isOwn) {
+            OutlinedButton(onClick = { onReplaced(t.id) }, enabled = !busy) { Text("Replaced") }
         }
     }
 }

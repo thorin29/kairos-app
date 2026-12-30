@@ -99,6 +99,8 @@ class TasksViewModel(private val session: SessionRepository, private val cache: 
 
     fun complete(id: String) = optimisticMove(id, toDone = true) { session.completeTask(id) }
     fun uncomplete(id: String) = optimisticMove(id, toDone = false) { session.uncompleteTask(id) }
+    /** "Replaced" on a check-and-replace task (0.673.0). */
+    fun replaced(id: String) = optimisticMove(id, toDone = true) { session.replacedTask(id) }
 
     /** Move a task between open/done locally right away, then reload (online) or
      *  keep the optimistic state (offline). Reverts on a real failure. */
@@ -156,6 +158,7 @@ class TasksViewModel(private val session: SessionRepository, private val cache: 
         notifyMinutes: Int? = null,
         dueMinute: Int? = null,
         reminders: List<Int>? = null,
+        check: com.kairos.app.data.remote.dto.CheckSpecDto? = null,
         onDone: () -> Unit,
     ) {
         if (_ui.value.busy) return
@@ -167,7 +170,7 @@ class TasksViewModel(private val session: SessionRepository, private val cache: 
         onDone() // close the wizard right away; the task already shows on the list
         viewModelScope.launch {
             val realId = try {
-                session.addTask(userId, title, dueDate, recur, notifyMinutes, clientId, dueMinute = dueMinute, reminders = reminders)
+                session.addTask(userId, title, dueDate, recur, notifyMinutes, clientId, dueMinute = dueMinute, reminders = reminders, check = check)
             } catch (e: Exception) {
                 _ui.update { it.copy(busy = false, data = before, message = e.message ?: "Couldn't add the task.") }
                 return@launch

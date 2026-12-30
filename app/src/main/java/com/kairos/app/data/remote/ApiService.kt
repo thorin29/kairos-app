@@ -152,6 +152,9 @@ interface ApiService {
     @GET("dashboard")
     suspend fun dashboard(@Query("date") date: String? = null): Response<DashboardDto>
 
+    @POST("tasks/{id}/replaced")
+    suspend fun replacedTask(@Path("id") id: String): Response<TaskStatusDto>
+
     @POST("tasks/{id}/complete")
     suspend fun completeTask(@Path("id") id: String): Response<TaskStatusDto>
 
