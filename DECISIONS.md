@@ -1,5 +1,9 @@
 # Decisions
 
+## The timer service always goes foreground before it stops (0.684.0)
+
+A service started with startForegroundService has to call startForeground within seconds, even if it's about to stop. Stopping it from the outside, or stopping because the timer already ended, could beat that call and crash the app. The service is now started once per timer, always goes foreground first, and is the only thing that stops itself.
+
 ## Missed Max test singles (0.683.0)
 
 A failed single gets an ✕ circle beside its check, no words. It counts as done and ends that lift's test, so the heavier singles left go. The server keeps it apart from logged sets. The ✕ takes the plates icon's place on those rows: there isn't room for both.

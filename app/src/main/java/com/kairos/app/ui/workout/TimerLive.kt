@@ -84,20 +84,32 @@ internal object TimerLive {
     /** BOTH, NOTIFY, FLOAT or OFF (SettingsStore.timerAway), kept current by the timer screens. */
     val away = MutableStateFlow("BOTH")
 
+    /** The service was asked to start and hasn't ended (0.684.0): started once,
+     *  not on every tick; it follows [current] from then on. */
+    @Volatile
+    internal var serviceOn = false
+
     fun publish(context: Context, t: LiveTimer) {
         _current.value = t
         val notify = away.value == "BOTH" || away.value == "NOTIFY"
-        if (notify && TimerService.canPost(context)) {
+        if (notify && !serviceOn && TimerService.canPost(context)) {
+            serviceOn = true
             runCatching {
                 ContextCompat.startForegroundService(context, Intent(context, TimerService::class.java))
-            }
+            }.onFailure { serviceOn = false }
         }
     }
 
+    /**
+     * The timer's done (0.684.0): the service sees the timer clear and stops
+     * itself, after it has gone foreground. Stopping it from here could land
+     * before it started, and Android crashes an app whose foreground service
+     * never called startForeground (the crash after Done on a timer).
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun clear(context: Context) {
         if (_current.value == null) return
         _current.value = null
-        runCatching { context.stopService(Intent(context, TimerService::class.java)) }
     }
 
     /** Wall-clock millis for a moment on the elapsed-realtime clock the timers use. */
@@ -112,20 +124,30 @@ class TimerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Always go foreground first (0.684.0), even when the timer already
+        // ended: a service started this way that stops without it crashes the app.
         val t = TimerLive.current.value
+        ensureChannel(this)
+        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        val shown = t ?: LiveTimer(title = "Timer", status = "", clock = "", running = false)
+        runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, build(this, shown), type) }
+            .onFailure {
+                TimerLive.serviceOn = false
+                stopSelf()
+                return START_NOT_STICKY
+            }
         if (t == null) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+            TimerLive.serviceOn = false
             stopSelf()
             return START_NOT_STICKY
         }
-        ensureChannel(this)
-        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        runCatching { ServiceCompat.startForeground(this, NOTIFICATION_ID, build(this, t), type) }
-            .onFailure { stopSelf(); return START_NOT_STICKY }
         scope.coroutineContext[kotlinx.coroutines.Job]?.children?.forEach { it.cancel() }
         scope.launch {
             TimerLive.current.collect { now ->
                 if (now == null) {
                     ServiceCompat.stopForeground(this@TimerService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                    TimerLive.serviceOn = false
                     stopSelf()
                 } else {
                     getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, build(this@TimerService, now))
@@ -136,6 +158,7 @@ class TimerService : Service() {
     }
 
     override fun onDestroy() {
+        TimerLive.serviceOn = false
         scope.cancel()
         super.onDestroy()
     }

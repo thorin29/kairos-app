@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.684.0
+
+- Fix: the app crashed a few seconds after Done on a timer (ForegroundServiceDidNotStartInTimeException). Every timer tick asked Android to start the timer notification's service. When Done cleared the timer before the service had started, it stopped without going foreground, and Android crashes an app for that. Now the service is started once (`TimerLive.serviceOn`), always goes foreground before anything else, and stops itself when the timer clears. `TimerLive.clear` no longer stops it directly.
+
 ## 0.683.0
 
 - Missed Max test singles (server 0.928+). An ✕ circle sits beside each attempt's check, in place of the plates icon (`SetRow.attempt`, `missed`, `MovementSetsViewModel.miss`). Missing drops the unticked sets after it and counts as done. Ticking a missed set makes it made. A missed set is never a new best. `MovementSetDto.missed`, `TargetSetDto.attempt`.
