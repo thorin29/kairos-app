@@ -1135,6 +1135,8 @@ data class MovementSetDto(
     val weight: Double? = null,
     val reps: Int? = null,
     val seconds: Int? = null,
+    /** A Max test single tried and not made (server 0.928+). */
+    val missed: Boolean = false,
 )
 
 @Serializable
@@ -1249,6 +1251,8 @@ data class TargetSetDto(
     val warmup: Boolean = false,
     /** A supplemental set after them, BBB or FSL (server 0.623+). */
     val supplemental: Boolean = false,
+    /** A Max test single (server 0.928+): made, or marked missed. */
+    val attempt: Boolean = false,
     /** A timed hold's target in seconds (server 0.637+); reps is 0 then. */
     val seconds: Int? = null,
 )
@@ -1375,6 +1379,8 @@ data class TrainingMaxDto(
     val weight: Double = 0.0,
     /** The end-of-cycle raise it starts at: 10 lower body, 5 upper (server 0.620+). */
     val step: Double = 5.0,
+    /** The Max test week (server 0.928+): the estimated max its singles work from. */
+    val est: Double? = null,
 )
 
 /** GET workouts/programs. */

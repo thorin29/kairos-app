@@ -1,5 +1,9 @@
 # Decisions
 
+## Missed Max test singles (0.683.0)
+
+A failed single gets an ✕ circle beside its check, no words. It counts as done and ends that lift's test, so the heavier singles left go. The server keeps it apart from logged sets. The ✕ takes the plates icon's place on those rows: there isn't room for both.
+
 ## Your plan on cards (0.682.0)
 
 Your plan had text straight on the background, cards that were only a border, Change and Edit as bare links, and a purple "Add a part". It now follows the rest of the app: every section is a white card, a row you can open is tapped (with a chevron), and actions are real buttons. Behavior is unchanged.

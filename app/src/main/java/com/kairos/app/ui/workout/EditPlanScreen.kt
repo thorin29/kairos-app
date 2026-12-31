@@ -677,14 +677,30 @@ private fun ProgramSection(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // The Max test week (0.683.0): the training max beside the estimated max.
+            if (info.maxes.any { it.est != null }) {
+                Text(
+                    "Training max \u00b7 Est. max",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
+            }
             info.maxes.forEach { m ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(m.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text(
-                        MovementSetsViewModel.fmt(m.weight),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    val est = m.est
+                    if (est != null) {
+                        Text(MovementSetsViewModel.fmt(m.weight) + " \u00b7 ", style = MaterialTheme.typography.bodyMedium)
+                        Text(MovementSetsViewModel.fmt(est), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    } else {
+                        Text(
+                            MovementSetsViewModel.fmt(m.weight),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
             // A 5 × 10 with another lift (0.672.0).

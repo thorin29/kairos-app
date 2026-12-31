@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.683.0
+
+- Missed Max test singles (server 0.928+). An ✕ circle sits beside each attempt's check, in place of the plates icon (`SetRow.attempt`, `missed`, `MovementSetsViewModel.miss`). Missing drops the unticked sets after it and counts as done. Ticking a missed set makes it made. A missed set is never a new best. `MovementSetDto.missed`, `TargetSetDto.attempt`.
+- In the Max test week, the program card and Your plan show "Training max · Est. max" (`TrainingMaxDto.est`).
+
 ## 0.682.0
 
 - Your plan on cards. The program card's Change movements is a button. Start date, end date and pause sit on a Dates card with rows to tap (`PlanDateRow`). Parts and Extra lifts are white cards whose rows open with a tap (chevron) instead of Change / Edit links. "+ Add a part" is the app's outlined button, not purple. Rebuild with Build my plan has a Start over card, and an "Each day" label heads the day cards.

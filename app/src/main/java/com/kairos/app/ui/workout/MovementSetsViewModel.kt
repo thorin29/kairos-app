@@ -43,6 +43,10 @@ data class SetRow(
     val warmup: Boolean = false,
     /** A supplemental set after them, BBB or FSL (v0.431). */
     val supplemental: Boolean = false,
+    /** A Max test single (0.683.0): made (ticked) or missed. */
+    val attempt: Boolean = false,
+    /** Tried and not made (0.683.0): saved, never a lift or a best. */
+    val missed: Boolean = false,
 )
 
 data class MovementSetsUi(
@@ -283,7 +287,7 @@ class MovementSetsViewModel(
      *  No history at all: nothing is a "best". */
     fun isNewBest(r: SetRow): Boolean {
         val recs = _ui.value.records
-        if (recs.isEmpty() || metric != "WEIGHT") return false
+        if (recs.isEmpty() || metric != "WEIGHT" || r.missed) return false
         val v = valueOf(r)
         val w = v.weight ?: return false
         val reps = v.reps ?: return false
@@ -291,7 +295,7 @@ class MovementSetsViewModel(
         val ceiling = recs.filter { it.reps >= reps }.maxOfOrNull { it.weight } ?: 0.0
         // Today's earlier ticked sets count too (0.680.0): ten sets of 10 at
         // the same weight are one new best, on the first, not ten.
-        val today = _ui.value.rows.takeWhile { it.key != r.key }.filter { it.saved }.mapNotNull { e ->
+        val today = _ui.value.rows.takeWhile { it.key != r.key }.filter { it.saved && !it.missed }.mapNotNull { e ->
             val ev = valueOf(e)
             val ew = ev.weight
             val er = ev.reps
@@ -386,11 +390,14 @@ class MovementSetsViewModel(
                     plus = t?.plus == true,
                     warmup = t?.warmup == true,
                     supplemental = t?.supplemental == true,
+                    attempt = t?.attempt == true,
+                    missed = s.missed,
                 )
             }
             // The sets still to do stay after the ones logged (v0.439): leaving
-            // early (or an accidental Log) never takes the rest with it.
-            val rest = target.drop(today.size).mapIndexed { j, t ->
+            // early (or an accidental Log) never takes the rest with it. A
+            // missed single ended the test (0.683.0): nothing heavier comes back.
+            val rest = (if (done.any { it.missed }) emptyList() else target.drop(today.size)).mapIndexed { j, t ->
                 val i = today.size + j
                 SetRow(
                     key = k++,
@@ -402,6 +409,7 @@ class MovementSetsViewModel(
                     plus = t.plus,
                     warmup = t.warmup,
                     supplemental = t.supplemental,
+                    attempt = t.attempt,
                 )
             }
             return done + rest
@@ -418,6 +426,7 @@ class MovementSetsViewModel(
                     plus = t.plus,
                     warmup = t.warmup,
                     supplemental = t.supplemental,
+                    attempt = t.attempt,
                 )
             }
         }
@@ -437,6 +446,7 @@ class MovementSetsViewModel(
         weight = if (metric == "WEIGHT" || (metric == "DURATION" && _ui.value.holdUnit != null)) num(r.w) ?: r.hintW else null,
         reps = if (metric == "WEIGHT" || metric == "REPS") num(r.r)?.toInt() ?: r.hintR else null,
         seconds = if (metric == "DURATION") num(r.s)?.toInt() ?: r.hintS else null,
+        missed = r.missed,
     )
 
     private fun complete(r: SetRow): Boolean {
@@ -543,9 +553,36 @@ class MovementSetsViewModel(
         _ui.update { u -> u.copy(rows = u.rows.map { if (it.key == key) f(it) else it }) }
 
     /** ✓: save this set (filling it from the hints), or un-tick it. */
+    /**
+     * Missed (0.683.0): a Max test single tried and not made. It counts as done
+     * and ends the test, so the heavier singles left go; again undoes it.
+     */
+    fun miss(key: Int) {
+        val rows = _ui.value.rows
+        val at = rows.indexOfFirst { it.key == key }
+        if (at < 0) return
+        val r = rows[at]
+        val next = if (r.missed) {
+            rows.map { if (it.key == key) it.copy(missed = false, saved = false) else it }
+        } else {
+            val w = valueOf(r).weight ?: return
+            rows.filterIndexed { i, x -> i <= at || x.saved }
+                .map { if (it.key == key) it.copy(missed = true, saved = true, w = fmt(w)) else it }
+        }
+        _ui.update { it.copy(rows = next) }
+        persist(next)
+    }
+
     fun tick(key: Int) {
         val rows = _ui.value.rows
         val r = rows.firstOrNull { it.key == key } ?: return
+        if (r.missed) {
+            // Made after all.
+            val made = rows.map { if (it.key == key) it.copy(missed = false) else it }
+            _ui.update { it.copy(rows = made) }
+            persist(made)
+            return
+        }
         val next = if (r.saved) {
             rows.map { if (it.key == key) it.copy(saved = false) else it }
         } else {

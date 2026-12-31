@@ -622,15 +622,36 @@ private fun SetCard(
                         Spacer(Modifier.weight(1f))
                     }
                 }
-                // ✓ fills in once the set is saved.
+                // A Max test single (0.683.0): ✕ marks it missed, beside its ✓.
+                if (row.attempt) {
+                    val missRed = Color(0xFFB91C1C)
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(if (row.missed) missRed else MaterialTheme.colorScheme.surface)
+                            .border(1.dp, if (row.missed) missRed else MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                            .clickable(enabled = enabled) { vm.miss(row.key) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            KairosIcons.Close,
+                            contentDescription = if (row.missed) "Undo missed: set $index" else "Missed: set $index",
+                            tint = if (row.missed) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+                // ✓ fills in once the set is saved (made, not missed).
+                val made = row.saved && !row.missed
                 Box(
                     Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (row.saved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
+                        .background(if (made) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
                         .border(
                             1.dp,
-                            if (row.saved) MaterialTheme.colorScheme.primary
+                            if (made) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
                             CircleShape,
                         )
@@ -639,14 +660,17 @@ private fun SetCard(
                 ) {
                     Icon(
                         KairosIcons.Check,
-                        contentDescription = if (row.saved) "Undo set $index" else "Done: set $index",
-                        tint = if (row.saved) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
+                        contentDescription = if (made) "Undo set $index" else "Done: set $index",
+                        tint = if (made) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp),
                     )
                 }
                 // A pair's or circuit's set on a bar keeps its plates (0.662.2);
                 // only removing is off there.
-                if (fixed && !strict) Box(Modifier.size(36.dp)) else if (onTimer != null || pairSecond) {
+                // A Max test single's ✕ takes the plates' place (0.683.0): no room for both.
+                if (row.attempt) {
+                    // nothing more
+                } else if (fixed && !strict) Box(Modifier.size(36.dp)) else if (onTimer != null || pairSecond) {
                     Box(
                         Modifier
                             .size(36.dp)

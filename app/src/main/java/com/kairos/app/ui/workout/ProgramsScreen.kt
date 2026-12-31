@@ -835,9 +835,19 @@ private fun ActiveProgramCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // The Max test week (0.683.0): the training max beside the estimated max.
+                if (info.maxes.any { it.est != null }) {
+                    Text(
+                        "Training max \u00b7 Est. max",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                    )
+                }
                 info.maxes.forEachIndexed { i, m ->
                     if (i > 0) HorizontalDivider()
-                    MaxRow(name = m.name, weight = m.weight)
+                    MaxRow(name = m.name, weight = m.weight, est = m.est)
                 }
                 // A 5 × 10 with another lift (0.672.0).
                 info.supplemental.forEach { m ->
@@ -874,10 +884,13 @@ private fun ActiveProgramCard(
 @Composable
 /** A training max, shown only (v0.495): it holds for the program and changes
  *  at the end of a cycle (Next cycle, or with changes) or by restarting. */
-private fun MaxRow(name: String, weight: Double) {
+private fun MaxRow(name: String, weight: Double, est: Double? = null) {
     Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(MovementSetsViewModel.fmt(weight), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        if (est != null) {
+            Text(MovementSetsViewModel.fmt(weight) + " \u00b7 ", style = MaterialTheme.typography.bodyLarge)
+        }
+        Text(MovementSetsViewModel.fmt(est ?: weight), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
     }
 }
 
