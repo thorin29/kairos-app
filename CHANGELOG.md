@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.686.0
+
+- Fix: coming back to the app from the icon always opened Home. The log showed the screen being rebuilt each time, without the app restarting: the 2-second splash ran again, and the app started from scratch behind it. Three changes:
+  - The splash shows once per run of the app (`SplashShown`), so a rebuilt screen restores where you were.
+  - MainActivity is `singleTask`, so the icon brings back the running app instead of starting a second copy.
+  - Each new screen of the app logs `activity create restored=… task=…` to diagnostics, to tell the two cases apart if it happens again.
+
 ## 0.685.0
 
 - Holds show a "Best 0:52" chip (server 0.929+, `MovementLogDto.bestSeconds`), green and updated once beaten today, plus "New best" on the hold that beats history and today's earlier holds (`holdTop`, `isHoldBest`).

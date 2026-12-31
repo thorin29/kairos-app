@@ -128,10 +128,13 @@ fun AppRoot(container: AppContainer) {
     }
 
     // Show the branded splash for at least ~2s on launch, even when the session
-    // resolves instantly, so the logo + καιρός is actually seen.
-    var minSplashDone by remember { mutableStateOf(false) }
+    // resolves instantly, so the logo + καιρός is actually seen. Only once per
+    // run of the app (0.686.0): coming back to it, the screen Android rebuilt
+    // opens straight away, so the screen you were on is restored, not Home.
+    var minSplashDone by remember { mutableStateOf(SplashShown.done) }
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(2000)
+        if (!minSplashDone) kotlinx.coroutines.delay(2000)
+        SplashShown.done = true
         minSplashDone = true
     }
 
@@ -1280,4 +1283,11 @@ private fun AuthenticatedApp(person: com.kairos.app.data.remote.dto.PersonDto) {
         // Over everything, the menu included.
         com.kairos.app.ui.tour.TourOverlay(isParent = person.kind == "PARENT" || person.role == "ADMIN")
     }
+}
+
+
+/** The launch splash has been shown this run of the app (0.686.0). */
+internal object SplashShown {
+    @Volatile
+    var done = false
 }

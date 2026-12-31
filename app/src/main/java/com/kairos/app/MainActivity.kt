@@ -29,6 +29,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // 0.686.0: each new screen of the app logs itself, so a jump back to
+        // Home shows whether Android rebuilt the screen or started another one.
+        com.kairos.app.data.diag.Breadcrumbs.drop(
+            "activity create restored=${savedInstanceState != null} task=$taskId",
+        )
         val container = (application as KairosApp).container
         // A recreated activity (rotation, restore) must not import the same
         // calendar file a second time.

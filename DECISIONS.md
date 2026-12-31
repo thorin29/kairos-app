@@ -1,5 +1,9 @@
 # Decisions
 
+## Back to where you were (0.686.0)
+
+The app icon should bring the running app back where you left it. Each return was starting the app over: the splash ran again and a fresh navigator began on Home. The splash now shows once per run, so a rebuilt screen restores its back stack. MainActivity is `singleTask`, so a launcher tap reaches the existing app rather than a new copy, and notification, widget and shortcut taps arrive through onNewIntent as before. One side effect: opening the app from its icon while the SOS or alarm screen is up returns to the app over it.
+
 ## The timer service always goes foreground before it stops (0.684.0)
 
 A service started with startForegroundService has to call startForeground within seconds, even if it's about to stop. Stopping it from the outside, or stopping because the timer already ended, could beat that call and crash the app. The service is now started once per timer, always goes foreground first, and is the only thing that stops itself.

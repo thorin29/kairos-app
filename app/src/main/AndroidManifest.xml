@@ -68,11 +68,15 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:label="@string/app_name"
             android:theme="@style/Theme.Kairos"
             android:windowSoftInputMode="adjustResize"
             android:supportsPictureInPicture="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation">
+            <!-- singleTask (0.686.0): the app icon brings back the one running
+                 app where you left it, never a second copy starting on Home;
+                 a notification or shortcut reaches it through onNewIntent. -->
             <!-- The floating timer window (picture-in-picture, v0.438); the size
                  changes it brings don't restart the activity, so a running
                  timer keeps going. -->
