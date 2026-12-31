@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.681.0
+
+- A carry's new best reads "New best for 40 yd" (its distance unit), not reps. Deadlift days' posterior-chain Lift more list (server 0.927+) shows on its own, since the app reads groups from the server.
+
 ## 0.680.0
 
 - "New best for N reps" only on the set that sets the record and any later set that beats it (`MovementSetsViewModel.isNewBest` counts today's earlier ticked sets), not on every set of a 5 × 10.

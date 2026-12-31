@@ -697,7 +697,12 @@ private fun SetCard(
                     )
                     if (newBest != null) {
                         Text(
-                            "New best for $newBest ${if (newBest == 1) "rep" else "reps"}",
+                            // A carry's "reps" are a distance (0.681.0): "for 40 yd".
+                            "New best for $newBest " + when {
+                                repsUnit != null -> repsUnit
+                                newBest == 1 -> "rep"
+                                else -> "reps"
+                            },
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = goodGreen(),
