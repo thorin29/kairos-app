@@ -1,5 +1,9 @@
 # Decisions
 
+## One rule for a workout day; one cardio a day (0.679.0)
+
+A late day stays late until everything on it is done or skipped, cardio included, the same as on its day. One cardio a day covers every workout trained that day, so the late page doesn't log cardio of its own: it shows what covered it, or points to today's page, and offers Skip. A late workout done on a day stays listed on that day, red with Logged, and its own day says when it was done.
+
 ## Lift more on a late workout (0.678.0)
 
 A late workout finished today stays on today's list ("logged late") with its page open, and that page offers Lift more for its own muscle group, adding to its own day. Today's workout keeps its own Lift more. Finished late blocks are marked `lateDone` so Rest all and the late count leave them alone.

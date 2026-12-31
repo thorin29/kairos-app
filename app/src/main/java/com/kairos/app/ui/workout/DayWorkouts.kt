@@ -165,7 +165,11 @@ internal fun DayWorkoutsList(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (lt.total > 0) {
+                    // Done late (0.679.0): kept on the day it was done, red with Logged.
+                    if (lt.finished) {
+                        Spacer(Modifier.height(6.dp))
+                        DoneChip(label = "Logged", positive = true)
+                    } else if (lt.total > 0) {
                         Spacer(Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             LinearProgressIndicator(

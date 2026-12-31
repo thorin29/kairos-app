@@ -567,6 +567,13 @@ data class WorkoutBlockDto(
     val extra: Boolean = false,
 )
 
+/** The cardio that covered a day's (server 0.924+): its name and the day it was done. */
+@Serializable
+data class CoveredByDto(
+    val name: String = "",
+    val date: String = "",
+)
+
 @Serializable
 data class WorkoutPlanDto(
     val date: String,
@@ -575,8 +582,10 @@ data class WorkoutPlanDto(
     val workouts: List<WorkoutBlockDto> = emptyList(),
     // Past days whose workout is still pending, each with its own plan.
     val overdue: List<OverdueWorkoutDto> = emptyList(),
-    /** Late workouts finished today (server 0.923+): their page stays open today. */
+    /** Late workouts finished on this day (server 0.923+ today, 0.924+ any day). */
     val lateDone: List<OverdueWorkoutDto> = emptyList(),
+    /** The days this day's own workout was logged late on (server 0.924+). */
+    val loggedLateOn: List<String> = emptyList(),
     /** "Chest · Legs · Arms": the same title the web's day page shows. */
     val title: String = "",
     /** The last 8 days for the week strip (server 0.608+). */
@@ -840,6 +849,8 @@ data class SimplePlanDto(
     val routine: WarmupRoutineDto? = null,
     /** Added to this day only from "+ Additional" (server 0.667+). */
     val extra: Boolean = false,
+    /** Cardio covered by cardio logged for another day (server 0.924+). */
+    val coveredBy: CoveredByDto? = null,
 )
 
 /** POST workouts/extras (server 0.667+): kind "mobility", "stretching" or "iso". */
@@ -1766,6 +1777,8 @@ data class OverdueWorkoutDto(
     val warmups: List<SimplePlanDto> = emptyList(),
     /** A late workout finished today (server 0.923+, `lateDone`): Lift more for that day. */
     val liftMore: LiftMoreDto? = null,
+    /** That day's cardio (server 0.924+): done when any cardio covered it. */
+    val cardio: List<SimplePlanDto> = emptyList(),
 )
 
 @Serializable

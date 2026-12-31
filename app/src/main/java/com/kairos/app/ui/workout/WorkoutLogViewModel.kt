@@ -167,6 +167,14 @@ data class WorkoutLogUiState(
     val order: List<String> = emptyList(),
     /** The day's Warm-up and Cardio plans. */
     val simple: List<com.kairos.app.data.remote.dto.SimplePlanDto> = emptyList(),
+    /** Late days for the list, oldest first (0.679.0): date to finished
+     *  (done late, kept on the day it was done). A day can have no lifts left
+     *  to list, only its warm-up or cardio. */
+    val lateDays: List<Pair<String, Boolean>> = emptyList(),
+    /** Each late day's cardio, by date (0.679.0): covered by any cardio that day. */
+    val lateCardio: Map<String, List<com.kairos.app.data.remote.dto.SimplePlanDto>> = emptyMap(),
+    /** The days this day's own workout was logged late on (0.679.0). */
+    val loggedLateOn: List<String> = emptyList(),
     /** Lift more on a late workout finished today, by its date (0.678.0). */
     val lateLiftMore: Map<String, com.kairos.app.data.remote.dto.LiftMoreDto> = emptyMap(),
     /** Each late day's warm-up, by date (0.676.0): shown when it's opened. */
@@ -423,7 +431,10 @@ class WorkoutLogViewModel(
                 order = plan.order,
                 simple = plan.simple,
                 lateWarmups = (plan.overdue + plan.lateDone).associate { od -> od.date to od.warmups },
-                lateLiftMore = plan.lateDone.mapNotNull { od -> od.liftMore?.let { od.date to it } }.toMap(),
+                lateCardio = (plan.overdue + plan.lateDone).associate { od -> od.date to od.cardio },
+                lateDays = (plan.overdue.map { it.date to false } + plan.lateDone.map { it.date to true }).sortedBy { it.first },
+                loggedLateOn = plan.loggedLateOn,
+                lateLiftMore = (plan.overdue + plan.lateDone).mapNotNull { od -> od.liftMore?.let { od.date to it } }.toMap(),
                 cardio = plan.cardio,
                 conditioning = plan.conditioning,
                 picks = plan.picks,
@@ -871,7 +882,7 @@ class WorkoutLogViewModel(
     /** Clear every still-pending overdue day in one go: the user is declaring
      *  they are not going back to do them. Today is untouched. */
     fun restOverdue() {
-        val days = _ui.value.blocks.filter { it.isOverdue && !it.lateDone }.mapNotNull { it.date }.distinct()
+        val days = _ui.value.lateDays.filter { !it.second }.map { it.first }
         if (days.isEmpty()) return
         _ui.update { it.copy(saving = true, actionError = null) }
         viewModelScope.launch {

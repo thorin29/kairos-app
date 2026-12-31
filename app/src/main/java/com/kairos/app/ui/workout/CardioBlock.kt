@@ -213,6 +213,8 @@ internal fun CardioBlock(
     onSkip: ((Boolean) -> Unit)?,
     /** 0.623: Start the GPS tracker for a run, walk, hike or ruck. */
     onTrack: ((String) -> Unit)? = null,
+    /** "Covered by Run · Wed Dec 30" (0.679.0): cardio logged for another day covers this one. */
+    coveredBy: String? = null,
 ) {
     var adding by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<CardioEntryDto?>(null) }
@@ -238,6 +240,9 @@ internal fun CardioBlock(
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     )
+                    if (entries.isEmpty() && coveredBy != null) {
+                        Text(coveredBy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     if (concept2?.connected == true) {
                         Row(
                             Modifier

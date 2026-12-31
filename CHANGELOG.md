@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.679.0
+
+- One rule for a workout day (server 0.924+). Late days come from the server's dates (`lateDays`), so a day with only warm-up or cardio left still has its card. Progress counts lifts, warm-up and cardio. A late workout's page shows its cardio (`LateCardioCard`): "Covered by Run · Wed Dec 30" once any cardio that day covers it, otherwise a note to log it on today's page, plus Skip. Today's cardio card says when cardio from another day covered it.
+- Late workouts done on a day stay on that day's list (any day, not just today) as "logged late" with a Logged badge. A past day's header says "logged late <day>" (`loggedLateOn`). Lift more also shows on a late day whose lifts are done while its cardio is still open. Rest all and the Workouts late count read `lateDays`.
+
 ## 0.678.0
 
 - Lift more on a late workout (server 0.923+). Late workouts finished today come back as `lateDone` and stay on today's list as "logged late", so the late page doesn't close after the last lift. It shows that day's Lift more card (`lateLiftMore`), which adds to that day (`addLateLiftMore`, `dismissLateLiftMore`). Today's own Lift more is unchanged. Rest all and the Workouts late count ignore finished ones (`WorkoutBlock.lateDone`), and Lift more's lifts don't count toward the card's progress.

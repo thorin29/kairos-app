@@ -328,32 +328,35 @@ fun WorkoutLogScreen(
                         else -> emptyList()
                     }
                     // Missed days (0.645.0): each its own entry above today's, so
-                    // today's workout is only today's. Their lifts and warm-up
-                    // count (0.676.1, as on any day); their cardio stays behind.
-                    val lateBlocks = if (ui.date == today) {
-                        overdueBlocks.filter { !it.date.isNullOrBlank() }.groupBy { it.date!! }.toSortedMap().map { (d, bs) ->
-                            val warm = ui.lateWarmups[d].orEmpty()
+                    // today's workout is only today's. Everything on the day counts
+                    // (0.679.0): lifts, warm-up and cardio, as on its day. Late ones
+                    // finished on a day stay listed on it (0.679.0), any day.
+                    val lateBlocks =
+                        ui.lateDays.map { (d, fin) ->
+                            val bs = overdueBlocks.filter { it.date == d }
+                            val warm = ui.lateWarmups[d].orEmpty() + ui.lateCardio[d].orEmpty()
                             // Lift more's lifts are extra (0.678.0): never counted.
                             val (done, total) = dayProgress(bs.filter { !it.extra }).let { (dn, t) ->
                                 (dn + warm.count { it.done || it.skipped }) to (t + warm.size)
                             }
+                            val parts = daySections(bs.filter { !it.extra }).map { it.title } +
+                                (if (ui.lateCardio[d].orEmpty().isNotEmpty()) listOf("Cardio") else emptyList())
                             DayBlockUi(
                                 key = "late:$d",
                                 time = null,
                                 late = LateDayUi(
                                     date = d,
                                     label = lateLabel(d),
-                                    title = bs.filter { !it.extra }.map { it.name }.distinct().joinToString(" \u00b7 ").ifBlank { "Workout" },
-                                    parts = daySections(bs.filter { !it.extra }).map { it.title },
+                                    title = bs.filter { !it.extra }.map { it.name }.distinct().joinToString(" \u00b7 ")
+                                        .ifBlank { warm.map { it.name }.distinct().joinToString(" \u00b7 ") }
+                                        .ifBlank { "Workout" },
+                                    parts = parts.distinct(),
                                     done = done,
                                     total = total,
-                                    finished = bs.any { it.lateDone },
+                                    finished = fin,
                                 ),
                             )
                         }
-                    } else {
-                        emptyList()
-                    }
                     val dayBlocks = lateBlocks + orderDayBlocks(
                         planBlocks +
                             ui.sports.map { DayBlockUi(key = it.eventId, time = it.start, sport = it) } +
@@ -451,6 +454,7 @@ fun WorkoutLogScreen(
                                 title = dayBlocks.count { it.sport?.state != "skipped" }.let { n -> if (n == 1) "1 workout" else "$n workouts" },
                                 progress = 0 to 0,
                                 late = lateDay,
+                                loggedLateOn = ui.loggedLateOn,
                                 strip = ui.strip,
                                 onPickDate = { showDatePicker = true },
                                 onPickDay = { vm.setDate(it) },
@@ -494,6 +498,14 @@ fun WorkoutLogScreen(
                                 onDone = { vm.setLateWarmup(day = openLate.date, plannedWorkoutId = w.plannedWorkoutId, done = it) },
                                 onSkip = { vm.setLateWarmupSkipped(day = openLate.date, plannedWorkoutId = w.plannedWorkoutId, skipped = it) },
                                 onChanged = { vm.load() },
+                            )
+                        }
+                        // That day's cardio (0.679.0): one cardio a day covers every
+                        // workout trained that day, so today's covers this one.
+                        ui.lateCardio[openLate.date].orEmpty().forEach { c ->
+                            LateCardioCard(
+                                plan = c,
+                                onSkip = { vm.setLateWarmupSkipped(day = openLate.date, plannedWorkoutId = c.plannedWorkoutId, skipped = it) },
                             )
                         }
                         daySections(overdueBlocks.filter { it.date == openLate.date }).forEach { section ->
@@ -580,6 +592,7 @@ fun WorkoutLogScreen(
                                 }
                             },
                             late = lateDay,
+                            loggedLateOn = ui.loggedLateOn,
                             progress = planProgress,
                             // Opened from Today's workouts (0.605.6): just this
                             // workout, no changing days here.
@@ -909,6 +922,9 @@ fun WorkoutLogScreen(
                                         { skipped: Boolean -> vm.setSimpleSkipped(plannedWorkoutId = p.plannedWorkoutId, skipped = skipped) }
                                     },
                                     onTrack = onStartTrack,
+                                    coveredBy = ui.simple.firstOrNull { it.category == "CARDIO" }?.coveredBy?.let { cb ->
+                                        "Covered by ${cb.name} \u00b7 ${lateLabel(cb.date)}"
+                                    },
                                 )
                             }
                             }
@@ -1390,6 +1406,8 @@ private fun DayHeader(
     onUndoAdjust: () -> Unit = {},
     /** A past day still open for logging (v0.545): "logging late". */
     late: Boolean = false,
+    /** The days this past day's workout was logged late on (0.679.0). */
+    loggedLateOn: List<String> = emptyList(),
     onPickDate: () -> Unit,
     onPickDay: (String) -> Unit,
     stripPage: (Int) -> com.kairos.app.data.remote.dto.WorkoutStripDto? = { null },
@@ -1439,7 +1457,11 @@ private fun DayHeader(
                     )
                 }
                 Text(
-                    dayLine(date, today) + if (late) " \u00b7 logging late" else "",
+                    dayLine(date, today) + when {
+                        late -> " \u00b7 logging late"
+                        loggedLateOn.isNotEmpty() -> " \u00b7 logged late " + loggedLateOn.joinToString(", ") { lateLabel(it) }
+                        else -> ""
+                    },
                     style = MaterialTheme.typography.labelLarge,
                     color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2710,4 +2732,40 @@ private fun flowCardsFor(flows: List<com.kairos.app.data.remote.dto.DayFlowDto>,
         titles[m.poolExerciseId] = if (parts.size in 1..3) parts.joinToString(" + ") { it.name } else f.title
     }
     return FlowCards(anchor = anchor, hidden = hidden, titles = titles)
+}
+
+
+/** A late day's cardio (0.679.0): covered by any cardio that day, logged from
+ *  today's page; Skip clears it. */
+@Composable
+private fun LateCardioCard(
+    plan: com.kairos.app.data.remote.dto.SimplePlanDto,
+    onSkip: (Boolean) -> Unit,
+) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(plan.name.ifBlank { "Cardio" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    when {
+                        plan.skipped -> "Skipped"
+                        plan.done && plan.coveredBy != null -> "Covered by ${plan.coveredBy.name} \u00b7 ${lateLabel(plan.coveredBy.date)}"
+                        plan.done -> "Logged"
+                        else -> "Log cardio on today's page. It covers this one too."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (plan.done && !plan.skipped) {
+                StatusChip(label = "Done", positive = true)
+            } else {
+                AccentOutlinedButton(onClick = { onSkip(!plan.skipped) }) { Text(if (plan.skipped) "Undo" else "Skip") }
+            }
+        }
+    }
 }
