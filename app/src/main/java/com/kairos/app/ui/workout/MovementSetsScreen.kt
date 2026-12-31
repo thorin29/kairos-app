@@ -344,6 +344,12 @@ fun MovementSetsScreen(
                         )
                     }
 
+                    // A hold's best time (0.685.0), green once beaten today.
+                    val holdBest = ui.bestSeconds
+                    val holdTop = vm.holdTop()
+                    if (holdBest != null && holdTop != null) {
+                        HoldBestChip(seconds = holdTop, beaten = holdTop > holdBest)
+                    }
                     val chips = if (isWeight && ui.repsUnit == null) vm.recordChips() else emptyList()
                     if (chips.isNotEmpty()) {
                         val now = vm.todayAt()
@@ -406,6 +412,7 @@ fun MovementSetsScreen(
                                 },
                             ),
                             newBest = if (r.saved && vm.isNewBest(r)) vm.valueOf(r).reps else null,
+                            holdBest = vm.isHoldBest(r),
                             jump = vm.jumpFor(r),
                             enabled = !ui.skipped,
                             strict = vm.strict() || ez || onBar,
@@ -516,6 +523,8 @@ private fun SetCard(
     sub: String,
     /** Reps of a set no earlier set matched, or null. */
     newBest: Int?,
+    /** A hold longer than any before (0.685.0): "New best". */
+    holdBest: Boolean = false,
     /** Percent over the recent top, when it's a big jump. */
     jump: Int? = null,
     enabled: Boolean,
@@ -711,7 +720,7 @@ private fun SetCard(
                     )
                 }
             }
-            if (sub.isNotBlank() || newBest != null) {
+            if (sub.isNotBlank() || newBest != null || holdBest) {
                 Row(Modifier.fillMaxWidth().padding(start = 28.dp, end = 8.dp)) {
                     Text(
                         sub,
@@ -719,6 +728,14 @@ private fun SetCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
+                    if (holdBest && newBest == null) {
+                        Text(
+                            "New best",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = goodGreen(),
+                        )
+                    }
                     if (newBest != null) {
                         Text(
                             // A carry's "reps" are a distance (0.681.0): "for 40 yd".
@@ -889,6 +906,29 @@ internal fun SuggestionCard(
 /** Green for a record, as on the web (emerald). */
 @Composable
 private fun goodGreen() = if (com.kairos.app.ui.theme.KairosThemeState.dark) Color(0xFF6EE7B7) else Color(0xFF047857)
+
+/** "Best 0:52": a hold's longest time (0.685.0). */
+@Composable
+private fun HoldBestChip(seconds: Int, beaten: Boolean) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .clip(shape)
+            .background(if (beaten) goodGreen().copy(alpha = 0.10f) else MaterialTheme.colorScheme.surface)
+            .border(1.dp, if (beaten) goodGreen().copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant, shape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Text("Best", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = if (beaten) goodGreen() else MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
 
 /** "5 reps 165": a best at one rep count. */
 @Composable
@@ -1797,6 +1837,7 @@ private fun CoreMoveSection(
                         },
                     ),
                     newBest = if (r.saved && vm.isNewBest(r)) vm.valueOf(r).reps else null,
+                            holdBest = vm.isHoldBest(r),
                     jump = vm.jumpFor(r),
                     enabled = true,
                     strict = vm.strict() || ez || onBar,

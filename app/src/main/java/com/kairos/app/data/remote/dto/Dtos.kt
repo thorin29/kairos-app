@@ -1156,6 +1156,8 @@ data class MovementLogDto(
     val skipped: Boolean = false,
     /** Best weight at each rep count before this day (server 0.610+). */
     val records: List<RepRecordDto> = emptyList(),
+    /** A hold's longest time before this day, seconds (server 0.929+). */
+    val bestSeconds: Int? = null,
     /** How it felt and anything that hurt, once answered (server 0.610+). */
     val feedback: MovementFeedbackDto? = null,
     /** The sets to aim for when the planned movement has a set scheme (a

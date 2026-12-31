@@ -67,6 +67,8 @@ data class MovementSetsUi(
     val pool: List<PoolExerciseDto> = emptyList(),
     /** Best weight at each rep count before today, for the movement being done. */
     val records: List<RepRecordDto> = emptyList(),
+    /** A hold's longest time before today (0.685.0), seconds. */
+    val bestSeconds: Int? = null,
     /** How it felt (EASY / SOLID / HARD / TOO_HARD) and where it hurt. */
     val effort: String? = null,
     val hurt: String? = null,
@@ -181,6 +183,7 @@ class MovementSetsViewModel(
                     doingId = log.loggedAs?.poolExerciseId,
                     doingName = log.loggedAs?.name,
                     records = log.records,
+                    bestSeconds = log.bestSeconds,
                     effort = fb?.effort,
                     hurt = fb?.hurt,
                 )
@@ -285,6 +288,22 @@ class MovementSetsViewModel(
 
     /** Nothing earlier as heavy for as many reps or more (records.ts isNewBest).
      *  No history at all: nothing is a "best". */
+    /** A hold's best so far today (0.685.0): the longer of history and today's ticked holds. */
+    fun holdTop(): Int? {
+        val best = _ui.value.bestSeconds ?: return null
+        if (metric != "DURATION") return null
+        return maxOf(best, _ui.value.rows.filter { it.saved }.mapNotNull { valueOf(it).seconds }.maxOrNull() ?: 0)
+    }
+
+    /** A hold longer than history and today's earlier holds (0.685.0): only that one says New best. */
+    fun isHoldBest(r: SetRow): Boolean {
+        val best = _ui.value.bestSeconds ?: return false
+        if (metric != "DURATION" || !r.saved) return false
+        val sec = valueOf(r).seconds ?: return false
+        val before = _ui.value.rows.takeWhile { it.key != r.key }.filter { it.saved }.mapNotNull { valueOf(it).seconds }.maxOrNull() ?: 0
+        return sec > maxOf(best, before)
+    }
+
     fun isNewBest(r: SetRow): Boolean {
         val recs = _ui.value.records
         if (recs.isEmpty() || metric != "WEIGHT" || r.missed) return false
@@ -781,6 +800,7 @@ class MovementSetsViewModel(
                     lastDate = log.last?.date,
                     lastEffort = log.last?.effort,
                     records = log.records,
+                    bestSeconds = log.bestSeconds,
                     about = log.about,
                     bar = log.bar,
                     rows = u.rows.mapIndexed { i, r ->

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.685.0
+
+- Holds show a "Best 0:52" chip (server 0.929+, `MovementLogDto.bestSeconds`), green and updated once beaten today, plus "New best" on the hold that beats history and today's earlier holds (`holdTop`, `isHoldBest`).
+
 ## 0.684.0
 
 - Fix: the app crashed a few seconds after Done on a timer (ForegroundServiceDidNotStartInTimeException). Every timer tick asked Android to start the timer notification's service. When Done cleared the timer before the service had started, it stopped without going foreground, and Android crashes an app for that. Now the service is started once (`TimerLive.serviceOn`), always goes foreground before anything else, and stops itself when the timer clears. `TimerLive.clear` no longer stops it directly.
