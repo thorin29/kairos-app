@@ -139,16 +139,21 @@ internal fun ExtraLiftsCard(
         }
     }
     val lists = if (groups == null) d.lists else d.lists.filter { it.group in groups }
+    // On a card (0.682.0); each group a row to tap.
+    OutlinedCard(Modifier.fillMaxWidth()) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (titled) {
-            Text("Extra lifts", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "EXTRA LIFTS",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Text(
                 "Offered after your last lift. Kept when you change programs.",
                 style = MaterialTheme.typography.bodySmall,
@@ -156,16 +161,26 @@ internal fun ExtraLiftsCard(
             )
         }
         lists.forEach { l ->
-            Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
-                Text(l.label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(88.dp))
-                Text(
-                    if (l.lifts.isEmpty()) "None" else l.lifts.joinToString(" \u00b7 ") { it.name },
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { editing = l.group }) { Text("Edit") }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClickLabel = "Edit") { editing = l.group }
+                    .padding(vertical = 8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(l.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (l.lifts.isEmpty()) "None" else l.lifts.joinToString(" \u00b7 ") { it.name },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Icon(KairosIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             }
         }
+    }
     }
     // Its own page (0.667.0), not an editor opening inside the card.
     lists.firstOrNull { it.group == editing }?.let { l ->

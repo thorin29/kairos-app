@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.682.0
+
+- Your plan on cards. The program card's Change movements is a button. Start date, end date and pause sit on a Dates card with rows to tap (`PlanDateRow`). Parts and Extra lifts are white cards whose rows open with a tap (chevron) instead of Change / Edit links. "+ Add a part" is the app's outlined button, not purple. Rebuild with Build my plan has a Start over card, and an "Each day" label heads the day cards.
+
 ## 0.681.0
 
 - A carry's new best reads "New best for 40 yd" (its distance unit), not reps. Deadlift days' posterior-chain Lift more list (server 0.927+) shows on its own, since the app reads groups from the server.

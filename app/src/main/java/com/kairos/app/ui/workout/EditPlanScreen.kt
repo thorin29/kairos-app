@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
@@ -175,80 +176,61 @@ fun EditPlanScreen(
                             ProgramSection(info = x, canChange = x.setup != null, onChange = { onEditProgram(x.id) })
                         }
                     }
+                    // Dates (0.682.0): on a card, each a row to tap.
                     item(key = "starts-on") {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(
-                                "Starts on",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                com.kairos.app.ui.common.AccentOutlinedButton(
-                                    onClick = { showStart = true },
+                        androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                                Text(
+                                    "DATES",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                PlanDateRow(
+                                    label = "Starts on",
+                                    note = null,
+                                    value = ui.weeklyStart.ifEmpty { "Active now" },
                                     enabled = !ui.busy,
-                                ) {
-                                    Text(if (ui.weeklyStart.isNotEmpty()) ui.weeklyStart else "Active now")
-                                }
-                                if (ui.weeklyStart.isNotEmpty()) {
-                                    TextButton(onClick = { vm.setStartDate("") }, enabled = !ui.busy) {
-                                        Text("Clear")
-                                    }
-                                }
-                            }
-                            Text(
-                                "Pick a future day to start this plan; blank starts now.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            // An optional last day (v0.496): after it, no prompts.
-                            Text(
-                                "Ends on",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                com.kairos.app.ui.common.AccentOutlinedButton(
-                                    onClick = { showEnd = true },
-                                    enabled = !ui.busy,
-                                ) {
-                                    Text(if (ui.weeklyEnd.isNotEmpty()) ui.weeklyEnd else "No end")
-                                }
+                                    onOpen = { showStart = true },
+                                    onClear = if (ui.weeklyStart.isNotEmpty()) ({ vm.setStartDate("") }) else null,
+                                )
+                                HorizontalDivider()
                                 // With no end date, where the program's cycle ends (0.671.0):
                                 // the plan carries on after it, so it's shown, not set.
                                 val a = programs?.active
                                 val on = a?.spanEndsOn ?: a?.endsOn
-                                if (ui.weeklyEnd.isEmpty() && a != null && on != null) {
-                                    Text(
-                                        "${a.name} ${if (a.spanEndsOn != null) "7th week" else "cycle"} ends ${com.kairos.app.ui.common.dueDateShort(on)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                                if (ui.weeklyEnd.isNotEmpty()) {
-                                    TextButton(onClick = { vm.setEndDate("") }, enabled = !ui.busy) {
-                                        Text("Clear")
+                                PlanDateRow(
+                                    label = "Ends on",
+                                    note = if (ui.weeklyEnd.isEmpty() && a != null && on != null) {
+                                        "${a.name} ${if (a.spanEndsOn != null) "7th week" else "cycle"} ends ${com.kairos.app.ui.common.dueDateShort(on)}"
+                                    } else null,
+                                    value = ui.weeklyEnd.ifEmpty { "No end" },
+                                    enabled = !ui.busy,
+                                    onOpen = { showEnd = true },
+                                    onClear = if (ui.weeklyEnd.isNotEmpty()) ({ vm.setEndDate("") }) else null,
+                                )
+                                HorizontalDivider()
+                                Row(
+                                    Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("Weekly plan", style = MaterialTheme.typography.bodyLarge)
+                                        if (!ui.weeklyActive) {
+                                            Text(
+                                                "Paused \u2014 no weekly prompts. A rotation, if any, still runs.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                    com.kairos.app.ui.common.AccentOutlinedButton(
+                                        onClick = { vm.setWeeklyActive(!ui.weeklyActive) },
+                                        enabled = !ui.busy,
+                                    ) {
+                                        Text(if (ui.weeklyActive) "Pause" else "Resume")
                                     }
                                 }
-                            }
-                            TextButton(
-                                onClick = { vm.setWeeklyActive(!ui.weeklyActive) },
-                                enabled = !ui.busy,
-                            ) {
-                                Text(if (ui.weeklyActive) "Pause weekly plan" else "Resume weekly plan")
-                            }
-                            if (!ui.weeklyActive) {
-                                Text(
-                                    "Paused \u2014 no weekly prompts. A rotation, if any, still runs.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
                             }
                         }
                     }
@@ -263,10 +245,30 @@ fun EditPlanScreen(
                     }
                     // Lift more's lists (server 0.903+).
                     item(key = "extra-lifts") { ExtraLiftsCard() }
+                    // Start over (0.682.0): its own card, a real button.
                     item(key = "rebuild") {
-                        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
-                            androidx.compose.material3.TextButton(onClick = onRebuild) { Text("Rebuild with Build my plan") }
+                        androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Start over", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "Answer a few questions and build a new plan.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                com.kairos.app.ui.common.AccentOutlinedButton(onClick = onRebuild, modifier = Modifier.fillMaxWidth()) {
+                                    Text("Rebuild with Build my plan")
+                                }
+                            }
                         }
+                    }
+                    item(key = "each-day") {
+                        Text(
+                            "EACH DAY",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                        )
                     }
                     items(ui.days, key = { it.day }) { d ->
                         DayCard(
@@ -697,8 +699,41 @@ private fun ProgramSection(
                 }
             }
             if (canChange) {
-                androidx.compose.material3.TextButton(onClick = onChange) { Text("Change movements") }
+                com.kairos.app.ui.common.AccentOutlinedButton(onClick = onChange, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    Text("Change movements")
+                }
             }
         }
+    }
+}
+
+
+/** A date on Your plan's Dates card (0.682.0): label, the day (or its
+ *  default), tap to pick, Clear when one is set. */
+@Composable
+private fun PlanDateRow(
+    label: String,
+    note: String?,
+    value: String,
+    enabled: Boolean,
+    onOpen: () -> Unit,
+    onClear: (() -> Unit)?,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled) { onOpen() }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge)
+            if (note != null) {
+                Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        if (onClear != null) TextButton(onClick = onClear, enabled = enabled) { Text("Clear") }
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(KairosIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }

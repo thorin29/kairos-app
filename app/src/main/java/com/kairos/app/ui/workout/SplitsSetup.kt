@@ -212,11 +212,11 @@ internal fun PlanPartsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int 
     LaunchedEffect(openKey) { if (openKey > 0) openPart(kind = "splits") }
     LaunchedEffect(openStretchKey) { if (openStretchKey > 0) openPart(kind = "stretch") }
     val p = parts
+    // On a card (0.682.0), like the rest of Your plan.
+    androidx.compose.material3.OutlinedCard(Modifier.fillMaxWidth()) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -239,10 +239,11 @@ internal fun PlanPartsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int 
             )
         }
         if (p != null && p.addable.isNotEmpty()) {
-            OutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("+ Add a part", color = SplitsPurple, fontWeight = FontWeight.SemiBold)
+            com.kairos.app.ui.common.AccentOutlinedButton(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) {
+                Text("+ Add a part")
             }
         }
+    }
     }
     if (adding && p != null) {
         com.kairos.app.ui.common.AnimatedDialog(onDismissRequest = { adding = false }, title = "Add a part", confirmButton = { TextButton(onClick = { adding = false }) { Text("Close") } }) {
@@ -274,13 +275,24 @@ internal fun PlanPartsCard(refreshKey: Int, onChanged: () -> Unit, openKey: Int 
 
 @Composable
 private fun PartRow(color: Color, name: String, line: String, action: String?, onAction: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    // A row to tap (0.682.0), not a Change link beside it.
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .then(if (action != null) Modifier.clickable(onClickLabel = action) { onAction() } else Modifier)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Box(Modifier.size(width = 6.dp, height = 36.dp).clip(RoundedCornerShape(3.dp)).background(color))
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (action != null) TextButton(onClick = onAction) { Text(action) }
+        if (action != null) {
+            Icon(KairosIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
     }
 }
 

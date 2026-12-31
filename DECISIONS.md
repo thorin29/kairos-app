@@ -1,5 +1,9 @@
 # Decisions
 
+## Your plan on cards (0.682.0)
+
+Your plan had text straight on the background, cards that were only a border, Change and Edit as bare links, and a purple "Add a part". It now follows the rest of the app: every section is a white card, a row you can open is tapped (with a chevron), and actions are real buttons. Behavior is unchanged.
+
 ## A new best is one set (0.680.0)
 
 Today's earlier ticked sets count toward the record, so only the set that beats history, or a later set that beats that one, says "New best".
