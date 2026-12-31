@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.680.0
+
+- "New best for N reps" only on the set that sets the record and any later set that beats it (`MovementSetsViewModel.isNewBest` counts today's earlier ticked sets), not on every set of a 5 × 10.
+
 ## 0.679.0
 
 - One rule for a workout day (server 0.924+). Late days come from the server's dates (`lateDays`), so a day with only warm-up or cardio left still has its card. Progress counts lifts, warm-up and cardio. A late workout's page shows its cardio (`LateCardioCard`): "Covered by Run · Wed Dec 30" once any cardio that day covers it, otherwise a note to log it on today's page, plus Skip. Today's cardio card says when cardio from another day covered it.

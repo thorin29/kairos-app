@@ -289,7 +289,15 @@ class MovementSetsViewModel(
         val reps = v.reps ?: return false
         if (w <= 0 || reps <= 0) return false
         val ceiling = recs.filter { it.reps >= reps }.maxOfOrNull { it.weight } ?: 0.0
-        return w > ceiling
+        // Today's earlier ticked sets count too (0.680.0): ten sets of 10 at
+        // the same weight are one new best, on the first, not ten.
+        val today = _ui.value.rows.takeWhile { it.key != r.key }.filter { it.saved }.mapNotNull { e ->
+            val ev = valueOf(e)
+            val ew = ev.weight
+            val er = ev.reps
+            if (ew != null && er != null && er >= reps) ew else null
+        }.maxOrNull() ?: 0.0
+        return w > maxOf(ceiling, today)
     }
 
     /** Percent over the recent top when a set is more than 10% heavier
