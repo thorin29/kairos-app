@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.678.0
+
+- Lift more on a late workout (server 0.923+). Late workouts finished today come back as `lateDone` and stay on today's list as "logged late", so the late page doesn't close after the last lift. It shows that day's Lift more card (`lateLiftMore`), which adds to that day (`addLateLiftMore`, `dismissLateLiftMore`). Today's own Lift more is unchanged. Rest all and the Workouts late count ignore finished ones (`WorkoutBlock.lateDone`), and Lift more's lifts don't count toward the card's progress.
+
 ## 0.677.0
 
 - Not playing before a game (server 0.922+): the Workouts card and the sport page show Not playing until the game ends, and Playing to undo (`WorkoutLogViewModel.setSportPlaying` → `/api/v1/sport/playing`). After it: "Did you play?" / "Yes, I played" / "You didn't play". Calendar game rows say Playing / Not playing (was "I'm playing") and now show on every sport event. Home asks "Did you play?" with a "Didn't play" pill.

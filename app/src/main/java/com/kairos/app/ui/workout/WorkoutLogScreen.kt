@@ -333,7 +333,8 @@ fun WorkoutLogScreen(
                     val lateBlocks = if (ui.date == today) {
                         overdueBlocks.filter { !it.date.isNullOrBlank() }.groupBy { it.date!! }.toSortedMap().map { (d, bs) ->
                             val warm = ui.lateWarmups[d].orEmpty()
-                            val (done, total) = dayProgress(bs).let { (dn, t) ->
+                            // Lift more's lifts are extra (0.678.0): never counted.
+                            val (done, total) = dayProgress(bs.filter { !it.extra }).let { (dn, t) ->
                                 (dn + warm.count { it.done || it.skipped }) to (t + warm.size)
                             }
                             DayBlockUi(
@@ -342,10 +343,11 @@ fun WorkoutLogScreen(
                                 late = LateDayUi(
                                     date = d,
                                     label = lateLabel(d),
-                                    title = bs.map { it.name }.distinct().joinToString(" \u00b7 ").ifBlank { "Workout" },
-                                    parts = daySections(bs).map { it.title },
+                                    title = bs.filter { !it.extra }.map { it.name }.distinct().joinToString(" \u00b7 ").ifBlank { "Workout" },
+                                    parts = daySections(bs.filter { !it.extra }).map { it.title },
                                     done = done,
                                     total = total,
+                                    finished = bs.any { it.lateDone },
                                 ),
                             )
                         }
@@ -477,7 +479,7 @@ fun WorkoutLogScreen(
                     if (openLate != null) {
                         Column {
                             Text(
-                                "${openLate.label} \u00b7 logging late",
+                                "${openLate.label} \u00b7 ${if (openLate.finished) "logged late" else "logging late"}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.error,
@@ -503,6 +505,15 @@ fun WorkoutLogScreen(
                                 onOpenCalculatorFor = openCalc,
                                 onOpenSets = openSets,
                                 onOpenCore = openCore,
+                            )
+                        }
+                        // Lift more for this late workout (0.678.0), once its lifts are
+                        // done: its own muscle group, added to its own day.
+                        ui.lateLiftMore[openLate.date]?.let { lm ->
+                            LiftMoreCard(
+                                liftMore = lm,
+                                onAdd = { g, ids -> vm.addLateLiftMore(day = openLate.date, group = g, ids = ids) },
+                                onDismiss = { vm.dismissLateLiftMore(day = openLate.date) },
                             )
                         }
                         return@Column

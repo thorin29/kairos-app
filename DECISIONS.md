@@ -1,5 +1,9 @@
 # Decisions
 
+## Lift more on a late workout (0.678.0)
+
+A late workout finished today stays on today's list ("logged late") with its page open, and that page offers Lift more for its own muscle group, adding to its own day. Today's workout keeps its own Lift more. Finished late blocks are marked `lateDone` so Rest all and the late count leave them alone.
+
 ## Not playing before a game (0.677.0)
 
 Every sport game can be marked Not playing before it starts, on the Workouts card and the sport page, with Playing to undo. Server-side it is the same answer as "No" afterwards. The wording is Playing / Not playing everywhere and "Did you play?" after a game.

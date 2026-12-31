@@ -340,7 +340,7 @@ fun WorkoutsScreen(
                     // skip" below only ever clears TODAY. Without this, skipping
                     // from here looked like it did nothing: the late count is for
                     // an earlier date and stayed pending.
-                    val overdueDays = ui.blocks.filter { it.isOverdue }.mapNotNull { it.date }.distinct()
+                    val overdueDays = ui.blocks.filter { it.isOverdue && !it.lateDone }.mapNotNull { it.date }.distinct()
                     if (overdueDays.isNotEmpty()) {
                         OutlinedCard(Modifier.fillMaxWidth()) {
                             Row(

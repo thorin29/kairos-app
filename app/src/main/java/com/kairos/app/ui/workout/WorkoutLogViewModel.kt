@@ -85,6 +85,8 @@ data class WorkoutBlock(
     // The day this block logs to (null = the screen's date).
     val date: String? = null,
     val isOverdue: Boolean = false,
+    /** A late workout finished today (0.678.0): listed with the late ones, no longer late. */
+    val lateDone: Boolean = false,
     /** The plan's category; strength plans open each movement's set logger. */
     val category: String? = null,
     /** A Core day: one card, opening every movement on one screen (v0.446). */
@@ -165,6 +167,8 @@ data class WorkoutLogUiState(
     val order: List<String> = emptyList(),
     /** The day's Warm-up and Cardio plans. */
     val simple: List<com.kairos.app.data.remote.dto.SimplePlanDto> = emptyList(),
+    /** Lift more on a late workout finished today, by its date (0.678.0). */
+    val lateLiftMore: Map<String, com.kairos.app.data.remote.dto.LiftMoreDto> = emptyMap(),
     /** Each late day's warm-up, by date (0.676.0): shown when it's opened. */
     val lateWarmups: Map<String, List<com.kairos.app.data.remote.dto.SimplePlanDto>> = emptyMap(),
     /** The day's cardio entries, Concept2 rows included. */
@@ -384,6 +388,8 @@ class WorkoutLogViewModel(
             )
         val overdueBlocks = plan.overdue.flatMap { od ->
             od.workouts.map { b -> toBlock(b, "${b.plannedWorkoutId}@${od.date}", od.date, true) }
+        } + plan.lateDone.flatMap { od ->
+            od.workouts.map { b -> toBlock(b, "${b.plannedWorkoutId}@${od.date}", od.date, true).copy(lateDone = true) }
         }
         val todayBlocks = src.map { b -> toBlock(b, b.plannedWorkoutId, null, false) }
         val blocks = overdueBlocks + todayBlocks
@@ -416,7 +422,8 @@ class WorkoutLogViewModel(
                 workoutTime = plan.workoutTime,
                 order = plan.order,
                 simple = plan.simple,
-                lateWarmups = plan.overdue.associate { od -> od.date to od.warmups },
+                lateWarmups = (plan.overdue + plan.lateDone).associate { od -> od.date to od.warmups },
+                lateLiftMore = plan.lateDone.mapNotNull { od -> od.liftMore?.let { od.date to it } }.toMap(),
                 cardio = plan.cardio,
                 conditioning = plan.conditioning,
                 picks = plan.picks,
@@ -758,6 +765,24 @@ class WorkoutLogViewModel(
         }
     }
 
+    /** Lift more on a late workout (0.678.0): the lifts go on that late day. */
+    fun addLateLiftMore(day: String, group: String, ids: List<String>) {
+        _ui.update { it.copy(lateLiftMore = it.lateLiftMore - day) }
+        viewModelScope.launch {
+            runCatching { session.liftMore(date = day, group = group, ids = ids) }
+                .onFailure { e -> _ui.update { it.copy(actionError = (e as? ApiException)?.error?.message ?: "Couldn't add those.") } }
+            load()
+        }
+    }
+
+    /** "Not today" on a late workout's Lift more (0.678.0). */
+    fun dismissLateLiftMore(day: String) {
+        _ui.update { it.copy(lateLiftMore = it.lateLiftMore - day) }
+        viewModelScope.launch {
+            runCatching { session.liftMoreDismiss(date = day) }
+        }
+    }
+
     /** Lift more's "Not today". */
     fun dismissLiftMore() {
         val d = date ?: return
@@ -846,7 +871,7 @@ class WorkoutLogViewModel(
     /** Clear every still-pending overdue day in one go: the user is declaring
      *  they are not going back to do them. Today is untouched. */
     fun restOverdue() {
-        val days = _ui.value.blocks.filter { it.isOverdue }.mapNotNull { it.date }.distinct()
+        val days = _ui.value.blocks.filter { it.isOverdue && !it.lateDone }.mapNotNull { it.date }.distinct()
         if (days.isEmpty()) return
         _ui.update { it.copy(saving = true, actionError = null) }
         viewModelScope.launch {
@@ -962,6 +987,9 @@ class WorkoutLogViewModel(
         return if (q.date == plan.date) plan.copy(workouts = plan.workouts.map { patch(it) })
         else plan.copy(
             overdue = plan.overdue.map { od ->
+                if (od.date == q.date) od.copy(workouts = od.workouts.map { patch(it) }) else od
+            },
+            lateDone = plan.lateDone.map { od ->
                 if (od.date == q.date) od.copy(workouts = od.workouts.map { patch(it) }) else od
             },
         )

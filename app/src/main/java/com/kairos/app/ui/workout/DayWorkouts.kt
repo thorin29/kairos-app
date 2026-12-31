@@ -72,6 +72,8 @@ internal data class LateDayUi(
     val parts: List<String>,
     val done: Int,
     val total: Int,
+    /** Finished late today (0.678.0): still listed today, for Lift more. */
+    val finished: Boolean = false,
 )
 
 /** Timed blocks by time; a block without one after them, in the order given. */
@@ -150,7 +152,7 @@ internal fun DayWorkoutsList(
             if (lt != null) {
                 BlockCard(color = MaterialTheme.colorScheme.error, onClick = { onOpen(b.key) }, container = lateTint()) {
                     Text(
-                        "${lt.label} \u00b7 logging late",
+                        "${lt.label} \u00b7 ${if (lt.finished) "logged late" else "logging late"}",
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.error,
