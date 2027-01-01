@@ -1759,6 +1759,8 @@ data class TrainingDayDto(
     val kinds: List<String> = emptyList(),
     val label: String = "",
     val status: String? = null,
+    /** Done on a later day (server 0.930+): a red outline around the day. */
+    val late: Boolean = false,
 )
 
 /** POST workouts/sets: every saved set of one planned movement, in order.

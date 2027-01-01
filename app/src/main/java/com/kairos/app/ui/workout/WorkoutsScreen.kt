@@ -631,16 +631,25 @@ private fun WeeklyTrainingCard(t: com.kairos.app.data.remote.dto.WeeklyTrainingD
                                 val k1 = d.kinds.firstOrNull()
                                 val k2 = d.kinds.getOrNull(1)
                                 val dayShape = RoundedCornerShape(6.dp)
+                                // Done on a later day (0.687.0): a red outline just outside
+                                // the tile. Every tile keeps room for it, so they line up.
+                                Box(
+                                    Modifier
+                                        .size(width = 40.dp, height = 34.dp)
+                                        .then(
+                                            if (d.late) Modifier.border(2.dp, Color(0xFFDC2626), RoundedCornerShape(8.dp))
+                                            else Modifier,
+                                        ),
+                                    contentAlignment = Alignment.Center,
+                                ) {
                                 if (k1 == null && d.status == "rest") {
                                     RestSquare(
                                         modifier = Modifier
-                                            .padding(vertical = 3.dp)
                                             .size(width = 34.dp, height = 28.dp)
                                             .clip(dayShape),
                                     )
                                 } else androidx.compose.foundation.Canvas(
                                     Modifier
-                                        .padding(vertical = 3.dp)
                                         .size(width = 34.dp, height = 28.dp)
                                         .clip(dayShape)
                                         .then(
@@ -673,6 +682,7 @@ private fun WeeklyTrainingCard(t: com.kairos.app.data.remote.dto.WeeklyTrainingD
                                             drawPath(path, colorOf(k1))
                                         }
                                     }
+                                }
                                 }
                                 Text(
                                     d.label,

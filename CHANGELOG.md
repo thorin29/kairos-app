@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.687.0
+
+- Weekly training's This week draws a red outline just outside a day whose workout was done on a later day (server 0.930+, `TrainingDayDto.late`). Every day keeps room for the outline, so the tiles line up.
+
 ## 0.686.1
 
 - Ice time: an open section's Sign up ↗ sits on the line under its name, lined up with it, so opening a section no longer squeezes a name like "Youth open hockey" onto two lines.
