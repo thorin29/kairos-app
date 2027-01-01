@@ -2392,12 +2392,26 @@ private fun TaskRow(task: TaskDto, busy: Boolean, vm: HomeViewModel, onLogWorkou
     }
     // Workout prompts open the action sheet; ordinary completable rows toggle.
     val tappable = !busy && (task.isWorkout || task.completable)
+    // A check-and-replace task opens its dates (0.688.0) instead of ticking.
+    var sheet by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (sheet && task.check != null) {
+        com.kairos.app.ui.tasks.CheckTaskSheet(
+            task.title, task.dueDate, task.check, busy,
+            onStillGood = { vm.toggle(task.id, false) },
+            onReplaced = { vm.replaced(task.id) },
+            onClose = { sheet = false },
+        )
+    }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = tappable) {
-                if (task.isWorkout) onLogWorkout(task.dueDate) else vm.toggle(task.id, done)
+                when {
+                    task.isWorkout -> onLogWorkout(task.dueDate)
+                    task.check != null && !done -> sheet = true
+                    else -> vm.toggle(task.id, done)
+                }
             }
             .padding(vertical = 12.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2438,11 +2452,6 @@ private fun TaskRow(task: TaskDto, busy: Boolean, vm: HomeViewModel, onLogWorkou
                     },
                 )
             }
-        }
-        // A check-and-replace task (0.673.0): ticking it is Still good;
-        // Replaced starts it over (at the last check, ticking it is Replaced).
-        if (task.check != null && !task.check.last && !done) {
-            androidx.compose.material3.OutlinedButton(onClick = { vm.replaced(task.id) }, enabled = !busy) { Text("Replaced") }
         }
     }
 }

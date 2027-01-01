@@ -445,7 +445,14 @@ data class TaskDto(
 
 /** A check-and-replace task's open check (server 0.918+). */
 @Serializable
-data class TaskCheckDto(val last: Boolean = false)
+data class TaskCheckDto(
+    val last: Boolean = false,
+    /** Server 0.931+: when it was last replaced and when to replace it by. */
+    val lastReplaced: String? = null,
+    val replaceBy: String? = null,
+    /** Server 0.931+: its check isn't due yet, so Still good changes nothing. */
+    val early: Boolean = false,
+)
 
 /** A check-and-replace task's points (server 0.918+): months to check, to
  *  replace by, and when it was last replaced. */

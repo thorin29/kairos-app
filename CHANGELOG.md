@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.688.0
+
+- Tapping a check task (its row or its circle, on Tasks and Home) opens `CheckTaskSheet` instead of ticking it: Last replaced, Next check, Replace by, then Still good or Replaced it. Before it's due (server 0.931+, `TaskCheckDto.early`) it reads Checked, still good, which changes nothing. The Replaced button beside the row is gone.
+
 ## 0.687.0
 
 - Weekly training's This week draws a red outline just outside a day whose workout was done on a later day (server 0.930+, `TrainingDayDto.late`). Every day keeps room for the outline, so the tiles line up.

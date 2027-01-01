@@ -217,6 +217,11 @@ private fun OpenRow(
     highlighted: Boolean = false,
     onReplaced: (String) -> Unit = {},
 ) {
+    // A check-and-replace task opens its dates (0.688.0) instead of ticking.
+    var sheet by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (sheet && t.check != null) {
+        CheckTaskSheet(t.title, t.dueISO, t.check, busy, onStillGood = { onComplete(t.id) }, onReplaced = { onReplaced(t.id) }, onClose = { sheet = false })
+    }
     Row(
         Modifier.fillMaxWidth()
             .then(
@@ -241,10 +246,14 @@ private fun OpenRow(
             Box(
                 Modifier.size(22.dp).clip(RoundedCornerShape(999.dp))
                     .border(2.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(999.dp))
-                    .clickable(enabled = !busy) { onComplete(t.id) },
+                    .clickable(enabled = !busy) { if (t.check != null) sheet = true else onComplete(t.id) },
             )
         }
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier.weight(1f).then(
+                if (t.check != null && isOwn && !editMode) Modifier.clickable(enabled = !busy) { sheet = true } else Modifier,
+            ),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (t.recurring) {
                     Icon(
@@ -262,11 +271,6 @@ private fun OpenRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = if (t.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
-        // A check-and-replace task (0.673.0): ticking it is Still good;
-        // Replaced starts it over (at the last check, ticking it is Replaced).
-        if (t.check != null && !t.check.last && !editMode && isOwn) {
-            OutlinedButton(onClick = { onReplaced(t.id) }, enabled = !busy) { Text("Replaced") }
         }
     }
 }

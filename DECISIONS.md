@@ -1,5 +1,9 @@
 # Decisions
 
+## A check task asks before it ticks (0.688.0)
+
+A tap on a check task answered its check even months early. It opens a small window now, the same as the web: the dates, then Still good or Replaced it. Before it's due, still good only closes it.
+
 ## Back to where you were (0.686.0)
 
 The app icon should bring the running app back where you left it. Each return was starting the app over: the splash ran again and a fresh navigator began on Home. The splash now shows once per run, so a rebuilt screen restores its back stack. MainActivity is `singleTask`, so a launcher tap reaches the existing app rather than a new copy, and notification, widget and shortcut taps arrive through onNewIntent as before. One side effect: opening the app from its icon while the SOS or alarm screen is up returns to the app over it.
@@ -1542,8 +1546,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   of `TileButton`s, the icon over the label; `KairosIcons.Stop` is End's.
 - The week strip's labels match Workout days' (9 sp, two lines, centred).
 
-
-
 ## 2026-11 — Back to the workout; program tile (v0.562.0, server 0.784.0)
 
 - The day's opened workout (`pick`) is saved state (`dayPick` delegate over
@@ -1572,7 +1574,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   the trip's last day from the server's day/of); restored on app start.
 - The card shows the last finished trip's summary for two weeks.
 
-
 ## 2026-11 — Start pages; backpacking trips (v0.558.0, server 0.778.0)
 
 - Every activity opens its Start page (no starting on the tap); the
@@ -1582,7 +1583,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   calendar event); `BackpackCard` on Workouts shows the day, miles and
   "Hiking today?" (`{ hiking }`). The server logs each day from Family map
   locations.
-
 
 ## 2026-11 — Go for a walk, run, ruck or hike (v0.557.0, server 0.777.0)
 
@@ -1604,7 +1604,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   long-press shortcuts (Walk, Run, Ruck) that route through `pendingRoute`
   ("track:walk" …; "track" / "track-finish" from the notification).
 
-
 ## 2026-11 — Your reminders on any event (v0.556.0, server 0.774.0)
 
 - Event detail's "Your reminders" chips now show on every stored event (not
@@ -1618,14 +1617,12 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   the server (`reminderDefaults`): a new phone takes them; a phone with its own
   and none saved sends them up; changing one pushes it.
 
-
 ## 2026-11 — More optional news (v0.555.0, server 0.773.0)
 
 - Switches: "My turn on shared chores" (morning), "Family workouts I'm in",
   parents' "Money and suggestions to approve". All start off. They arrive on
   the "Kairos updates" channel; a tap opens Money / Workouts / Chores (the
   notification's link → section key via `pendingRoute`).
-
 
 ## 2026-11 — Instant sync, three calendar switches (v0.554.0, server 0.772.0)
 
@@ -1639,7 +1636,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
 - "When someone gives me a task" (`assigned`), off until turned on.
 - Push channel stays one ("Family map" id `places`) for now; task alerts
   from the server use it too.
-
 
 ## 2026-11 — Notifications are each person's own (v0.553.0, server 0.771.0)
 
@@ -1658,14 +1654,12 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
 - Server-side filtering: the upcoming feed drops reminders the person turned
   off, so the scheduler code is unchanged.
 
-
 ## 2026-11 — Places → Family map (v0.552.0, server 0.766.0)
 
 - Labels only: menu, screen title, messages, and the notification channel's
   name (`createNotificationChannel` with the same id renames it and keeps the
   person's settings). Section key `places`, packages and the `places` channel
   id stay.
-
 
 ## 2026-11 — Places touches, redirects, diagnostics (v0.551.0, server 0.762.0+)
 
@@ -1683,7 +1677,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   apps.
 - Diagnostics get `places …` breadcrumbs: link ok/failed/off, pages loaded,
   main-frame HTTP errors, load errors, redirects away.
-
 
 ## 2026-11 — Places and Kairos notifications (v0.550.0, server 0.762.0)
 
@@ -1709,7 +1702,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   `onNewToken` for installation-ID registration, which the server's
   token-based send doesn't use.
 - Android 13+: Places asks for the notification permission once.
-
 
 ## 2026-11 — Endurance days, finishers, 5/3/1 misses (v0.549.0, server 0.754.0)
 
@@ -1940,14 +1932,12 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   no Swap, no bottom bar, no suggestion, and Back leaves without `leave()` (so
   nothing saves).
 
-
 ## 2026-11 — Start over in Edit plan (v0.526.0, server 0.730.0)
 
 - Start over left the Bible pages: personal is a text button at the bottom of
   `PlanOverview` (Edit plan); family is web-only. The Bible buttons use
   `outlinedButtonColors(containerColor = Color.White)`. The Start over page's
   box is "NOTE" with bullets.
-
 
 ## 2026-11 — Bible round 3 in the app (v0.525.0, server 0.729.0)
 
@@ -1965,20 +1955,17 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   then start over — and open a fresh `PlanWizard` (NEW_PLAN, so the old plan
   can't seed it).
 
-
 ## 2026-11 — Tracker books in a dialog (v0.524.0, server 0.727.0)
 
 - The book grid moved into an AnimatedDialog opened from the Bible / OT / NT
   cards (clickable OutlinedCard) or a section row; it scrolls (max 520dp).
   Milestone filter chips are gone — the server sends at most five, rolled up.
 
-
 ## 2026-11 — Start over (v0.523.0, server 0.726.0)
 
 - Plan ⋮ menu: Start over (family for admins, and mine), confirmed in an
   AnimatedDialog → `POST reading/tracker {action:"startOver"}`. The bars come
   from the server, so a started-again book needs nothing here.
-
 
 ## 2026-11 — Bible tracker in the app (v0.522.0, server 0.724.0)
 
@@ -1993,7 +1980,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   marked as that day.
 - Add readings hides the fit choices when the plan ends when its readings are
   done (`family.endsWhenDone`, `plan.endKind == "DONE"`).
-
 
 ## 2026-11 — Bible eras, adding readings, import / export (v0.521.0, server 0.723.0)
 
@@ -2012,7 +1998,6 @@ The web's pyramid scheme (0.888.0) on the phone. The movement log's `pyramid {ho
   when no line is dated. Export saves through the system file picker
   (CreateDocument). Parents get a Family plan / My plan switch on both.
 - All of it is online only (not queued).
-
 
 ## 2026-11 — Who voted on the family goal (v0.520.0, server 0.720.0)
 
@@ -2806,7 +2791,6 @@ old whole-event extra is still read, for taps from a widget drawn before the
 update. The list also stops at 60 lines ("More in Kairos") so an unusually
 busy week can't hit the limit another way.
 
-
 ## 2026-11 — Widget errors in Diagnostics (v0.450.0)
 
 "Can't show content" on the widget is Glance 1.1's own error layout: drawing
@@ -2816,7 +2800,6 @@ overrides `onCompositionError` to drop a breadcrumb — the root exception's
 class, message (160 chars) and the first frame in the app — then shows
 Glance's default as before. Each draw also drops "widget draw" (and a failed
 refresh), so Diagnostics shows whether the widget ran at all.
-
 
 ## 2026-11 — m:ss entry, narrower set boxes, SidesTimer (v0.449.0 / web 0.642.0)
 
@@ -2829,13 +2812,11 @@ Left/Right, 1/2/3 s pause, Switch keeps each side's time), and the times fill
 that movement's open sets via `fillSeconds`. Others use the stopwatch, filling
 one set.
 
-
 ## 2026-11 — Public skate's event type (v0.448.0 / web 0.641.0)
 
 `HockeySectionDto` adds `kind` and `eventTypeId`. "Add" uses the section's own
 type when the server sends `kind` (a public skate gets a skating type or
 none), and the top-level `eventTypeId` from older servers.
-
 
 ## 2026-11 — Core day screen like 5/3/1; carry distance (v0.447.0 / web 0.640.0)
 
@@ -2848,7 +2829,6 @@ sets every movement's effort. No "Same as last time" there. `SetCard` takes
 `repsUnit` ("yd" for a carry, from `MovementLogDto.repsUnit`) and labels the
 reps field with it; record chips are off for carries.
 
-
 ## 2026-11 — Core day on one screen (v0.446.0 / web 0.639.0)
 
 `WorkoutBlockDto.core` marks a Core day; the day page draws it as one
@@ -2859,7 +2839,6 @@ movement, keyed exactly as each movement's own page, and draws a
 Timer for holds, how it felt). One Log calls every `leave()` and goes back
 once all are done. The moves travel in the route as `encodeCoreMoves`
 (tab/line separated). "Strength" comes from the server's labels.
-
 
 ## 2026-11 — Progress focus and the warm-up chooser (v0.445.0 / web 0.638.0)
 
@@ -2873,12 +2852,10 @@ rotation's layout, single choice — and sends `AddPoolRequest.warmup`; the
 plan line's Warm-up screen uses the same chooser. The home card's lines are
 the server's.
 
-
 ## 2026-11 — 0.444.1: CoreActions is public
 
 `AddWorkoutSheet` is public and takes a `CoreActions`, so the interface can't
 be internal ("public function exposes its internal parameter type").
-
 
 ## 2026-11 — Core days (v0.444.0 / web 0.637.0)
 
@@ -2895,7 +2872,6 @@ due and writes its movements, so the day page and logger need nothing new
 except hold targets: `TargetSetDto.seconds` fills the time hint. Older
 servers send no `coreWorkouts`, and the switch doesn't show.
 
-
 ## 2026-11 — Core days and the two-row legend (v0.443.0 / web 0.636.0)
 
 `ProgressSummaryCards` takes `heat.days` (`HeatDayDto`): a day a group was
@@ -2904,7 +2880,6 @@ shows in amber like any lifting day. The legend is four to a row in equal
 columns (`chunked(4)`), so a seventh group starts a lined-up second row. The
 heat pop-up shows holds as m:ss with a plank's PFT points (`HeatBestDto.pft`).
 The counting is the server's (web DECISIONS, v0.636).
-
 
 ## 2026-11 — Body-map heat view (v0.442.0 / web 0.635.0)
 
@@ -2918,14 +2893,12 @@ week, heavy sets a week, bests then → now). The server does all the counting
 (see the web's DECISIONS, v0.635), so the phone just draws it. Older servers
 send no `heat`, and the flame doesn't show.
 
-
 ## 2026-11 — Progress is history, not the plan (v0.441.0 / web 0.634.0)
 
 `WorkoutChart`'s universe was the plan's tracked movements whenever any were
 tracked, so a muscle no longer programmed dropped off the body map, records
 and Workout days. It's now every series with logged points; the plan still
 picks what the map opens on.
-
 
 ## 2026-11 — Timer looks as they look; black floating window (v0.440.0 / web 0.632.0)
 
@@ -2935,14 +2908,12 @@ dark tile. Colours are neon (`timerColorFor`; new PINK and ORANGE keys, old
 keys kept). `PipTimer` draws on black: a picture-in-picture window is always
 an opaque tile, so black is the least there can be behind the digits.
 
-
 ## 2026-11 — Leaving a lift early keeps the rest; build fix (v0.439.0 / web 0.631.0)
 
 Mirrors web 0.631.0: `MovementSetsViewModel.rowsFrom` appends the target sets
 after today's logged ones; `unfinishedCount()` and a "Finish early?" dialog on
 Log. Build fix: `PipTimer` read `maxHeight` inside a `Column` (its scope hides
 `BoxWithConstraintsScope`); it's read before the Column now.
-
 
 ## 2026-11 — The timer outside the app; number font and colour (v0.438.0 / web 0.630.0)
 
@@ -2972,7 +2943,6 @@ they finish or close.
 `timerColor` (Plain, Theme colour, Amber, Green, Red, Blue), under Settings →
 Appearance → Workout timer; get-ready and rest keep their colours.
 
-
 ## 2026-11 — Warm-up check; first side (v0.437.0 / web 0.629.0)
 
 `WarmupCard` (CardioBlock.kt): Mark done is a 40 dp hollow accent check circle,
@@ -2982,7 +2952,6 @@ timer prefs); `warmupIntervals(…, rightFirst)`; `ChipRow` takes a label and
 width. Push-ups and the like ask for reps only once the server sends REPS
 (web 0.629); the set logger already handled REPS.
 
-
 ## 2026-11 — Thinner outlines; one-row Cardio card; home workout card (v0.436.0 / web 0.628.0)
 
 `AccentOutlinedButton` and the set logger's / Swap pills use a 1 dp outline
@@ -2990,7 +2959,6 @@ width. Push-ups and the like ask for reps only once the server sends REPS
 Warm-up card: the title with "Check Concept2" under it, then Skip and Add.
 `WorkoutSummaryCard` shows each workout task's `subtitle` (server 0.628+) under
 the title in the Chores card's second-line style, and is at least 64 dp tall.
-
 
 ## 2026-11 — One button style; Recent workouts by day (v0.435.0 / web 0.627.0)
 
@@ -3002,7 +2970,6 @@ accent outline. `WarmupTimer`'s pauses are 0/1/2/3/5/10 s. `DayHeader` takes
 `WorkoutHistoryDto.ids`: an entry is a day, and `RecentWorkoutsViewModel.delete`
 deletes each of its sessions. Titles and the past day's program come from the
 server.
-
 
 ## 2026-11 — ⓘ on picks; next cycle with changes; a banner that clears (v0.434.0 / web 0.626.0)
 
@@ -3021,7 +2988,6 @@ success, so a screen that had finished loading kept the banner up after one
 bad answer. `SyncManager` now asks `meta` every 15 s while the flag is up and
 clears it on a 2xx. Setting and clearing it drop a breadcrumb with the method,
 path and status (no query or body), so Diagnostics shows what set it.
-
 
 ## 2026-11 — Visible buttons; Conditioning in its place; warm-up countdown (v0.433.0 / web 0.625.0)
 
@@ -3043,7 +3009,6 @@ Mirrors web 0.625.0.
   ticked. Colours from `timerPalette()` (now internal). Replaces the
   count-up StepTimer.
 - `RoutineRow` has a surface background.
-
 
 ## 2026-11 — Companion exercises; Warm-ups screen; plan tools; rotation (v0.432.0 / web 0.624.0)
 
@@ -4886,7 +4851,6 @@ return. Purpose: the Android app can swap an optimistic `temp-<uuid>` id for the
 an online create, so a later action (delete/move/complete) never references an id the server
 never had.
 
-
 ## 2026-09 — Game time becomes monitoring-only; a collector container is the ingest boundary (pre-build)
 
 Game time is being stripped down to **passive monitoring of minutes played by
@@ -5146,7 +5110,6 @@ Weekly plan editor (view + add via category→muscle→exercise / named workout 
 rest, remove, mark-rest, copy-from-day) and Rotation (start/stop, rest-weekday
 mask, 10-day preview computed server-side via `slotForDate`, slots add/remove/
 reorder). Slot **edit** and **anchor date** are the remaining rotation bits.
-
 
 Standing decisions for Kairos: the choices that are settled, and why, so they
 aren't relitigated and so any tool or person working on the repo can see the
