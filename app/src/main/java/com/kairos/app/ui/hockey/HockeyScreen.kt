@@ -217,8 +217,9 @@ private fun SectionBlock(
                     modifier = Modifier.size(22.dp).rotate(if (s.open) 0f else -90f),
                 )
                 Spacer(Modifier.width(8.dp))
-                // 0.644.1: the count never breaks across lines; when the name,
-                // count and "Sign up" don't fit, the name wraps to a second line.
+                // 0.644.1: the count never breaks across lines. Sign up sits on
+                // the line below (0.687.0), so opening a section doesn't squeeze
+                // its name onto two lines.
                 Text(
                     s.name,
                     style = MaterialTheme.typography.titleLarge,
@@ -244,14 +245,17 @@ private fun SectionBlock(
                 IconButton(onClick = { onDown?.invoke() }, enabled = onDown != null) {
                     Icon(KairosIcons.ChevronDown, "Move ${s.name} down")
                 }
-            } else {
-                val link = s.link
-                if (link != null && s.open) {
-                    TextButton(onClick = { onOpen(link) }) { Text("Sign up ↗") }
-                }
             }
         }
         if (!s.open) return@Column
+        val link = s.link
+        if (link != null && !arranging) {
+            // Under the name, lined up with it (chevron 22 + gap 8 + padding 4).
+            TextButton(
+                onClick = { onOpen(link) },
+                modifier = Modifier.padding(start = 22.dp),
+            ) { Text("Sign up \u2197") }
+        }
         if (s.rows.isEmpty()) {
             Text(
                 "Nothing scheduled this week.",

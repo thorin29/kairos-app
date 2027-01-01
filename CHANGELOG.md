@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.686.1
+
+- Ice time: an open section's Sign up ↗ sits on the line under its name, lined up with it, so opening a section no longer squeezes a name like "Youth open hockey" onto two lines.
+
 ## 0.686.0
 
 - Fix: coming back to the app from the icon always opened Home. The log showed the screen being rebuilt each time, without the app restarting: the 2-second splash ran again, and the app started from scratch behind it. Three changes:
